@@ -19,6 +19,8 @@ test.afterEach(async () => {
 });
 const original =
   '---\nname: Relecteur personnel\ndescription: Profil pour la révision\ntools: [read]\nskills: []\n---\n\nChercher les erreurs.\n';
+// The exposed host runs real catalogue scans, ZIP operations and durable writes.
+const workshopOperation = { timeout: 12_000 };
 async function hosted(page: Page, protectedSession = false) {
   const root = await mkdtemp(join(tmpdir(), 'workshop-ui-'));
   roots.push(root);
@@ -159,9 +161,11 @@ test('atelier : exporter, comparer, appliquer et restaurer depuis l’historique
   const f = await hosted(page),
     panel = page.locator('.workshop-panel');
   await panel.getByRole('button', { name: 'Exporter tout l’atelier', exact: true }).click();
-  await expect(panel.getByRole('status')).toContainText('Atelier exporté');
+  await expect(panel.getByRole('status')).toContainText('Atelier exporté', workshopOperation);
   await panel.getByRole('button', { name: 'Comparer un atelier révisé' }).click();
-  await expect(panel.getByRole('heading', { name: 'Changements proposés' })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Changements proposés' })).toBeVisible(
+    workshopOperation,
+  );
   await panel.locator('.workshop-change summary').click();
   await expect(panel.locator('.workshop-diff')).toContainText('Chercher les erreurs.');
   await expect(panel.locator('.workshop-diff')).toContainText('un exemple vérifiable');
@@ -172,15 +176,20 @@ test('atelier : exporter, comparer, appliquer et restaurer depuis l’historique
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await panel.screenshot({ path: 'test-results/workshop-mobile.png' });
   await panel.getByRole('button', { name: 'Appliquer le changement' }).click();
-  await expect(panel.getByRole('status')).toContainText('fichier(s) appliqué(s)');
+  await expect(panel.getByRole('status')).toContainText(
+    'fichier(s) appliqué(s)',
+    workshopOperation,
+  );
   expect(await readFile(f.profile, 'utf8')).toContain('un exemple vérifiable');
   await page.reload();
   await navigate(page, 'Kits');
   await panel.getByRole('button', { name: 'Historique et restauration' }).click();
   await panel.getByRole('button', { name: 'Comparer avant restauration' }).click();
-  await expect(panel.getByRole('heading', { name: 'Restaurer l’état précédent' })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Restaurer l’état précédent' })).toBeVisible(
+    workshopOperation,
+  );
   await panel.getByRole('button', { name: 'Restaurer cet état' }).click();
-  await expect(panel.getByRole('status')).toContainText('Atelier restauré');
+  await expect(panel.getByRole('status')).toContainText('Atelier restauré', workshopOperation);
   expect(await readFile(f.profile, 'utf8')).toBe(original);
 });
 
@@ -188,10 +197,10 @@ test('atelier : un conflit reste visible et empêche le remplacement', async ({ 
   const f = await hosted(page),
     panel = page.locator('.workshop-panel');
   await panel.getByRole('button', { name: 'Exporter tout l’atelier', exact: true }).click();
-  await expect(panel.getByRole('status')).toContainText('Atelier exporté');
+  await expect(panel.getByRole('status')).toContainText('Atelier exporté', workshopOperation);
   await writeFile(f.profile, original + '\nModification locale à conserver.\n');
   await panel.getByRole('button', { name: 'Comparer un atelier révisé' }).click();
-  await expect(panel.getByRole('alert')).toContainText('Les conflits bloquent');
+  await expect(panel.getByRole('alert')).toContainText('Les conflits bloquent', workshopOperation);
   await expect(panel.getByRole('button', { name: /Appliquer le/ })).toBeDisabled();
   await panel.locator('.workshop-change summary').click();
   await expect(panel.locator('.workshop-diff')).toContainText('Modification locale à conserver');

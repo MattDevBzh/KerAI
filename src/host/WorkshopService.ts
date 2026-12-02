@@ -189,8 +189,7 @@ export class WorkshopService {
       portable: WorkshopFiles = Object.create(null),
       modes: Record<string, number> = Object.create(null);
     const kits = new KitService(this.registry);
-    for (const name of ['copilot', 'devops', 'documentation', 'presentation', 'code-audit']) {
-      const bundle = await kits.preset(name);
+    for await (const bundle of kits.presets()) {
       for (const file of bundle.files) {
         const path = `fourni/${file.path}`;
         if (suppressed(path, file.base64)) continue;
@@ -285,7 +284,6 @@ export class WorkshopService {
   }
   async exportArchive(): Promise<Buffer> {
     const capture = await this.capture();
-    validateWorkshopFiles(capture.portable);
     const manifest: WorkshopManifest = {
       format: 'kerai-workshop',
       schemaVersion: 1,

@@ -4,7 +4,14 @@ import { readFile, mkdir, writeFile, lstat, unlink, readdir } from 'node:fs/prom
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parse } from 'yaml';
 import { z } from 'zod';
-import { AgentRegistry, safePath, files, userKitMarkdown, avatarSchema } from '../core/registry';
+import {
+  AgentRegistry,
+  safePath,
+  files,
+  userKitMarkdown,
+  avatarSchema,
+  type RegistryData,
+} from '../core/registry';
 import { validateWorkflow } from '../core/workflow';
 import { kitBundleSchema, kitMetadataSchema, KIT_LIMITS } from '../core/kitSchemas';
 import { kitNodes, resolveKitSelection } from '../shared/kits';
@@ -259,10 +266,18 @@ export class KitService {
     await this.addFile(entries, root, `${prefix}/SOURCES.md`, 'feature-studio/kit/SOURCES.md');
   }
   async compose(metadata: KitMetadata, roots: KitRef[]): Promise<KitBundle> {
-    metadata = kitMetadataSchema.parse(metadata);
-    const data = await this.registry.load(),
-      nodes = kitNodes(data),
-      selected = resolveKitSelection(nodes, roots);
+    return this.composeFromRegistry(
+      kitMetadataSchema.parse(metadata),
+      roots,
+      await this.registry.load(),
+    );
+  }
+  private async composeFromRegistry(
+    metadata: KitMetadata,
+    roots: KitRef[],
+    data: RegistryData,
+  ): Promise<KitBundle> {
+    const selected = resolveKitSelection(kitNodes(data), roots);
     if (selected.errors.length) throw Error(selected.errors.join('\n'));
     const entries = new Map<string, KitFile>();
     const originalSupport = new Set<string>();
@@ -331,38 +346,47 @@ export class KitService {
   async preset(kitId: string): Promise<KitBundle> {
     const metadata = PRESETS.find((p) => p.id === kitId);
     if (!metadata) throw Error('Kit prédéfini inconnu.');
-    const isolated = new AgentRegistry(
+    const builder = this.bundledBuilder();
+    return builder.composePreset(metadata, await builder.registry.load());
+  }
+  async *presets(): AsyncGenerator<KitBundle> {
+    const builder = this.bundledBuilder();
+    const data = await builder.registry.load();
+    for (const metadata of PRESETS) yield builder.composePreset(metadata, data);
+  }
+  private bundledBuilder() {
+    const registry = new AgentRegistry(
       '/feature-studio-empty-workspace',
       this.registry.defaultsPath,
       '/feature-studio-empty-user',
     );
-    const data = await isolated.load();
+    return new KitService(registry);
+  }
+  private async composePreset(metadata: KitMetadata, data: RegistryData): Promise<KitBundle> {
     const roots = kitNodes(data)
       .filter((node) => {
         const family = specialistFamilies.find(
           (group) =>
             node.id === group.id || group.prefixes.some((prefix) => node.id.startsWith(prefix)),
         );
-        return kitId === 'copilot' ? !family : family?.id === kitId;
+        return metadata.id === 'copilot' ? !family : family?.id === metadata.id;
       })
       .map((n) => n.ref);
-    const builder = new KitService(isolated);
-    const bundle = await builder.compose(metadata, roots);
-    if (kitId === 'copilot') {
-      const entries = new Map(bundle.files.map((file) => [file.path, file]));
-      for (const file of await files(this.registry.defaultsPath, 'kit/.github/agents')) {
-        if (!file.endsWith('.agent.md')) continue;
-        await this.addFile(
-          entries,
-          this.registry.defaultsPath,
-          file,
-          `agents/${basename(file)}`,
-          true,
-        );
-        bundle.roots.push(`agent:${basename(file, '.agent.md')}`);
-      }
-      bundle.files = [...entries.values()];
+    const bundle = await this.composeFromRegistry(metadata, roots, data);
+    if (metadata.id !== 'copilot') return bundle;
+    const entries = new Map(bundle.files.map((file) => [file.path, file]));
+    for (const file of await files(this.registry.defaultsPath, 'kit/.github/agents')) {
+      if (!file.endsWith('.agent.md')) continue;
+      await this.addFile(
+        entries,
+        this.registry.defaultsPath,
+        file,
+        `agents/${basename(file)}`,
+        true,
+      );
+      bundle.roots.push(`agent:${basename(file, '.agent.md')}`);
     }
+    bundle.files = [...entries.values()];
     return validateKit(bundle).bundle;
   }
   async catalog(): Promise<KitCatalogItem[]> {
@@ -385,7 +409,7 @@ export class KitService {
         installed: preview.files.every((f) => f.status === 'identical'),
       });
     };
-    for (const preset of PRESETS) await add(await this.preset(preset.id), 'bundled');
+    for await (const bundle of this.presets()) await add(bundle, 'bundled');
     let names: string[] = [];
     try {
       names = await readdir(await safePath(this.registry.userPath, 'feature-studio/kits'));

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtemp, mkdir, readFile, rm, writeFile, symlink } from 'node:fs/promises';
+import { cp, mkdtemp, mkdir, readFile, rm, writeFile, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { parse, stringify } from 'yaml';
 import { AgentRegistry } from '../src/core/registry';
 import { KitService, validateKit } from '../src/host/KitService';
 import {
@@ -77,6 +78,38 @@ describe('portable kit dependency and file contracts', () => {
     const copilot = await f.kits.preset('copilot');
     expect(copilot.files.some((f) => f.path === 'feature-studio/kit/templates/plan.md')).toBe(true);
     expect(copilot.files.some((f) => f.path === 'copilot-instructions.md')).toBe(false);
+  });
+  it('keeps bundled presets independent and reloads definitions for the next collection', async () => {
+    const f = await fixture();
+    const defaults = join(f.root, 'defaults');
+    await cp(f.registry.defaultsPath, defaults, { recursive: true });
+    const kits = new KitService(
+      new AgentRegistry(f.registry.workspacePath, defaults, f.registry.userPath),
+    );
+    const collect = async () => {
+      const bundles: KitBundle[] = [];
+      for await (const bundle of kits.presets()) bundles.push(bundle);
+      return bundles;
+    };
+    const before = await collect();
+    expect(before).toHaveLength(5);
+
+    const source = join(defaults, 'devops/workflows/devops.yaml');
+    const workflow = parse(await readFile(source, 'utf8'));
+    const description = 'Le processus DevOps révisé reste visible dans la prochaine collection.';
+    await writeFile(source, stringify({ ...workflow, description }));
+    const after = await collect();
+    const unaffected = (bundles: KitBundle[]) =>
+      bundles.filter((bundle) => bundle.metadata.id !== 'devops');
+    expect(unaffected(after)).toEqual(unaffected(before));
+    const devops = after.find((bundle) => bundle.metadata.id === 'devops')!;
+    const definition = devops.files.find(
+      (entry) => entry.path === 'feature-studio/workflows/devops.yaml',
+    )!;
+    expect(JSON.parse(Buffer.from(definition.base64, 'base64').toString('utf8'))).toMatchObject({
+      description,
+    });
+    expect(devops).not.toEqual(before.find((bundle) => bundle.metadata.id === 'devops'));
   });
   it('adds transitive dependencies once and removes only dependencies no longer needed', async () => {
     const f = await fixture(),
