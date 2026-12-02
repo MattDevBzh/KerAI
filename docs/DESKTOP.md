@@ -23,6 +23,8 @@ Dans **Réglages → Vérifier les outils et le compte**, contrôle les chemins 
 
 ## Importer depuis Feature Studio
 
+Le paquet `KerAI-transition-1.42.6.vsix` fournit la commande d’export à l’extension. Installe-le dans le profil VS Code d’origine depuis le menu des extensions, **Installer à partir du VSIX…**, puis recharge la fenêtre. Cette étape permet de récupérer les préférences conservées par VS Code avant de passer à l’application autonome.
+
 1. Dans le profil VS Code d’origine, ouvre le cockpit et la **Tour de contrôle** avec une version de Feature Studio qui propose la commande d’export. Ouvre les vues dont tu veux reprendre les brouillons ou sélections. Dans la palette de commandes, lance **Feature Studio : exporter les préférences vers KerAI Desktop** et conserve le fichier `kerai-transition.json`.
 2. Termine les exécutions et ferme les fenêtres Feature Studio. Laisse les dépôts et worktrees à leurs emplacements actuels.
 3. Au premier lancement de KerAI, avant **Ouvrir le cockpit**, clique sur **Détecter les stockages** et sélectionne le bon profil VS Code. Tu peux aussi utiliser **Choisir un dossier…** et sélectionner `MattDevBzh.feature-studio` sous `globalStorage`. Selon le profil, ce dossier se trouve sous `User/globalStorage` ou `User/profiles/<id>/globalStorage`.

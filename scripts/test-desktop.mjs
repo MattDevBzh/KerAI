@@ -175,8 +175,25 @@ async function closePage(page) {
 }
 async function quit() {
   const instance = application;
+  instance.on('console', (message) => {
+    if (message.text().startsWith('[desktop] quit:')) console.log(message.text());
+  });
   const exited = instance.waitForEvent('close', { timeout: 35_000 });
-  await instance.evaluate(({ app }) => {
+  await instance.evaluate(({ app, dialog }) => {
+    // Install this for each process, including the freshly relaunched app. Its
+    // automatic CLI diagnostic may still be running when we finish checking the view.
+    dialog.showMessageBox = async (...args) => {
+      const options = args.at(-1);
+      const accept = options.buttons?.indexOf('Arrêter et quitter') ?? -1;
+      const response =
+        options.message === 'Interrompre les opérations et quitter KerAI ?' && accept >= 0
+          ? accept
+          : (options.cancelId ?? 0);
+      console.log('[desktop] quit: ' + options.message + ' -> ' + options.buttons?.[response]);
+      return { response, checkboxChecked: false };
+    };
+    app.on('before-quit', () => console.log('[desktop] quit: before-quit'));
+    app.once('will-quit', () => console.log('[desktop] quit: will-quit'));
     setImmediate(() => app.quit());
   });
   await exited;

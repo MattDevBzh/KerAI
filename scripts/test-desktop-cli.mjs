@@ -58,7 +58,6 @@ try {
     XDG_CACHE_HOME: root,
     ELECTRON_RUN_AS_NODE: '1',
     COPILOT_DISABLE_KEYTAR: '1',
-    COPILOT_ALLOW_ALL: '0',
     HTTP_PROXY: 'http://127.0.0.1:1',
     HTTPS_PROXY: 'http://127.0.0.1:1',
     ALL_PROXY: 'http://127.0.0.1:1',
@@ -102,7 +101,10 @@ try {
   try {
     await client?.stop();
   } finally {
-    await client?.forceStop();
-    await rm(root, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 });
+    try {
+      await client?.forceStop();
+    } finally {
+      await rm(root, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 });
+    }
   }
 }

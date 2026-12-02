@@ -2,6 +2,8 @@
 
 État du 2 décembre 2026. Périmètre confirmé par Matt : application autonome, avec édition du code dans un éditeur externe.
 
+Ce document conserve l’audit réalisé avant le développement. L’application décrite par ce plan est maintenant implémentée ; son fonctionnement, sa migration et ses commandes de build sont documentés dans [le guide KerAI Desktop](DESKTOP.md).
+
 **Je recommande Electron avec l’interface React et le moteur TypeScript actuels.** KerAI possède déjà un catalogue de projets, ses sessions, son moteur Copilot et la plupart de ses écrans. La migration consiste surtout à remplacer les services de VS Code, à fiabiliser les processus dans un paquet installé et à reprendre les données existantes.
 
 La première version doit permettre de travailler sans VS Code installé. L’éditeur devient une application que KerAI peut ouvrir à la demande. Les dépôts et les données restent locaux ; un nouveau backend hébergé n’est pas nécessaire.

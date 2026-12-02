@@ -166,7 +166,7 @@ describe('portable application runtime', () => {
     await vi.waitFor(async () => expect(await pendingDeletions(storage)).toHaveLength(0));
   });
   it('requires trust for each repository in a shared session and rechecks the secondary root', async () => {
-    const { runtime, trusted, surfaces } = await fixture();
+    const { runtime, host, trusted, surfaces } = await fixture();
     const projects = runtime.getState()!.projectCatalog!.projects;
     expect(projects).toHaveLength(2);
     const [primary, secondary] = projects;
@@ -191,7 +191,14 @@ describe('portable application runtime', () => {
         projectId: secondary.id,
       }),
     ).rejects.toThrow(secondary.path);
-    surfaces.cockpit!.inbound.emit({ type: 'manageWorkspaceTrust', trusted: true });
-    await vi.waitFor(() => expect(surfaces.cockpit!.messages.at(-1)?.type).toBe('error'));
+    const cockpit = surfaces.cockpit!;
+    const beforeRequest = cockpit.messages.length;
+    cockpit.inbound.emit({ type: 'manageWorkspaceTrust', trusted: true });
+    await vi.waitFor(() =>
+      expect(cockpit.messages.slice(beforeRequest)).toContainEqual(
+        expect.objectContaining({ type: 'error', message: expect.stringContaining('trusted') }),
+      ),
+    );
+    expect(host.manageTrust).not.toHaveBeenCalled();
   });
 });
