@@ -14,6 +14,7 @@ import {
 } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { emptyLaunch } from '../src/core/context';
 import { AgentRegistry } from '../src/core/registry';
 import { defaultSettings, Store } from '../src/core/store';
 import { WorkflowEngine } from '../src/core/workflow';
@@ -433,6 +434,109 @@ describe('migration du stockage KerAI depuis VS Code', () => {
       settings: { defaultModel: 'test-model' },
     });
     expect(await readFile(statePath, 'utf8')).toBe(original);
+  });
+
+  it('préserve le contexte pair v6 et son empreinte, puis relocalise les chemins actifs', async () => {
+    const f = await fixture({ legacy: true });
+    const feature = await createSession(f);
+    const step = feature.steps[0];
+    const previousId = randomUUID();
+    const backup = `existing-changes/${previousId}`;
+    const sourceBackup = path.join(f.projectStoragePath, backup);
+    const payload = 'fichiers humains approuvés';
+    await put(path.join(sourceBackup, '0.bin'), payload);
+    await putJson(path.join(sourceBackup, 'manifest.json'), {
+      workspace: f.repository,
+      attemptId: previousId,
+      createdAt: now,
+      files: [{ path: 'README.md', sha256: digest(payload), backup: '0.bin', mode: 0o644 }],
+    });
+    const attemptDetails = {
+      startedAt: now,
+      feedback: '',
+      logs: [],
+      questions: [],
+      answers: {},
+      changedFiles: [],
+    };
+    const previous = {
+      ...attemptDetails,
+      id: previousId,
+      finishedAt: now,
+      status: 'failed' as const,
+      existingChangesBackup: sourceBackup,
+    };
+    const attempt = { ...attemptDetails, id: randomUUID(), status: 'waiting_input' as const };
+    feature.status = 'attention';
+    step.attempts = [previous, attempt];
+    step.status = 'waiting_input';
+    const launch = { ...emptyLaunch(), pairPace: 'batches' };
+    const frozen = JSON.stringify({
+      feature,
+      step,
+      attempt,
+      agent: {
+        id: step.agentId,
+        name: 'Agent',
+        description: '',
+        instructions: '',
+        tools: [],
+        skills: [],
+        source: 'bundled',
+        path: '',
+      },
+      skills: [],
+      settings: defaultSettings,
+      launch,
+      workspacePath: f.repository,
+      qualityStoragePath: path.join(f.projectStoragePath, 'quality'),
+      preparedPrompt: 'Contexte validé avant la migration',
+    });
+    const sidecar = `${sessionDirectory(feature.id)}/pair-${digest(attempt.id)}.json`;
+    await put(path.join(f.projectStoragePath, sidecar), frozen);
+    const pair = {
+      pace: 'batches',
+      phase: 'paused',
+      revision: 1,
+      turns: 2,
+      organizationApproved: true,
+      inputHash: digest(frozen),
+      sourceKey: 'contexte-v6',
+      sessionIds: ['session-copilot-v6'],
+      messages: [{ id: 'm1', at: now, role: 'assistant', content: 'Échange précédent' }],
+    };
+    const encoded = JSON.stringify({
+      ...feature,
+      steps: [{ ...step, attempts: [previous, { ...attempt, pair, launch }] }],
+    });
+    const hash = digest(encoded);
+    const fragment = `${sessionDirectory(feature.id)}/state-${hash}.json`;
+    await put(path.join(f.projectStoragePath, fragment), encoded);
+    await putJson(path.join(f.projectStoragePath, 'state.json'), {
+      schemaVersion: 6,
+      entries: [{ id: feature.id, hash }],
+      settings: defaultSettings,
+      memory: [],
+    });
+
+    expect(await f.run()).toMatchObject({ status: 'imported' });
+    const project = path.join(f.options.targetDirectory, 'cockpit', 'sessions', f.id);
+    expect(await readFile(path.join(project, sidecar), 'utf8')).toBe(frozen);
+    expect(await readFile(path.join(f.projectStoragePath, sidecar), 'utf8')).toBe(frozen);
+    expect(await readFile(path.join(f.projectStoragePath, fragment), 'utf8')).toBe(encoded);
+    const loaded = await new Store(project).load();
+    expect(loaded.schemaVersion).toBe(16);
+    const attempts = loaded.features[0].steps[0].attempts;
+    expect(attempts[0].existingChangesBackup).toBe(path.join(project, backup));
+    expect(attempts[1].pair).toMatchObject({
+      phase: 'interrupted',
+      messages: [{ content: 'Échange précédent' }],
+      snapshot: {
+        prompt: 'Contexte validé avant la migration',
+        workspacePath: f.repository,
+        qualityStoragePath: path.join(project, 'quality'),
+      },
+    });
   });
 
   it('refuse une migration active et deux imports simultanés', async () => {

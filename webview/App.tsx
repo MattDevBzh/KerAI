@@ -1,5 +1,5 @@
 import './session-experience.css';
-import { hostName, productName } from './environment';
+import { hostName, isDesktop, productName } from './environment';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -668,7 +668,15 @@ export default function App() {
             <img src={brandIcon} alt="" />
           </span>
           <span>
-            Feature<span>Studio</span>
+            {isDesktop ? (
+              <>
+                Ker<span>AI</span>
+              </>
+            ) : (
+              <>
+                Feature<span>Studio</span>
+              </>
+            )}
           </span>
         </button>
         <div className="workspace-card">
@@ -1294,7 +1302,7 @@ export default function App() {
         </main>
         <footer className="app-footer">
           <span>
-            <img className="brand-inline" src={brandIcon} alt="" /> FEATURE STUDIO
+            <img className="brand-inline" src={brandIcon} alt="" /> {productName.toUpperCase()}
           </span>
           <span>Un espace pour avancer avec intention.</span>
           <span>

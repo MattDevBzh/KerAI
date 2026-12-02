@@ -4,7 +4,9 @@ import { readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const directory = path.resolve(process.argv[2] || 'releases/desktop');
-const files = (await readdir(directory)).filter((file) => /^KerAI-.+\.(?:dmg|exe|zip|blockmap)$/.test(file)).sort();
+const files = (await readdir(directory))
+  .filter((file) => /^KerAI-.+\.(?:dmg|exe|zip|blockmap)$/.test(file))
+  .sort();
 if (!files.length) throw new Error('No desktop installer or archive found.');
 const lines = [];
 for (const file of files) {

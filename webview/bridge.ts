@@ -34,7 +34,9 @@ interface PersistedView extends Record<string, unknown> {
   };
 }
 interface VsCodeApi {
-  postMessage(message: ClientMessage | { type: 'persistViewForMigration'; state: PersistedView }): void;
+  postMessage(
+    message: ClientMessage | { type: 'persistViewForMigration'; state: PersistedView },
+  ): void;
   getState(): PersistedView | undefined;
   setState(state: PersistedView): void;
 }
@@ -171,7 +173,10 @@ function receiveMessage(incoming: HostMessage) {
     for (const listener of listeners) listener(message);
 }
 if (desktop) desktop.subscribe(receiveMessage);
-else window.addEventListener('message', (event: MessageEvent<HostMessage>) => receiveMessage(event.data));
+else
+  window.addEventListener('message', (event: MessageEvent<HostMessage>) =>
+    receiveMessage(event.data),
+  );
 export function subscribe(callback: (message: HostMessage) => void) {
   listeners.add(callback);
   return () => {

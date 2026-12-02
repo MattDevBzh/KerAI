@@ -9,7 +9,7 @@ declare global {
 export const isDesktop = typeof window !== 'undefined' && Boolean(window.keraiDesktop);
 export const hostName = isDesktop ? 'KerAI' : 'VS Code';
 export const productName = isDesktop ? 'KerAI' : 'Feature Studio';
-export const hostText = (extension: string, desktop: string) => isDesktop ? desktop : extension;
+export const hostText = (extension: string, desktop: string) => (isDesktop ? desktop : extension);
 
 /** Keep the existing theme tokens while sourcing the native palette from the OS. */
 export function installDesktopAppearance(): void {

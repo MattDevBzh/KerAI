@@ -1,4 +1,4 @@
-import { hostName } from './environment';
+import { hostName, isDesktop } from './environment';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Monitor, Palette } from 'lucide-react';
 import {
@@ -11,6 +11,11 @@ import { isDemo, isHosted, send, subscribe } from './bridge';
 import { themeReward } from '../src/shared/rewards';
 import { useRewards } from './RewardProvider';
 import { useSecretThemes } from './SecretThemes';
+
+const themeName = (id: ThemeId) =>
+  id === 'auto' && isDesktop ? 'Suivre le système' : themes[id].name;
+const themeDescription = (id: ThemeId) =>
+  id === 'auto' && isDesktop ? 'L’apparence de votre ordinateur' : themes[id].description;
 
 interface ThemeContextValue {
   theme: ThemeId;
@@ -157,7 +162,7 @@ export function ThemePicker() {
               value={id}
               checked={value.theme === id}
               onChange={() => value.choose(id)}
-              aria-label={`${themes[id].name} — ${themes[id].kind}`}
+              aria-label={`${themeName(id)} — ${themes[id].kind}`}
             />
             <span className="theme-choice-content">
               <span className={`theme-preview theme-preview-${id}`} aria-hidden="true">
@@ -176,11 +181,11 @@ export function ThemePicker() {
               </span>
               <span className="theme-choice-title">
                 {id === 'auto' && <Monitor size={14} />}
-                <strong>{themes[id].name}</strong>
+                <strong>{themeName(id)}</strong>
                 {value.theme === id && <Check size={16} />}
               </span>
               <span className="theme-choice-description">
-                {themes[id].kind} · {themes[id].description}
+                {themes[id].kind} · {themeDescription(id)}
               </span>
             </span>
           </label>

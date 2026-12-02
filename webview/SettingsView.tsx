@@ -139,10 +139,17 @@ export function SettingsView({
                 <Settings2 size={21} />
                 <div>
                   <h2>Application KerAI</h2>
-                  <p>Choisissez votre éditeur, importez vos données VS Code et gérez les mises à jour.</p>
+                  <p>
+                    Choisissez votre éditeur, importez vos données VS Code et gérez les mises à
+                    jour.
+                  </p>
                 </div>
               </div>
-              <button type="button" className="button secondary" onClick={() => dispatch({ type: 'openSettings' })}>
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => dispatch({ type: 'openSettings' })}
+              >
                 Réglages de l’application <ArrowUpRight size={14} />
               </button>
             </section>

@@ -1,5 +1,11 @@
 const path = require('node:path');
 const pkg = require('../package.json');
+// Actions represents an unset optional secret as an empty string. Builder otherwise
+// resolves an empty certificate path to the working directory and aborts even unsigned builds.
+for (const name of ['CSC_LINK', 'CSC_KEY_PASSWORD', 'WIN_CSC_LINK', 'WIN_CSC_KEY_PASSWORD',
+  'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID']) {
+  if (process.env[name] === '') delete process.env[name];
+}
 const signed = process.env.KERAI_SIGNED_RELEASE === '1';
 const updateUrl = process.env.KERAI_UPDATE_URL;
 if (updateUrl && new URL(updateUrl).protocol !== 'https:')

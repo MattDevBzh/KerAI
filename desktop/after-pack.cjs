@@ -2,9 +2,15 @@ const { cp, rm } = require('node:fs/promises');
 const path = require('node:path');
 
 module.exports = async function afterPack(context) {
-  const resources = context.electronPlatformName === 'darwin'
-    ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
-    : path.join(context.appOutDir, 'resources');
+  const resources =
+    context.electronPlatformName === 'darwin'
+      ? path.join(
+          context.appOutDir,
+          `${context.packager.appInfo.productFilename}.app`,
+          'Contents',
+          'Resources',
+        )
+      : path.join(context.appOutDir, 'resources');
   const target = path.join(resources, 'app');
   const source = path.resolve(__dirname, '../dist/desktop-app');
   // Builder deliberately excludes nested node_modules and .github directories. These are

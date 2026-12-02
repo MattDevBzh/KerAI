@@ -92,6 +92,12 @@ async function nativeDialogs() {
     };
   }, project);
 }
+async function screenshot(page, name) {
+  const directory = process.env.KERAI_DESKTOP_SCREENSHOTS;
+  if (!directory) return;
+  await mkdir(directory, { recursive: true });
+  await page.screenshot({ path: path.join(directory, name + '.png'), animations: 'disabled' });
+}
 async function secure(page, bridge) {
   expect(
     await page.evaluate(
@@ -221,6 +227,7 @@ try {
   await nativeDialogs();
   await secure(settings, 'keraiDesktopSettings');
   await expect(settings.locator('#continue-to-cockpit')).toBeVisible();
+  await screenshot(settings, 'settings');
   await settings.locator('#cli-path').fill(cli);
   await settings.locator('#editor-path').fill(process.execPath);
   await settings.locator('#editor-file-args').fill([fakeEditor, marker, '{path}'].join('\n'));
@@ -377,6 +384,7 @@ try {
   await expect(restored.getByRole('heading', { name: 'Smoke de KerAI', exact: true })).toBeVisible({
     timeout: 25_000,
   });
+  await screenshot(restored, 'cockpit');
   const latest = await state(restored);
   assert.equal(latest.workspace.trusted, true);
   assert.deepEqual(

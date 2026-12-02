@@ -26,6 +26,7 @@ import {
 const hash = '[a-f0-9]{64}';
 const id = '[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}';
 const hashedSession = `sessions/${hash}`;
+const qualityDirectory = new RegExp(`^quality(?:/${id})?$`);
 const projectFiles = [
   '^state\\.json$',
   `^${hashedSession}/(?:state-${hash}\\.json|pair-${hash}\\.json|traces\\.jsonl|trace-recovery/${hash}\\.json)$`,
@@ -169,6 +170,27 @@ const isCaptureObject = (value: Record<string, unknown>) =>
   typeof value.bytes === 'number' &&
   typeof value.applicationId === 'string';
 
+function locateReference(
+  projects: ProjectSnapshot[],
+  value: string,
+  family: RegExp,
+  acceptTarget = false,
+) {
+  if (!path.isAbsolute(value)) throw new Error('Une référence interne KerAI doit être absolue.');
+  for (const candidate of projects) {
+    const root = within(candidate.source, value)
+      ? candidate.source
+      : acceptTarget && within(candidate.target, value)
+        ? candidate.target
+        : undefined;
+    if (!root) continue;
+    const relative = path.relative(root, value).split(path.sep).join('/');
+    if (!family.test(relative)) break;
+    return { relative, file: path.join(candidate.target, relative), files: candidate.files };
+  }
+  throw new Error('Une référence interne KerAI pointe hors du stockage sélectionné.');
+}
+
 export async function checkProjectSnapshot(
   project: ProjectSnapshot,
   projects: ProjectSnapshot[],
@@ -225,17 +247,6 @@ export async function checkProjectSnapshot(
     );
   }
 
-  const locate = (value: string, family: RegExp) => {
-    if (!path.isAbsolute(value)) throw new Error('Une référence interne KerAI doit être absolue.');
-    for (const candidate of projects) {
-      if (!within(candidate.source, value)) continue;
-      const relative = path.relative(candidate.source, value).split(path.sep).join('/');
-      if (!family.test(relative)) break;
-      return { relative, file: path.join(candidate.target, relative), files: candidate.files };
-    }
-    throw new Error('Une référence interne KerAI pointe hors du stockage sélectionné.');
-  };
-
   const relocate = async (value: unknown): Promise<boolean> => {
     if (Array.isArray(value)) {
       let changed = false;
@@ -247,7 +258,8 @@ export async function checkProjectSnapshot(
     let changed = false;
     if (isCaptureObject(record)) {
       const receipt = validateJson(navigationCaptureSchema, record, 'capture de navigation');
-      const media = locate(
+      const media = locateReference(
+        projects,
         receipt.path,
         new RegExp(`^navigation/browser/navigation/objects/${hash}\\.png$`),
       );
@@ -260,7 +272,11 @@ export async function checkProjectSnapshot(
     if (typeof record.existingChangesBackup === 'string') {
       const backups = [];
       for (const file of record.existingChangesBackup.split('\n')) {
-        const backup = locate(file, new RegExp(`^(?:projects/${id}/)?existing-changes/${id}$`));
+        const backup = locateReference(
+          projects,
+          file,
+          new RegExp(`^(?:projects/${id}/)?existing-changes/${id}$`),
+        );
         if (!backup.files.has(backup.relative + '/manifest.json'))
           throw new Error('Manifeste de sauvegarde des modifications introuvable.');
         backups.push(backup.file);
@@ -269,9 +285,10 @@ export async function checkProjectSnapshot(
       changed = true;
     }
     if (typeof record.qualityStoragePath === 'string') {
-      record.qualityStoragePath = locate(
+      record.qualityStoragePath = locateReference(
+        projects,
         record.qualityStoragePath,
-        new RegExp(`^quality(?:/${id})?$`),
+        qualityDirectory,
       ).file;
       changed = true;
     }
@@ -295,27 +312,25 @@ export async function checkProjectSnapshot(
         await writeSnapshot(path.join(output, relative), JSON.stringify(value) + '\n', true);
     }
     const owner = activeFragments.get(relative);
-    if (owner !== undefined && (value as { id?: unknown } | null)?.id !== owner)
-      throw new Error('Identité de session KerAI incohérente.');
-    if (owner !== undefined || /^sessions\/[^/]+\/pair-/.test(relative)) {
+    // Frozen pair inputs are checked byte for byte by Store.load for v5/v6.
+    if (owner !== undefined) {
+      if ((value as { id?: unknown } | null)?.id !== owner)
+        throw new Error('Identité de session KerAI incohérente.');
       if ((await relocate(value)) && output) {
         const encoded = JSON.stringify(value) + '\n';
         const destination = path.join(output, relative);
-        if (owner === undefined) await writeSnapshot(destination, encoded, true);
-        else {
-          const nextHash = digest(encoded);
-          moveFragments.set(relative, nextHash);
-          const next = path.join(output, sessionDirectory(owner), `state-${nextHash}.json`);
-          if (next !== destination) {
-            const info = await inspectEntry(next);
-            if (info) {
-              if ((await describeFile({ path: next, info })).sha256 !== nextHash)
-                throw new Error('Empreinte de session KerAI incohérente.');
-              await rm(destination);
-            } else {
-              await writeSnapshot(destination, encoded, true);
-              await rename(destination, next);
-            }
+        const nextHash = digest(encoded);
+        moveFragments.set(relative, nextHash);
+        const next = path.join(output, sessionDirectory(owner), `state-${nextHash}.json`);
+        if (next !== destination) {
+          const info = await inspectEntry(next);
+          if (info) {
+            if ((await describeFile({ path: next, info })).sha256 !== nextHash)
+              throw new Error('Empreinte de session KerAI incohérente.');
+            await rm(destination);
+          } else {
+            await writeSnapshot(destination, encoded, true);
+            await rename(destination, next);
           }
         }
       }
@@ -366,12 +381,28 @@ export async function validateStagedStorage(
     throw new Error('Le stockage des quêtes ou récompenses KerAI est invalide.');
   for (const project of projects) {
     const root = path.join(directory, project.destination);
-    const state = await new Store(root).load();
+    const store = new Store(root);
+    const state = await store.load();
     const workspace = project.repository
       ? new FeatureWorkspace(project.repository, path.join(root, 'workspaces'))
       : undefined;
     const validations = new Map<string, boolean>();
+    let relocated = false;
     for (const feature of allFeatures(state.features)) {
+      // Loading v5/v6 builds the live pair snapshot from its immutable frozen input.
+      for (const attempt of feature.steps.flatMap((step) => step.attempts)) {
+        const snapshot = attempt.pair?.snapshot;
+        if (!snapshot?.qualityStoragePath) continue;
+        const reference = locateReference(
+          projects,
+          snapshot.qualityStoragePath,
+          qualityDirectory,
+          true,
+        );
+        if (reference.file === snapshot.qualityStoragePath) continue;
+        snapshot.qualityStoragePath = reference.file;
+        relocated = true;
+      }
       for (const binding of feature.projects ?? []) await options.assertOutsideTarget(binding.path);
       if (!feature.worktree) continue;
       await options.assertOutsideTarget(feature.worktree.path);
@@ -391,6 +422,7 @@ export async function validateStagedStorage(
         );
       if (!validations.get(key)) options.onUnverifiedWorktree(feature.title);
     }
+    if (relocated) await store.save(state.features, state.settings, state.memory);
     if (await scopedEntry(root, 'navigation/library/navigation/catalog.json'))
       await new NavigationStore(path.join(root, 'navigation', 'library')).load();
   }

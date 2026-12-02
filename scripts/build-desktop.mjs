@@ -50,23 +50,36 @@ for (const name of ['copilot-launcher.js', 'remote-review-worker.cjs'])
   await cp(path.join('dist', name), path.join(staging, 'dist', name));
 for (const name of ['defaults', 'resources'])
   await cp(name, path.join(staging, name), { recursive: true });
-for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md'])
-  await cp(name, path.join(staging, name));
-await writeFile(path.join(staging, 'package.json'), JSON.stringify({
-  name: 'kerai-desktop',
-  productName: 'KerAI',
-  version: `${pkg.version}-desktop.1`,
-  description: 'Vos projets, vos agents Copilot et vos sessions dans une application autonome.',
-  author: 'MattDevBzh',
-  license: pkg.license,
-  main: 'dist/desktop/main.cjs',
-  repository: pkg.repository,
-  dependencies: {},
-}, null, 2) + '\n');
-await writeFile(path.join(staging, 'build-info.json'), JSON.stringify({
-  version: `${pkg.version}-desktop.1`,
-  electron: pkg.devDependencies.electron,
-  copilotSdk: pkg.dependencies['@github/copilot-sdk'],
-  builtAt: new Date().toISOString(),
-}, null, 2) + '\n');
+for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) await cp(name, path.join(staging, name));
+await writeFile(
+  path.join(staging, 'package.json'),
+  JSON.stringify(
+    {
+      name: 'kerai-desktop',
+      productName: 'KerAI',
+      version: `${pkg.version}-desktop.1`,
+      description: 'Vos projets, vos agents Copilot et vos sessions dans une application autonome.',
+      author: 'MattDevBzh',
+      license: pkg.license,
+      main: 'dist/desktop/main.cjs',
+      repository: pkg.repository,
+      dependencies: {},
+    },
+    null,
+    2,
+  ) + '\n',
+);
+await writeFile(
+  path.join(staging, 'build-info.json'),
+  JSON.stringify(
+    {
+      version: `${pkg.version}-desktop.1`,
+      electron: pkg.devDependencies.electron,
+      copilotSdk: pkg.dependencies['@github/copilot-sdk'],
+      builtAt: new Date().toISOString(),
+    },
+    null,
+    2,
+  ) + '\n',
+);
 console.log(`Desktop staged: ${staging}`);
