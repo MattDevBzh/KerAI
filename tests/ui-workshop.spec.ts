@@ -232,9 +232,11 @@ test('atelier : suppression explicite d’un kit fourni et de ses profils exclus
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('fs-devops-plan');
   await dialog.getByRole('button', { name: 'Supprimer définitivement', exact: true }).click();
+  // The dialog closes on the deletion acknowledgement. Refreshing the catalogue is another scan.
+  await expect(dialog).toBeHidden({ timeout: 12_000 });
   await expect(
     page.getByRole('button', { name: 'Supprimer le kit DevOps', exact: true }),
-  ).toHaveCount(0);
+  ).toHaveCount(0, { timeout: 10_000 });
   expect((await f.registry.load()).agents.some((agent) => agent.id === 'fs-devops-plan')).toBe(
     false,
   );
