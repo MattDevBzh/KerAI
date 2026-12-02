@@ -1,3 +1,4 @@
+import { isDesktop } from './environment';
 import { NavigationBugDialog } from './NavigationBugDialog';
 import {
   navigationPlan,
@@ -910,7 +911,9 @@ function ProfileEditor({
         <details>
           <summary>Environnement de développement et version servie</summary>
           <p>
-            Les commandes utilisent des tâches VS Code existantes du dépôt sélectionné. La
+            {isDesktop
+              ? 'Les commandes se configurent dans les réglages de l’application KerAI pour ce dépôt. La'
+              : 'Les commandes utilisent des tâches VS Code existantes du dépôt sélectionné. La'}{' '}
             comparaison porte sur un fichier construit et sa ressource réellement servie.
           </p>
           <label className="field">

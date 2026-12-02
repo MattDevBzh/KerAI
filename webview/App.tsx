@@ -1,4 +1,5 @@
 import './session-experience.css';
+import { hostName, productName } from './environment';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -583,7 +584,7 @@ export default function App() {
           <img src={brandIcon} alt="" />
         </div>
         <span className="eyebrow">VOTRE ATELIER DE DÉVELOPPEMENT</span>
-        <h1>Feature Studio</h1>
+        <h1>{productName}</h1>
         <p>
           {isHosted
             ? startup.stage
@@ -661,7 +662,7 @@ export default function App() {
         <button
           className="brand"
           onClick={() => chooseView('sessions')}
-          aria-label="Feature Studio, accueil"
+          aria-label={`${productName}, accueil`}
         >
           <span className="brand-mark">
             <img src={brandIcon} alt="" />
@@ -804,7 +805,7 @@ export default function App() {
           <div className="warning-banner">
             <ShieldCheck size={16} aria-hidden="true" />
             <span>
-              Projet en consultation seule. Approuvez cet espace de travail dans VS Code pour
+              Projet en consultation seule. Approuvez cet espace de travail dans {hostName} pour
               enregistrer les réglages du projet et exécuter des agents ou des scripts.
             </span>
             <button
@@ -812,7 +813,7 @@ export default function App() {
               className="button secondary"
               onClick={() => dispatch({ type: 'manageWorkspaceTrust' })}
             >
-              Gérer l’approbation dans VS Code <ArrowUpRight size={14} aria-hidden="true" />
+              Gérer l’approbation dans {hostName} <ArrowUpRight size={14} aria-hidden="true" />
             </button>
           </div>
         )}

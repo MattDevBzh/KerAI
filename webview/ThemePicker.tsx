@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Monitor, Palette } from 'lucide-react';
 import {
@@ -105,7 +106,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       request.current = null;
       setPending(null);
       setStatus('');
-      setError('VS Code n’a pas confirmé l’enregistrement. Réessayez.');
+      setError(`${hostName} n’a pas confirmé l’enregistrement. Réessayez.`);
     }, 15000);
   };
   return (

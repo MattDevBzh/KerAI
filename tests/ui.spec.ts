@@ -39,6 +39,8 @@ async function hosted(page: Page, state = fresh()) {
         getState: () => saved,
         setState: (v: object) => (saved = v),
         postMessage: (m: ClientMessage) => {
+          // VS Code's view export mirror is handled before application commands.
+          if (String(m.type) === 'persistViewForMigration') return;
           messages.push(m);
           if (m.type === 'prepareSessionGit')
             setTimeout(

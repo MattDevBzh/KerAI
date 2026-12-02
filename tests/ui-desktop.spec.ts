@@ -1,0 +1,70 @@
+import { expect, test, type Page } from '@playwright/test';
+import { demoState } from '../webview/demo';
+
+async function desktop(page: Page, trusted = true) {
+  const state = structuredClone(demoState);
+  state.workspace.trusted = trusted;
+  await page.addInitScript((state) => {
+    const listeners = new Set<(value: unknown) => void>();
+    const messages: unknown[] = [];
+    Object.assign(window, {
+      desktopMessages: messages,
+      desktopEmit: (message: unknown) => listeners.forEach((listener) => listener(message)),
+      keraiDesktop: {
+        windowKind: 'cockpit',
+        subscribe: (listener: (value: unknown) => void) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        getState: () => JSON.parse(localStorage.getItem('desktop-view') || '{"view":"sessions","navigationVersion":2}'),
+        setState: (value: unknown) => localStorage.setItem('desktop-view', JSON.stringify(value)),
+        openSettings: async () => { messages.push({ type: 'native-settings' }); },
+        postMessage: (message: { type: string }) => {
+          messages.push(message);
+          if (message.type === 'ready') setTimeout(() => {
+            listeners.forEach((listener) => listener({ type: 'state', state }));
+          }, 0);
+        },
+      },
+    });
+  }, state);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'KerAI, accueil' })).toBeVisible();
+}
+
+test('desktop bridge enables real host controls and ignores forged window state', async ({ page }) => {
+  await desktop(page, false);
+  const trust = page.getByRole('button', { name: 'Gérer l’approbation dans KerAI' });
+  await expect(trust).toBeVisible();
+  await trust.click();
+  await expect.poll(() => page.evaluate(() => (Reflect.get(window, 'desktopMessages') as {type: string}[])
+    .some((message) => message.type === 'manageWorkspaceTrust'))).toBe(true);
+  await page.evaluate((state) => window.postMessage({ type: 'state', state }, '*'), demoState);
+  await expect(trust).toBeVisible();
+  await expect(page.getByText('Démonstration — aucune exécution Copilot')).toHaveCount(0);
+});
+
+test('desktop settings offer the editor, migration and native configuration', async ({ page }) => {
+  await desktop(page);
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  const settings = page.getByRole('button', { name: 'Réglages de l’application' });
+  await expect(settings).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chemin du CLI dans KerAI' })).toBeVisible();
+  await settings.click();
+  await expect.poll(() => page.evaluate(() => (Reflect.get(window, 'desktopMessages') as {type: string}[])
+    .some((message) => message.type === 'openSettings'))).toBe(true);
+  await page.reload();
+  await expect(settings).toBeVisible();
+});
+
+test('desktop automatic palette follows the system while named themes retain their colors', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await desktop(page);
+  await expect(page.locator('body')).toHaveClass(/vscode-light/);
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())).toBe('#f5f6f3');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('body')).toHaveClass(/vscode-dark/);
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())).toBe('#181b1c');
+  await page.evaluate(() => Reflect.get(window, 'desktopEmit')({ type: 'themeState', theme: 'jardin-clair' }));
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())).toBe('#f1f5ec');
+});

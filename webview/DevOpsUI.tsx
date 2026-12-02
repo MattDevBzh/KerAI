@@ -1,3 +1,4 @@
+import { hostName, isDesktop } from './environment';
 import { PrAdministration } from './PrAdministration';
 import { DevOpsActionError } from './DevOpsActionError';
 import { DeliveryFeedback } from './DeliveryFeedback';
@@ -683,7 +684,7 @@ function DevOpsContent({
       )}
       <p>
         Un changement de fichiers, d’index, de branche ou de destination invalide cet aperçu. Une
-        confirmation VS Code sera demandée.
+        confirmation {hostName} sera demandée.
       </p>
       {state.preview.kind === 'commit' && (
         <p>
@@ -790,7 +791,9 @@ function DevOpsContent({
             )}
           </div>
           <p>
-            Le jeton est saisi dans une fenêtre sécurisée VS Code et conservé dans SecretStorage.
+            {isDesktop
+              ? 'Le jeton est saisi dans une fenêtre KerAI dédiée et chiffré avec le coffre du système.'
+              : 'Le jeton est saisi dans une fenêtre sécurisée VS Code et conservé dans SecretStorage.'}
             Lecture : Work Items et Code ; Build et Test Management pour le kit DevOps ; Identity en
             lecture pour rechercher les relecteurs. Écriture Code uniquement pour créer des PR. Les
             identifiants Git du push restent ceux de ton environnement.
@@ -1092,7 +1095,7 @@ function DevOpsContent({
             )}
             <p>
               {selected.length} fichier(s) sélectionné(s). Le titre peut être modifié ou saisi
-              directement. La validation crée un commit local après confirmation VS Code ; le push
+              directement. La validation crée un commit local après confirmation {hostName} ; le push
               reste séparé. La génération du titre est locale, sans consommation de crédits.
             </p>
             {state.preview?.kind === 'commit' && deliveryPreview}

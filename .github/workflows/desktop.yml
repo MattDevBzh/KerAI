@@ -1,0 +1,85 @@
+name: Validate KerAI Desktop
+on:
+  push:
+    branches: [main, 'codex/desktop-app']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      signed:
+        description: Build signed installers (requires signing secrets and update URL)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            platform: win
+            arch: x64
+            app: releases/desktop/win-unpacked/resources/app
+            executable: releases/desktop/win-unpacked/KerAI.exe
+          - os: macos-15
+            platform: mac
+            arch: arm64
+            app: releases/desktop/mac-arm64/KerAI.app/Contents/Resources/app
+            executable: releases/desktop/mac-arm64/KerAI.app/Contents/MacOS/KerAI
+          - os: macos-15-intel
+            platform: mac
+            arch: x64
+            app: releases/desktop/mac/KerAI.app/Contents/Resources/app
+            executable: releases/desktop/mac/KerAI.app/Contents/MacOS/KerAI
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      KERAI_SIGNED_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.signed && '1' || '0' }}
+      KERAI_UPDATE_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.signed && vars.KERAI_UPDATE_URL || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install chromium
+      - name: Validate portable engine, import and native boundaries
+        run: npx vitest run tests/desktop-shell.test.ts tests/desktop-migration.test.ts tests/portable-studio-runtime.test.ts tests/view-migration-mirror.test.ts tests/copilot-launcher.test.ts tests/copilot-path.test.ts --maxWorkers=2
+      - name: Validate desktop interface
+        run: npx playwright test tests/ui-desktop.spec.ts --workers=2
+      - run: npm run build:desktop
+      - run: node scripts/verify-desktop.mjs
+      - name: Exercise standalone Electron app
+        run: npm run test:desktop
+      - name: Build installers
+        run: npx electron-builder --config desktop/electron-builder.cjs --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+        env:
+          CSC_LINK: ${{ inputs.signed && (matrix.platform == 'mac' && secrets.KERAI_MAC_CSC_LINK || secrets.KERAI_WIN_CSC_LINK) || '' }}
+          CSC_KEY_PASSWORD: ${{ inputs.signed && (matrix.platform == 'mac' && secrets.KERAI_MAC_CSC_KEY_PASSWORD || secrets.KERAI_WIN_CSC_KEY_PASSWORD) || '' }}
+          APPLE_ID: ${{ inputs.signed && secrets.KERAI_APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ inputs.signed && secrets.KERAI_APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ inputs.signed && secrets.KERAI_APPLE_TEAM_ID || '' }}
+      - name: Verify packaged files
+        run: node scripts/verify-desktop.mjs --app "${{ matrix.app }}" --packaged
+      - name: Exercise delivered executable
+        run: npm run test:desktop
+        env:
+          KERAI_DESKTOP_EXECUTABLE: ${{ matrix.executable }}
+      - run: node scripts/checksum-desktop.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kerai-desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            releases/desktop/KerAI-*
+            releases/desktop/SHA256SUMS
+            releases/desktop/desktop*.yml

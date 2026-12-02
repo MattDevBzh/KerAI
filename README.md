@@ -4,6 +4,8 @@
 
 **Ton équipe d’agents Copilot, tes parcours, tes validations. Dans VS Code.**
 
+**KerAI Desktop** est l’application autonome pour Windows et macOS. [Installation, import et développement](docs/DESKTOP.md).
+
 Pars d’un besoin, choisis une équipe et avance étape par étape : challenge, plan, code, tests, relecture. Feature Studio rend visibles les instructions, le contexte, les permissions et les preuves de chaque agent. Tu peux personnaliser les parcours et emporter ta méthode dans un kit.
 
 **[Dernière version publiée](https://github.com/MattDevBzh/KerAI/releases/latest)** · [Télécharger le VSIX v1.42.1](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.1/feature-studio-1.42.1.vsix) · [Nouveautés](CHANGELOG.md) · [Guide complet](docs/GUIDE.md)

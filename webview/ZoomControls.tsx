@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import {
   createContext,
   useContext,
@@ -110,7 +111,7 @@ export function ZoomProvider({ children }: { children: ReactNode }) {
       request.current = null;
       setPending(false);
       setPreference(confirmed.current);
-      setError('VS Code n’a pas confirmé le zoom. Réessayez.');
+      setError(`${hostName} n’a pas confirmé le zoom. Réessayez.`);
     }, 15000);
   };
   return (

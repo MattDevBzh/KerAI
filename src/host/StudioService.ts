@@ -313,7 +313,7 @@ export class StudioService extends EventEmitter {
     readonly workspacePath: string,
     private readonly defaultsPath: string,
     readonly store: Store,
-    private isTrusted: () => boolean,
+    private isTrusted: (projectRoot?: string) => boolean,
   ) {
     super();
     this.registry = new AgentRegistry(workspacePath, defaultsPath);
@@ -335,6 +335,7 @@ export class StudioService extends EventEmitter {
       }
     });
   }
+  deletionRecoveryPending = false;
   async initialize(): Promise<void> {
     const persisted = await startupDiagnostics.measure(
       'project.sessions',
@@ -367,7 +368,9 @@ export class StudioService extends EventEmitter {
       mcpCatalogs: {},
       humanRequests: [],
     };
-    for (const deletion of await pendingDeletions(this.store.rootPath)) {
+    const deletions = await pendingDeletions(this.store.rootPath);
+    this.deletionRecoveryPending = deletions.length > 0;
+    for (const deletion of deletions) {
       this.engine.features.splice(
         0,
         this.engine.features.length,
@@ -410,10 +413,27 @@ export class StudioService extends EventEmitter {
   error(error: unknown): void {
     this.emit('errorNotice', redact(error instanceof Error ? error.message : String(error)));
   }
-  assertTrusted(): void {
+  hasActiveWork(): boolean {
+    const browser = this.state?.navigation?.browser;
+    return Boolean(
+      this.active ||
+        this.automation ||
+        this.workspaceTask ||
+        this.runtimeCheck ||
+        this.initialStarts.size ||
+        this.continuations.size ||
+        this.pairTasks.size ||
+        (browser && ['agent', 'human', 'recording', 'stopping'].includes(browser.state)),
+    );
+  }
+  assertTrusted(projectRoot?: string): void {
     if (this.disposed) throw new Error('Le cockpit est fermé.');
-    if (!this.isTrusted())
-      throw new Error('Approuve cet espace de travail dans VS Code avant cette action.');
+    if (!this.isTrusted(projectRoot))
+      throw new Error(
+        projectRoot
+          ? `Approuve le projet « ${projectRoot} » avant cette action.`
+          : 'Approuve cet espace de travail avant cette action.',
+      );
   }
   async persist(): Promise<void> {
     if (this.saveTimer) clearTimeout(this.saveTimer);
@@ -760,6 +780,7 @@ export class StudioService extends EventEmitter {
       if (input.projects?.length) {
         feature.projects = [];
         for (const project of input.projects) {
+          this.assertTrusted(project.path);
           if (this.projectResolver && this.projectResolver(project.id)?.path !== project.path)
             throw new Error('Projet non enregistré.');
           if ((await realpath(project.path)) !== project.path)
@@ -989,6 +1010,7 @@ export class StudioService extends EventEmitter {
     if (feature.projects[0].path !== this.workspacePath)
       throw new Error('Projet principal incohérent.');
     for (const project of feature.projects) {
+      this.assertTrusted(project.path);
       if (this.projectResolver && this.projectResolver(project.id)?.path !== project.path)
         throw new Error(`Le projet ${project.name} n’est plus enregistré à ce chemin.`);
       if ((await realpath(project.path)) !== project.path)
@@ -4292,6 +4314,9 @@ export class StudioService extends EventEmitter {
   }
   async recoverSessionDeletions(): Promise<void> {
     const records = await pendingDeletions(this.store.rootPath);
+    this.deletionRecoveryPending = records.length > 0;
+    if (!this.deletionRecoveryPending) return;
+    this.assertTrusted();
     const deleted = new Set(records.map((record) => record.featureId));
     if (records.length) {
       this.engine.features.splice(
@@ -4308,9 +4333,11 @@ export class StudioService extends EventEmitter {
       await this.workspaces.purgeSession(record.featureId, record.checkpoints);
       await cleanSessionFiles(this.store.rootPath, record, this.engine.features);
       this.archives.delete(record.featureId);
+      this.assertTrusted();
       await this.adapter?.deleteSessions?.(record.sessionIds);
       await finishDeletion(this.store.rootPath, record.featureId);
     }
+    this.deletionRecoveryPending = false;
   }
   async archiveFeature(featureId: string, archived: boolean): Promise<void> {
     this.assertConfigurable(featureId);

@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { CorrectionPanel } from './CollaborationUI';
 import { StepPanel } from './StepPanel';
 import { HumanRequests, PendingRequestLauncher } from './HumanRequests';
@@ -151,7 +152,7 @@ export function HqCinema({
       pendingRef.current = undefined;
       setPending(undefined);
       setError(
-        'La fenêtre n’a pas confirmé le changement. Tu peux utiliser le menu Affichage de VS Code.',
+        `La fenêtre n’a pas confirmé le changement. Tu peux utiliser le menu Affichage de ${hostName}.`,
       );
     }, 15000);
   };

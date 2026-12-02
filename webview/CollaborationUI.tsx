@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { progressLabel } from '../src/shared/optionalSteps';
 import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
@@ -588,7 +589,7 @@ export function CorrectionPanel({
     state.features.some((item) => item.autopilot?.status === 'running');
   const blockers = [
     ...preview.errors,
-    ...(!state.workspace.trusted ? ['Approuvez le projet dans VS Code avant de lancer.'] : []),
+    ...(!state.workspace.trusted ? [`Approuvez le projet dans ${hostName} avant de lancer.`] : []),
     ...(state.runtime.state !== 'ready' ? ['Vérifiez la connexion Copilot avant de lancer.'] : []),
     ...(busy ? ['Arrêtez le pilote et attendez la fin de l’exécution en cours.'] : []),
   ];

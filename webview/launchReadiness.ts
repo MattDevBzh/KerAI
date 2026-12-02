@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import type { ApplicationProfile } from '../src/shared/navigation';
 import type { Feature, FeatureStep, RunLaunchOptions, StudioState } from '../src/shared/types';
 import type { SessionStarterId } from '../src/shared/sessionStarters';
@@ -51,7 +52,7 @@ export function launchReadiness(
     });
   if (!state.workspace.trusted)
     issues.push({
-      message: 'Le projet doit être approuvé dans VS Code.',
+      message: `Le projet doit être approuvé dans ${hostName}.`,
       action: 'manageWorkspaceTrust',
     });
   if (state.runtime.state !== 'ready')

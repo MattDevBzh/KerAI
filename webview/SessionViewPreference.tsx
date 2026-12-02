@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { House } from 'lucide-react';
 import { isDemo, isHosted, send, subscribe } from './bridge';
@@ -80,7 +81,7 @@ export function SessionViewProvider({ children }: { children: ReactNode }) {
       request.current = null;
       setPending(false);
       setEnabled(confirmed.current);
-      setError('VS Code n’a pas confirmé la préférence d’affichage. Réessaie.');
+      setError(`${hostName} n’a pas confirmé la préférence d’affichage. Réessaie.`);
     }, 15000);
   };
   return (

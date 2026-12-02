@@ -8,3 +8,5 @@
 !defaults/**
 !resources/**
 !docs/**
+dist/desktop/**
+dist/desktop-app/**

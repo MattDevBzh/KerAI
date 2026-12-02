@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { sessionView, saveSessionView } from './bridge';
 import { ReviewApprovalDialog } from './ReviewApprovalDialog';
 import {
@@ -311,7 +312,7 @@ export function StepPanel({
     : subplanIssues(feature.steps).length
       ? subplanIssues(feature.steps).join(' ')
       : !state.workspace.trusted
-        ? 'Le projet doit être approuvé dans VS Code.'
+        ? `Le projet doit être approuvé dans ${hostName}.`
         : state.runtime.state !== 'ready'
           ? 'Vérifiez la connexion Copilot avant de lancer une étape.'
           : !unlocked
@@ -886,7 +887,7 @@ export function StepPanel({
             (attempt?.changedFiles.length ? (
               <div className="changed-files">
                 <p>
-                  Fichiers signalés par cette tentative. Ouvrez leur diff dans VS Code pour relire
+                  Fichiers signalés par cette tentative. Ouvrez leur diff dans {hostName} pour relire
                   les changements.
                 </p>
                 {attempt.changedFiles.map((path) => (

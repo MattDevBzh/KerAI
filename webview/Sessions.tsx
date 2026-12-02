@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
@@ -199,7 +200,7 @@ export function Sessions({
   const blockedReason = !isHosted
     ? 'Disponible dans VS Code.'
     : !state.workspace.trusted
-      ? 'Approuve le projet dans VS Code pour gérer ses sessions.'
+      ? `Approuve le projet dans ${hostName} pour gérer ses sessions.`
       : (state.workspaceOperation?.label ?? '');
   const manage = (action: SessionBatchAction, ids = selected) => {
     if (blocked || !ids.length || request.current) return;

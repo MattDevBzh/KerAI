@@ -10,6 +10,7 @@ await build({
   format: 'cjs',
   target: 'node22',
   external: ['vscode'],
+  alias: { 'jsonc-parser': 'jsonc-parser/lib/esm/main.js' },
   sourcemap: true,
   logLevel: 'info',
 });

@@ -37,7 +37,7 @@ sections.push(await readFile('resources/licenses/unicode.md', 'utf8'));
 await writeFile(
   'THIRD_PARTY_NOTICES.md',
   (
-    '# Third-party notices\n\nProduction dependencies used by the bundled extension and interface. Copilot CLI is installed separately by the user.\n\n' +
+    '# Third-party notices\n\nProduction dependencies used by KerAI Desktop, the bundled extension and interface. Copilot CLI is installed separately by the user. Desktop packages also include Electron and Chromium notices beside the application.\n\n' +
     sections.join('\n')
   ).trimEnd() + '\n',
 );

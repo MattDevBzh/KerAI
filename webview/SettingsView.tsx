@@ -23,6 +23,7 @@ import { ThemePicker } from './ThemePicker';
 import { ZoomSettings } from './ZoomControls';
 
 import { Badge, Empty, ModelSelect } from './SessionPrimitives';
+import { hostName, isDesktop } from './environment';
 
 export function SettingsView({
   settings,
@@ -132,6 +133,20 @@ export function SettingsView({
             <span className="eyebrow">COMMUN À TOUS LES PROJETS</span>
             <h2>Votre atelier</h2>
           </div>
+          {isDesktop && (
+            <section className="settings-card" aria-label="Application KerAI">
+              <div className="settings-card-title">
+                <Settings2 size={21} />
+                <div>
+                  <h2>Application KerAI</h2>
+                  <p>Choisissez votre éditeur, importez vos données VS Code et gérez les mises à jour.</p>
+                </div>
+              </div>
+              <button type="button" className="button secondary" onClick={() => dispatch({ type: 'openSettings' })}>
+                Réglages de l’application <ArrowUpRight size={14} />
+              </button>
+            </section>
+          )}
           <div id="settings-appearance" className="settings-anchor">
             <ZoomSettings />
             <ThemePicker />
@@ -192,7 +207,7 @@ export function SettingsView({
                   {state.runtime.cliSource === 'configured'
                     ? 'Chemin personnalisé'
                     : state.runtime.cliSource === 'path'
-                      ? 'Détection automatique · PATH de VS Code'
+                      ? `Détection automatique · PATH de ${hostName}`
                       : 'Détection automatique · installation utilisateur'}
                 </small>
               )}
@@ -219,7 +234,7 @@ export function SettingsView({
                 className="text-button"
                 onClick={() => dispatch({ type: 'openSettings' })}
               >
-                Chemin du CLI dans VS Code <ArrowUpRight size={14} />
+                Chemin du CLI dans {hostName} <ArrowUpRight size={14} />
               </button>
             </div>
           </section>
@@ -651,8 +666,8 @@ export function SettingsView({
             )}
             <small id="settings-trust-status">
               {state.workspace.trusted
-                ? 'Projet approuvé dans VS Code. Les nouvelles commandes vous seront présentées à l’enregistrement.'
-                : 'Approbation requise dans VS Code pour enregistrer. Vos modifications sont conservées ici.'}
+                ? `Projet approuvé dans ${hostName}. Les nouvelles commandes vous seront présentées à l’enregistrement.`
+                : `Approbation requise dans ${hostName} pour enregistrer. Vos modifications sont conservées ici.`}
             </small>
           </span>
           {!state.workspace.trusted && (
@@ -661,7 +676,7 @@ export function SettingsView({
               className="button secondary"
               onClick={() => dispatch({ type: 'manageWorkspaceTrust' })}
             >
-              Gérer l’approbation dans VS Code <ArrowUpRight size={14} aria-hidden="true" />
+              Gérer l’approbation dans {hostName} <ArrowUpRight size={14} aria-hidden="true" />
             </button>
           )}
           {dirty && (

@@ -1,0 +1,420 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { once } from 'node:events';
+import { _electron, chromium, expect } from '@playwright/test';
+
+const root = path.resolve(import.meta.dirname, '..');
+const scratch = await realpath(await mkdtemp(path.join(tmpdir(), 'kerai desktop smoke ')));
+const userData = path.join(scratch, 'profile');
+const project = path.join(scratch, 'project & editor');
+const rpcLog = path.join(scratch, 'rpc.log');
+const marker = path.join(scratch, 'opened.json');
+const fakeEditor = path.join(scratch, 'editor.cjs');
+const cmd = path.join(scratch, 'task.cjs');
+const cli = path.join(root, 'tests', 'fixtures', 'desktop-copilot.cjs');
+const staged = path.join(root, 'dist', 'desktop-app');
+const executablePath = process.env.KERAI_DESKTOP_EXECUTABLE;
+const env = {
+  ...process.env,
+  KERAI_USER_DATA_DIR: userData,
+  KERAI_TEST_MODE: '1',
+  KERAI_SMOKE_RPC_LOG: rpcLog,
+};
+if (process.platform === 'win32') {
+  env.PLAYWRIGHT_BROWSERS_PATH ??= path.join(
+    process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE, 'AppData', 'Local'),
+    'ms-playwright',
+  );
+  env.LOCALAPPDATA = path.join(scratch, 'local');
+  await mkdir(env.LOCALAPPDATA);
+}
+delete env.ELECTRON_RUN_AS_NODE;
+delete env.NODE_OPTIONS;
+for (const key of ['GH_TOKEN', 'GITHUB_TOKEN', 'COPILOT_GITHUB_TOKEN']) delete env[key];
+const local = createServer((_request, response) => {
+  response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  response.end('<!doctype html><title>Fixture KerAI</title><h1>Navigation locale</h1>');
+});
+let application;
+let stage;
+function progress(name) {
+  stage = name;
+  console.log('[desktop] ' + name);
+}
+async function launch() {
+  const instance = await _electron.launch({
+    ...(executablePath
+      ? { executablePath: path.resolve(executablePath), args: [] }
+      : { args: [staged] }),
+    cwd: root,
+    env,
+    timeout: 45_000,
+  });
+  instance.context().setDefaultTimeout(20_000);
+  return instance;
+}
+async function windowAt(route) {
+  const url = 'kerai://app' + route;
+  await expect
+    .poll(() => application.windows().some((page) => page.url() === url), {
+      timeout: 35_000,
+      message: 'Window ' + url,
+    })
+    .toBe(true);
+  return application.windows().find((page) => page.url() === url);
+}
+async function nativeDialogs() {
+  // Native choosers cannot be driven from Chromium. Supply the selected fixture and
+  // accept only trust for these tests; a request to interrupt running work is cancelled.
+  await application.evaluate(({ dialog }, directory) => {
+    globalThis.smokeNativeDialogs = [];
+    dialog.showOpenDialog = async (...args) => {
+      const options = args.at(-1);
+      if (options.title !== 'Ajouter des espaces de travail')
+        throw Error('Unexpected chooser ' + options.title);
+      return { canceled: false, filePaths: [directory] };
+    };
+    dialog.showMessageBox = async (...args) => {
+      const options = args.at(-1);
+      globalThis.smokeNativeDialogs.push({ message: options.message, detail: options.detail });
+      return {
+        response: options.buttons?.includes('Autoriser')
+          ? options.buttons.indexOf('Autoriser')
+          : (options.cancelId ?? 0),
+        checkboxChecked: false,
+      };
+    };
+  }, project);
+}
+async function secure(page, bridge) {
+  expect(
+    await page.evaluate(
+      (name) => ({
+        own: typeof window[name],
+        require: typeof window.require,
+        process: typeof window.process,
+        native: typeof window.keraiDesktopSettings,
+        ipc: typeof window.ipcRenderer,
+      }),
+      bridge,
+    ),
+  ).toEqual({
+    own: 'object',
+    require: 'undefined',
+    process: 'undefined',
+    native: bridge === 'keraiDesktopSettings' ? 'object' : 'undefined',
+    ipc: 'undefined',
+  });
+  const windowHandle = await application.browserWindow(page);
+  try {
+    expect(
+      await windowHandle.evaluate((win) => {
+        const prefs = win.webContents.getLastWebPreferences();
+        return [prefs.sandbox, prefs.contextIsolation, prefs.nodeIntegration, prefs.webSecurity];
+      }),
+    ).toEqual([true, true, false, true]);
+  } finally {
+    await windowHandle.dispose();
+  }
+}
+async function request(page, command, responseType) {
+  return page.evaluate(
+    ({ command, responseType }) =>
+      new Promise((resolve, reject) => {
+        const bridge = window.keraiDesktop;
+        const stop = bridge.subscribe((msg) => {
+          if (
+            msg.type !== responseType ||
+            (command.requestId && msg.requestId !== command.requestId)
+          )
+            return;
+          clearTimeout(timer);
+          stop();
+          resolve(msg);
+        });
+        const timer = setTimeout(() => {
+          stop();
+          reject(Error(command.type + ' -> ' + responseType + ' timed out'));
+        }, 25_000);
+        bridge.postMessage(command);
+      }),
+    { command, responseType },
+  );
+}
+async function send(page, command) {
+  await page.evaluate((message) => window.keraiDesktop.postMessage(message), command);
+}
+async function state(page) {
+  return (await request(page, { type: 'resyncState' }, 'state')).state;
+}
+async function navigation(page, command) {
+  const reply = await request(
+    page,
+    { type: 'navigation', requestId: randomUUID(), command },
+    'navigationState',
+  );
+  assert.equal(reply.error, undefined);
+  return reply.state;
+}
+async function closePage(page) {
+  const handle = await application.browserWindow(page);
+  await handle.evaluate((win) => win.close());
+  await handle.dispose();
+}
+async function quit() {
+  const instance = application;
+  const exited = instance.waitForEvent('close', { timeout: 35_000 });
+  await instance.evaluate(({ app }) => {
+    setImmediate(() => app.quit());
+  });
+  await exited;
+  application = undefined;
+}
+
+try {
+  assert.ok(
+    executablePath ? existsSync(executablePath) : existsSync(path.join(staged, 'package.json')),
+    'Build the desktop app before running its smoke test.',
+  );
+  await mkdir(project);
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=KerAI Test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'core.hooksPath=' + path.join(scratch, 'no-hooks'),
+        ...args,
+      ],
+      { cwd: project, stdio: 'pipe' },
+    );
+  git('init', '-b', 'main');
+  await writeFile(path.join(project, 'notes.txt'), 'original\n');
+  git('add', 'notes.txt');
+  git('commit', '-m', 'synthetic fixture');
+  await writeFile(
+    fakeEditor,
+    "require('node:fs').writeFileSync(process.argv[2], JSON.stringify(process.argv.slice(3)));\n",
+  );
+  await writeFile(
+    cmd,
+    "console.log('kerai-desktop-command-started'); setInterval(() => {}, 60000);\n",
+  );
+  local.listen(0, '127.0.0.1');
+  await once(local, 'listening');
+  const origin = 'http://127.0.0.1:' + local.address().port;
+
+  progress('first launch and system settings');
+  application = await launch();
+  const settings = await windowAt('/settings');
+  await nativeDialogs();
+  await secure(settings, 'keraiDesktopSettings');
+  await expect(settings.locator('#continue-to-cockpit')).toBeVisible();
+  await settings.locator('#cli-path').fill(cli);
+  await settings.locator('#editor-path').fill(process.execPath);
+  await settings.locator('#editor-file-args').fill([fakeEditor, marker, '{path}'].join('\n'));
+  await settings.locator('#editor-folder-args').fill([fakeEditor, marker, '{root}'].join('\n'));
+  await settings.locator('#add-command').click();
+  const command = settings.locator('#commands .command');
+  await command.getByLabel('Nom de la tâche').fill('Smoke task');
+  await command.getByLabel('Dossier du projet').fill(project);
+  await command.getByLabel('Exécutable').fill(process.execPath);
+  await command.getByLabel('Arguments, un par ligne').fill(cmd);
+  await settings.locator('#save-settings').click();
+  await expect(settings.locator('#settings-status')).toContainText(/enregistr/i);
+  await settings.locator('#diagnose').click();
+  await expect(settings.locator('#tool-results')).toContainText(/Autorise le cockpit/);
+  assert.equal(existsSync(rpcLog), false);
+
+  progress('packaged Copilot SDK and launcher, local unauthenticated stdio peer');
+  await settings.locator('#toggle-personal-access').click();
+  await expect(settings.locator('#personal-access')).toContainText('personnel autorisé');
+  await settings.locator('#diagnose').click();
+  await expect(settings.locator('#tool-results')).toContainText('Connexion requise', {
+    timeout: 30_000,
+  });
+  const methods = (await readFile(rpcLog, 'utf8')).split('\n');
+  for (const method of ['connect', 'status.get', 'auth.getStatus'])
+    assert.ok(methods.includes(method), method);
+  await settings.locator('#toggle-personal-access').click();
+  await expect(settings.locator('#personal-access')).toContainText('à autoriser');
+  await settings.locator('#continue-to-cockpit').click();
+
+  progress('project trust and session creation');
+  const cockpit = await windowAt('/');
+  await secure(cockpit, 'keraiDesktop');
+  await expect(
+    cockpit.getByRole('button', { name: 'Nouvelle session', exact: true }).first(),
+  ).toBeVisible({ timeout: 25_000 });
+  const registered = await request(
+    cockpit,
+    { type: 'addProjects', requestId: randomUUID() },
+    'projectResult',
+  );
+  assert.equal(registered.error, undefined);
+  const first = await state(cockpit);
+  const projectId = first.projectCatalog.projects.find((entry) => entry.path === project)?.id;
+  assert.ok(projectId);
+  assert.equal(first.workspace.trusted, false);
+  assert.ok(
+    first.skills.some((skill) => skill.id === 'ai-implement'),
+    'The application must bundle the starter kit skills',
+  );
+  const create = {
+    type: 'createFeature',
+    projectIds: [projectId],
+    workflowId: 'single',
+    title: 'Smoke de KerAI',
+    description: 'Synthetic, offline',
+  };
+  const refused = await request(
+    cockpit,
+    { ...create, requestId: randomUUID() },
+    'featureCreateResult',
+  );
+  assert.match(refused.error, /approuve/i);
+  assert.equal((await state(cockpit)).features.length, 0);
+  await cockpit
+    .getByRole('button', { name: /Gérer l’approbation dans KerAI/ })
+    .first()
+    .click();
+  await expect.poll(async () => (await state(cockpit)).workspace.trusted).toBe(true);
+  const created = await request(
+    cockpit,
+    { ...create, requestId: randomUUID() },
+    'featureCreateResult',
+  );
+  assert.equal(created.error, undefined);
+  const featureId = created.featureId;
+  assert.ok(featureId);
+  await expect(cockpit.getByText('Smoke de KerAI', { exact: true }).first()).toBeVisible();
+
+  const kit = await request(cockpit, { type: 'kitCatalog', requestId: randomUUID() }, 'kitResult');
+  assert.equal(kit.error, undefined);
+  assert.ok(kit.catalog);
+  progress('external editor opens the chosen file');
+  await send(cockpit, { type: 'openFile', featureId, path: 'notes.txt' });
+  await expect
+    .poll(() => readFile(marker, 'utf8').catch(() => undefined))
+    .toBe(JSON.stringify([path.join(project, 'notes.txt')]));
+
+  progress('detached dashboard and isolated IPC');
+  await send(cockpit, { type: 'dashboardDetach' });
+  const dashboard = await windowAt('/dashboard');
+  await secure(dashboard, 'keraiDesktop');
+  await send(dashboard, { ...create, requestId: randomUUID(), title: 'Never execute' });
+  assert.equal((await state(dashboard)).features.length, 1);
+  await closePage(dashboard);
+
+  progress('packaged browser worker, local application and controlled command');
+  const appId = randomUUID(),
+    at = new Date().toISOString();
+  const chrome = chromium.executablePath();
+  const profile = {
+    id: appId,
+    name: 'Local smoke',
+    projectIds: [projectId],
+    origin,
+    allowedOrigins: [origin],
+    interactionPolicy: 'inspect',
+    environment: { projectId, startTask: 'Smoke task' },
+    createdAt: at,
+    updatedAt: at,
+    ...(existsSync(chrome) ? { browserExecutable: chrome } : {}),
+  };
+  await navigation(cockpit, { action: 'saveApplication', application: profile });
+  const prepared = await navigation(cockpit, { action: 'prepare', applicationId: appId });
+  assert.equal(prepared.preparation?.ready, true);
+  await navigation(cockpit, { action: 'closeBrowser' });
+  await navigation(cockpit, { action: 'environmentTask', applicationId: appId, task: 'start' });
+  await expect
+    .poll(() => readFile(path.join(userData, 'logs', 'kerai.log'), 'utf8').catch(() => ''))
+    .toContain('kerai-desktop-command-started');
+
+  progress('cancel quit with active work and stop the process');
+  await application.evaluate(({ app, BrowserWindow }) => {
+    if (process.platform === 'darwin') app.quit();
+    else BrowserWindow.getAllWindows()[0].close();
+  });
+  await expect
+    .poll(() =>
+      application.evaluate(() =>
+        globalThis.smokeNativeDialogs.some((x) => /Interrompre les opérations/.test(x.message)),
+      ),
+    )
+    .toBe(true);
+  assert.equal(cockpit.isClosed(), false);
+  await cockpit.evaluate(() => window.keraiDesktop.openSettings());
+  const reopenedSettings = await windowAt('/settings');
+  await expect(reopenedSettings.locator('#running-commands')).toContainText('Smoke task');
+  await reopenedSettings.getByRole('button', { name: 'Arrêter', exact: true }).click();
+  await expect(reopenedSettings.locator('#running-commands')).toContainText('Aucune commande');
+  await closePage(reopenedSettings);
+
+  progress('restore renderer view, session and trust after relaunch');
+  const viewId = randomUUID();
+  await cockpit.evaluate((id) => {
+    const bridge = window.keraiDesktop;
+    bridge.setState({ ...bridge.getState(), smokeMarker: id });
+  }, viewId);
+  await quit();
+  application = await launch();
+  const restored = await windowAt('/');
+  await expect
+    .poll(() => restored.evaluate(() => window.keraiDesktop.getState()?.smokeMarker))
+    .toBe(viewId);
+  await expect(restored.getByRole('heading', { name: 'Smoke de KerAI', exact: true })).toBeVisible({
+    timeout: 25_000,
+  });
+  const latest = await state(restored);
+  assert.equal(latest.workspace.trusted, true);
+  assert.deepEqual(
+    latest.features.map((feature) => feature.id),
+    [featureId],
+  );
+  await quit();
+  console.log('Desktop smoke passed (' + (executablePath ? 'packaged' : 'staged') + ').');
+} catch (error) {
+  console.error('Desktop smoke failed during ' + stage);
+  if (application) {
+    for (const page of application.windows()) {
+      if (!page.isClosed())
+        console.error(
+          page.url(),
+          (
+            await page
+              .locator('body')
+              .innerText({ timeout: 2000 })
+              .catch(() => '')
+          ).slice(0, 2000),
+        );
+    }
+    const log = await readFile(path.join(userData, 'logs', 'kerai.log'), 'utf8').catch(() => '');
+    console.error(log.slice(-2400));
+  }
+  throw error;
+} finally {
+  if (application) {
+    const closed = application.waitForEvent('close', { timeout: 10_000 }).catch(() => {});
+    await application
+      .evaluate(({ app }) => {
+        setImmediate(() => app.exit(1));
+      })
+      .catch(() => {});
+    await closed;
+  }
+  local.closeAllConnections();
+  if (local.listening) await new Promise((resolve) => local.close(resolve));
+  await rm(scratch, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 });
+}

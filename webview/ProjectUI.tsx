@@ -3,6 +3,7 @@ import { Check, ChevronDown, FolderOpen, Monitor, Plus, Star } from 'lucide-reac
 import type { ClientMessage, StudioState } from '../src/shared/types';
 import type { StudioProject, ProjectClientMessage } from '../src/shared/projects';
 import { subscribe } from './bridge';
+import { isDesktop, productName } from './environment';
 import './projects.css';
 type Dispatch = (message: ClientMessage) => void;
 type Requested = Exclude<ProjectClientMessage, { type: 'activateFeature' | 'activateProject' }>;
@@ -278,13 +279,13 @@ export function ProjectSettings({
       <div className="project-window-actions">
         <Monitor size={22} />
         <div>
-          <strong>Feature Studio dans sa propre fenêtre</strong>
+          <strong>{productName} dans sa propre fenêtre</strong>
           <p className="muted">
             Le raccourci ouvre directement le cockpit et retrouve sa fenêtre si elle est déjà
             ouverte.
           </p>
         </div>
-        {!catalog.dedicated && (
+        {!isDesktop && !catalog.dedicated && (
           <button
             type="button"
             className="button secondary"

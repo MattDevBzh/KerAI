@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KerAI · Réglages</title>
+    <link rel="stylesheet" href="/native/desktop.css" />
+    <script type="module" src="/native/settings.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="page-heading">
+        <div>
+          <h1 id="page-title">Réglages de KerAI</h1>
+          <p id="welcome" hidden>
+            Configure tes outils ou importe tes données Feature Studio pour commencer.
+          </p>
+        </div>
+        <button id="continue-to-cockpit" class="primary" type="button" hidden>
+          Ouvrir le cockpit
+        </button>
+      </header>
+      <p id="settings-status" class="status" role="status" aria-live="polite"></p>
+      <section id="migration" hidden>
+        <h2>Importer depuis VS Code</h2>
+        <p>
+          Ferme Feature Studio avant la copie. Tu pourras ressaisir tes secrets dans KerAI après
+          l’import.
+        </p>
+        <div class="actions">
+          <button id="discover-sources" type="button">Détecter les stockages</button>
+          <button id="add-source" type="button">Choisir un dossier…</button>
+        </div>
+        <label for="import-source">Stockage source</label>
+        <select id="import-source">
+          <option value="">Choisir un stockage</option>
+        </select>
+        <div class="actions">
+          <button id="choose-state" type="button" disabled>Joindre l’export de transition…</button>
+          <button id="preview-import" type="button" disabled>Vérifier la copie</button>
+          <button id="apply-import" class="primary" type="button" disabled>Importer</button>
+        </div>
+        <p id="import-summary" class="status" role="status"></p>
+        <ul id="import-warnings" class="details" hidden></ul>
+      </section>
+      <form id="setup-form">
+        <section>
+          <h2>Outils</h2>
+          <label for="cli-path">Copilot CLI</label>
+          <div class="field-action">
+            <input
+              id="cli-path"
+              type="text"
+              placeholder="Détection automatique"
+              autocomplete="off"
+            />
+            <button id="pick-cli" type="button">Parcourir…</button>
+          </div>
+          <div class="actions">
+            <button id="diagnose" type="button">Vérifier les outils et le compte</button>
+          </div>
+          <dl id="tool-results" class="diagnostics" aria-live="polite"></dl>
+        </section>
+        <section>
+          <h2>Éditeur externe</h2>
+          <label for="editor-path">Application ou exécutable</label>
+          <div class="field-action">
+            <input
+              id="editor-path"
+              type="text"
+              placeholder="Associations du système"
+              autocomplete="off"
+            />
+            <button id="pick-editor" type="button">Parcourir…</button>
+          </div>
+          <p class="hint">
+            Indique un argument par ligne. KerAI remplace les variables dans chaque argument avant
+            l’ouverture.
+          </p>
+          <div class="fields">
+            <label
+              >Ouvrir un fichier<textarea
+                id="editor-file-args"
+                rows="3"
+                placeholder="{path}"
+              ></textarea>
+            </label>
+            <label
+              >Ouvrir un dossier<textarea
+                id="editor-folder-args"
+                rows="3"
+                placeholder="{root}"
+              ></textarea>
+            </label>
+            <label
+              >Afficher une comparaison<textarea
+                id="editor-diff-args"
+                rows="3"
+                placeholder="{before}&#10;{after}"
+              ></textarea>
+            </label>
+          </div>
+        </section>
+        <section>
+          <h2>Commandes de lancement des applications</h2>
+          <p>
+            Le nom doit correspondre à la tâche renseignée dans l’application KerAI. La commande
+            démarre dans le dossier du projet.
+          </p>
+          <div id="commands"></div>
+          <button id="add-command" type="button">Ajouter une commande</button>
+          <h3>Commandes en cours</h3>
+          <div id="running-commands"></div>
+          <button id="refresh-commands" type="button">Actualiser</button>
+        </section>
+        <div class="form-actions">
+          <button id="save-settings" class="primary" type="submit">Enregistrer les réglages</button>
+        </div>
+      </form>
+      <section>
+        <h2>Confiance</h2>
+        <div class="field-action">
+          <p id="personal-access"></p>
+          <button id="toggle-personal-access" type="button">Gérer l’accès</button>
+        </div>
+        <div id="trusted-projects"></div>
+      </section>
+      <section id="updates">
+        <h2>Mises à jour</h2>
+        <p id="update-status" class="status" role="status"></p>
+        <div class="actions">
+          <button id="check-updates" type="button">Rechercher et télécharger</button>
+          <button id="install-update" type="button" disabled>Installer et redémarrer</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

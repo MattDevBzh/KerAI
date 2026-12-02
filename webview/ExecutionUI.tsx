@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { DocumentImport } from './DocumentImport';
 import { defaultNavigationSelection } from '../src/shared/navigationSelection';
 import { ContextCompactionPanel } from './ContextCompactionPanel';
@@ -894,7 +895,7 @@ function SecretInput({
           setValue('');
         }}
       >
-        <KeyRound size={13} /> Enregistrer dans le coffre VS Code
+        <KeyRound size={13} /> Enregistrer dans le coffre {hostName}
       </button>
       <p className="field-help">
         Enregistrez d’abord le serveur et cette référence dans ses clés d’environnement ou en-têtes.

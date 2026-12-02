@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { ImagePicker, ImageGallery, useImageDraft } from './Images';
 import { searchText } from './Ergonomics';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -871,7 +872,7 @@ function Conversation({
         {(!selected || !studio.workspace.trusted) && (
           <p className="discussion-send-help" id={`send-help-${id}`}>
             {!studio.workspace.trusted
-              ? 'Approuvez le projet dans VS Code pour envoyer un message.'
+              ? `Approuvez le projet dans ${hostName} pour envoyer un message.`
               : 'Choisissez un agent dans « Agent et modèle » pour commencer.'}
           </p>
         )}

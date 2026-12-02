@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { emptyRewardSelection, type RewardId, type RewardState } from '../src/shared/rewards';
 import { isDemo, isHosted, send, subscribe } from './bridge';
@@ -75,7 +76,7 @@ export function RewardProvider({ children }: { children: ReactNode }) {
       request.current = null;
       setPending(null);
       setError(
-        'VS Code n’a pas confirmé l’enregistrement. Actualise les récompenses avant de réessayer.',
+        `${hostName} n’a pas confirmé l’enregistrement. Actualise les récompenses avant de réessayer.`,
       );
       send({ type: 'refreshRewards' });
     }, 15000);

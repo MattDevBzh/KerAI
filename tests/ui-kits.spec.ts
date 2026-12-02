@@ -40,6 +40,8 @@ async function hosted(page: Page) {
   await page.exposeFunction(
     'kitHost',
     async (raw: ClientMessage): Promise<HostMessage | undefined> => {
+      // The VS Code adapter consumes this private view-export message.
+      if (String(raw.type) === 'persistViewForMigration') return;
       const message = parseMessage(raw);
       if (message.type === 'ready') return { type: 'state', state };
       if (!message.type.startsWith('kit')) return;

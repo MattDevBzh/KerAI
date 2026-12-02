@@ -1,0 +1,35 @@
+/* Native palette for the standalone host; named KerAI themes keep their own tokens. */
+html[data-studio-host='desktop'][data-studio-theme-effective='auto'] {
+  --bg: #181b1c;
+  --side: #1d2021;
+  --panel: #202425;
+  --panel-soft: #25292a;
+  --fg: #e8e7e2;
+  --muted: #a3aaa8;
+  --border: #353b3b;
+  --input-border: #64706b;
+}
+@media (prefers-color-scheme: light) {
+  html[data-studio-host='desktop'][data-studio-theme-effective='auto'] {
+    --bg: #f5f6f3;
+    --side: #e9ede7;
+    --panel: #fff;
+    --panel-soft: #edf0ea;
+    --fg: #25342e;
+    --muted: #53645a;
+    --border: #cbd4cb;
+    --input-border: #7a8a7b;
+  }
+}
+@media (forced-colors: active) {
+  html[data-studio-host='desktop'][data-studio-theme-effective='auto'] {
+    --bg: Canvas;
+    --side: Canvas;
+    --panel: Canvas;
+    --panel-soft: Canvas;
+    --fg: CanvasText;
+    --muted: CanvasText;
+    --border: ButtonText;
+    --input-border: ButtonText;
+  }
+}

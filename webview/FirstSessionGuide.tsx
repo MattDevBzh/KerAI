@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import type { ClientMessage, StudioState } from '../src/shared/types';
 import './first-session.css';
 
@@ -31,7 +32,7 @@ export function FirstSessionGuide({
           className="button secondary"
           onClick={() => dispatch({ type: 'manageWorkspaceTrust' })}
         >
-          Approuver le projet dans VS Code
+          Approuver le projet dans {hostName}
         </button>
       ) : !connected ? (
         <div role="status">

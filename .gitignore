@@ -16,3 +16,4 @@ playwright-report/
 
 # Local QA outputs and isolated candidate snapshots.
 /artifacts/
+/releases/desktop/

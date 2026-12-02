@@ -1,6 +1,8 @@
 import { StateReceiver } from '../src/shared/stateTransfer';
 import type { ClientMessage, HostMessage } from '../src/shared/types';
-interface PersistedView {
+export { isDesktop } from './environment';
+import './environment';
+interface PersistedView extends Record<string, unknown> {
   sessionGitDefaults?: Record<string, { remote?: string; baseRef?: string }>;
   sessionViews?: Record<string, { tab?: string; scroll?: number; follow?: boolean }>;
   taskDraft?: import('../src/shared/taskDrafts').TaskDraft;
@@ -32,7 +34,7 @@ interface PersistedView {
   };
 }
 interface VsCodeApi {
-  postMessage(message: ClientMessage): void;
+  postMessage(message: ClientMessage | { type: 'persistViewForMigration'; state: PersistedView }): void;
   getState(): PersistedView | undefined;
   setState(state: PersistedView): void;
 }
@@ -41,10 +43,18 @@ declare global {
     acquireVsCodeApi?: () => VsCodeApi;
   }
 }
-const vscode = window.acquireVsCodeApi?.();
-export const isHosted = Boolean(vscode);
+const desktop = window.keraiDesktop;
+const vscode = desktop ? undefined : window.acquireVsCodeApi?.();
+const host = desktop ?? vscode;
+export const isHosted = Boolean(host);
 export const isDemo = !isHosted && new URLSearchParams(window.location.search).get('demo') === '1';
-let persistedView = vscode?.getState() ?? {};
+let persistedView: PersistedView = host?.getState() ?? {};
+function saveHostView() {
+  host?.setState(persistedView);
+  vscode?.postMessage({ type: 'persistViewForMigration', state: persistedView });
+}
+// VS Code only exposes getState inside the webview. Mirror it for the user's explicit export.
+vscode?.postMessage({ type: 'persistViewForMigration', state: persistedView });
 export const initialView = {
   ...persistedView,
   view:
@@ -69,20 +79,20 @@ export function celebrationEnabled() {
 }
 export function saveCelebrationEnabled(enabled: boolean) {
   persistedView = { ...persistedView, celebrationEnabled: enabled };
-  vscode?.setState(persistedView);
+  saveHostView();
 }
 export function persistView(state: PersistedView) {
   persistedView = { ...persistedView, ...state, navigationVersion: 2 };
-  vscode?.setState(persistedView);
+  saveHostView();
 }
 export function send(message: ClientMessage) {
-  vscode?.postMessage(message);
+  host?.postMessage(message);
 }
 const listeners = new Set<(message: HostMessage) => void>();
 const receiver = new StateReceiver();
 let resyncPending = false;
-window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
-  let message = event.data;
+function receiveMessage(incoming: HostMessage) {
+  let message = incoming;
   if (!message) return;
   if (message.type === 'state' || message.type === 'stateDelta') {
     const state = receiver.receive(message);
@@ -159,7 +169,9 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     ].includes(message.type)
   )
     for (const listener of listeners) listener(message);
-});
+}
+if (desktop) desktop.subscribe(receiveMessage);
+else window.addEventListener('message', (event: MessageEvent<HostMessage>) => receiveMessage(event.data));
 export function subscribe(callback: (message: HostMessage) => void) {
   listeners.add(callback);
   return () => {
@@ -176,7 +188,7 @@ export function savePairDraft(attemptId: string, content: string) {
   if (content) drafts[attemptId] = content;
   else delete drafts[attemptId];
   persistedView = { ...persistedView, pairDrafts: drafts };
-  vscode?.setState(persistedView);
+  saveHostView();
 }
 
 export function savedSessionStarter() {

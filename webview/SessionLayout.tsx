@@ -1,3 +1,4 @@
+import { hostName } from './environment';
 import {
   Children,
   createContext,
@@ -78,7 +79,7 @@ export function SessionLayoutProvider({ children }: { children: ReactNode }) {
       return true;
     }
     if (!isHosted) {
-      setError('Ouvre Feature Studio dans VS Code pour enregistrer cet affichage.');
+      setError(`Ouvre le cockpit dans ${hostName} pour enregistrer cet affichage.`);
       return false;
     }
     return new Promise<boolean>((resolve) => {
@@ -90,7 +91,7 @@ export function SessionLayoutProvider({ children }: { children: ReactNode }) {
         if (request.current?.id !== id) return;
         request.current = undefined;
         setPending(false);
-        setError('VS Code n’a pas confirmé l’enregistrement. Réessaie.');
+        setError(`${hostName} n’a pas confirmé l’enregistrement. Réessaie.`);
         resolve(false);
       }, 15000);
     });

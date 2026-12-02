@@ -8,12 +8,15 @@ const DashboardWindow = deferred(() =>
 import './styles.css';
 import './themes.css';
 import './ergonomics.css';
+import './desktop.css';
 import { ZoomProvider } from './ZoomControls';
 import { ThemeProvider } from './ThemePicker';
 import { SessionViewProvider } from './SessionViewPreference';
 import { SessionLayoutProvider } from './SessionLayout';
 import { RewardProvider } from './RewardProvider';
 import { SecretThemeProvider } from './SecretThemes';
+import { installDesktopAppearance } from './environment';
+installDesktopAppearance();
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <ZoomProvider>
@@ -22,7 +25,8 @@ createRoot(document.getElementById('root')!).render(
           <ThemeProvider>
             <SessionViewProvider>
               <SessionLayoutProvider>
-                {document.documentElement.dataset.studioSurface === 'control' ||
+                {window.keraiDesktop?.windowKind === 'dashboard' ||
+                document.documentElement.dataset.studioSurface === 'control' ||
                 new URLSearchParams(location.search).get('surface') === 'control' ? (
                   <DashboardWindow />
                 ) : (
