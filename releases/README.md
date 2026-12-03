@@ -1,13 +1,25 @@
-# Paquets de Feature Studio
+# Paquets KerAI
 
-La version actuelle est **1.42.1** : [télécharger le VSIX](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.1/feature-studio-1.42.1.vsix) et son [SHA256SUMS](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.1/SHA256SUMS).
+## KerAI Desktop
 
-Elle corrige le commit bloqué après une actualisation de l’index Git, rend visibles les erreurs et résultats de livraison, améliore la reprise des interventions sur les PR et réorganise l’écran autour de Commit → Push → PR. [Notes de version](../docs/releases/v1.42.1.md).
+La préversion **v1.42.6-desktop.1** est disponible pour les trois cibles suivantes.
 
-Depuis la v1.4.0, les nouveaux paquets sont publiés dans les [releases GitHub](https://github.com/MattDevBzh/KerAI/releases/latest) après validation de la CI. Les VSIX et le fichier `SHA256SUMS` présents dans ce dossier concernent les versions historiques jusqu’à la v1.1.1 et restent conservés.
+| Système             | Téléchargement                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Windows x64         | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-win-x64.exe) |
+| macOS Apple Silicon | [DMG arm64](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-arm64.dmg)      |
+| macOS Intel         | [DMG x64](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-x64.dmg)          |
 
-Dans VS Code, utilise **Extensions : Installer à partir du VSIX**, puis recharge la fenêtre et vérifie la version **1.42.1**. Compare l'empreinte du fichier téléchargé avec sa ligne dans le `SHA256SUMS` de la release : `shasum -a 256 feature-studio-1.42.1.vsix` sur macOS/Linux, ou `Get-FileHash .\feature-studio-1.42.1.vsix -Algorithm SHA256` sur Windows.
+Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Cette préversion se met à jour manuellement depuis GitHub.
 
-`npm run package` produit localement `releases/feature-studio-1.42.1.vsix`. Une construction locale possède sa propre empreinte ; le `SHA256SUMS` publié concerne les fichiers téléchargés depuis GitHub.
+Vérifie les fichiers téléchargés avec le [SHA256SUMS de la préversion](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/SHA256SUMS). Sur macOS, utilise `shasum -a 256` suivi du chemin du fichier. Sur Windows, utilise `Get-FileHash -Algorithm SHA256` suivi du chemin.
 
-L’[icône Windows](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.1/feature-studio.ico) est également jointe à la release et couverte par son `SHA256SUMS`.
+[Installer et migrer ses données](../docs/DESKTOP.md) · [Notes de version](../docs/releases/v1.42.6-desktop.1.md) · [Préversion GitHub](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
+
+## Extension Feature Studio pour VS Code
+
+Pour préparer l’import dans KerAI Desktop, installe le paquet de transition dans ton profil VS Code d’origine. Recharge VS Code et lance la commande **Feature Studio : exporter les préférences vers KerAI Desktop**. [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-transition-1.42.6.vsix) · [Procédure d’import](../docs/DESKTOP.md#importer-depuis-feature-studio)
+
+Les anciennes versions de l’extension sont disponibles dans l’historique GitHub. Utilise **Extensions → Installer à partir du VSIX…**, puis recharge la fenêtre. Les paquets et le `SHA256SUMS` suivis dans ce dossier concernent les versions historiques jusqu’à la v1.1.1. [Releases GitHub historiques](https://github.com/MattDevBzh/KerAI/releases)
+
+Pour reconstruire le VSIX depuis les sources, utilise `npm run package`. Le `SHA256SUMS` d’une release couvre les fichiers distribués pour cette release. Un paquet construit localement peut avoir une autre empreinte.

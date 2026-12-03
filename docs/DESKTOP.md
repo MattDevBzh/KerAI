@@ -1,16 +1,22 @@
 # KerAI Desktop
 
-KerAI Desktop est le cockpit autonome de Feature Studio pour les dépôts locaux. Tu peux y créer des sessions Copilot, travailler en solo ou en pair, relire les changements et suivre les validations dans la Tour de contrôle. Tu modifies le code dans l’éditeur de ton choix.
+KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows et macOS. Tu peux y créer des sessions Copilot, travailler en solo ou en pair, relire les changements et suivre les validations dans la Tour de contrôle. Tu modifies le code dans l’éditeur de ton choix.
 
 ## Installation
 
-| Système                      | Paquet                         | Ouverture                                                                                                                                                               |
-| ---------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| macOS Apple Silicon ou Intel | DMG pour l’architecture du Mac | Ouvre le DMG, glisse **KerAI.app** dans **Applications**, puis ouvre KerAI depuis le Finder.                                                                            |
-| Windows x64                  | Installateur NSIS `.exe`       | Lance l’installateur pour ton compte utilisateur, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau.                   |
-| Windows x64                  | Archive `.zip`                 | Décompresse l’archive entière dans un dossier local et lance `KerAI.exe`. Garde les fichiers de l’archive ensemble. Le profil de données reste dans ton compte Windows. |
+| Système                     | Paquet v1.42.6-desktop.1                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-win-x64.exe)    |
+| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-arm64.dmg) |
+| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-x64.dmg)           |
 
-Utilise les artefacts de validation fournis avec leur fichier `SHA256SUMS`. Tu peux comparer l’empreinte sur macOS avec `shasum -a 256` suivi du chemin du fichier, ou sur Windows avec `Get-FileHash -Algorithm SHA256` suivi du chemin. Les paquets de prévalidation peuvent déclencher un avertissement de Gatekeeper ou SmartScreen selon leur signature. L’empreinte vérifie le fichier téléchargé. La qualification des installateurs signés et des mises à jour sur chaque système reste à faire.
+Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Cette préversion se met à jour manuellement depuis GitHub.
+
+Sur Windows, lance l’installateur pour ton compte, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau. Sur Mac, ouvre le DMG qui correspond à ta machine, glisse **KerAI.app** dans **Applications**, puis ouvre-la depuis le Finder. Tu peux vérifier le type de Mac dans ** → À propos de ce Mac**.
+
+Les archives ZIP sont aussi proposées sur la préversion GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Archives ZIP et autres fichiers de la préversion](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
+
+Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS de la préversion](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/SHA256SUMS)
 
 ### Outils requis
 
@@ -19,11 +25,11 @@ Utilise les artefacts de validation fournis avec leur fichier `SHA256SUMS`. Tu p
 - **GitHub CLI (`gh`)** pour les opérations qui consultent GitHub, comme la relecture d’une PR GitHub. Utilise `gh auth status` pour vérifier la connexion.
 - **Node.js** si ton installation npm de Copilot ou tes projets en ont besoin. KerAI embarque le runtime de son propre moteur. La navigation automatisée utilise un navigateur Chromium séparé, que tu peux sélectionner dans le profil **Applications**.
 
-Dans **Réglages → Vérifier les outils et le compte**, contrôle les chemins trouvés et l’état du compte Copilot. Pour autoriser ce diagnostic à démarrer le CLI, utilise **Confiance → Gérer l’accès** dans les réglages natifs. Si le CLI démarre sans retrouver le compte, connecte-toi puis relance le diagnostic. Le **Journal de KerAI** est accessible dans le menu **Fenêtre** et indique les erreurs du lanceur.
+Dans les réglages natifs, clique sur **Vérifier les outils et le compte** pour contrôler les chemins trouvés et l’état du compte Copilot. Pour autoriser ce diagnostic à démarrer le CLI, utilise **Confiance → Autoriser**. Si le CLI démarre sans retrouver le compte, connecte-toi puis relance le diagnostic. Le **Journal de KerAI** est accessible dans le menu **Fenêtre** et indique les erreurs du lanceur.
 
 ## Importer depuis Feature Studio
 
-Le paquet `KerAI-transition-1.42.6.vsix` fournit la commande d’export à l’extension. Installe-le dans le profil VS Code d’origine depuis le menu des extensions, **Installer à partir du VSIX…**, puis recharge la fenêtre. Cette étape permet de récupérer les préférences conservées par VS Code avant de passer à l’application autonome.
+Le paquet de transition fournit la commande d’export à l’extension. Installe-le dans le profil VS Code d’origine depuis le menu des extensions, **Installer à partir du VSIX…**, puis recharge la fenêtre. Cette étape permet de récupérer les préférences conservées par VS Code avant de passer à l’application autonome. [Télécharger KerAI-transition-1.42.6.vsix](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-transition-1.42.6.vsix)
 
 1. Dans le profil VS Code d’origine, ouvre le cockpit et la **Tour de contrôle** avec une version de Feature Studio qui propose la commande d’export. Ouvre les vues dont tu veux reprendre les brouillons ou sélections. Dans la palette de commandes, lance **Feature Studio : exporter les préférences vers KerAI Desktop** et conserve le fichier `kerai-transition.json`.
 2. Termine les exécutions et ferme les fenêtres Feature Studio. Laisse les dépôts et worktrees à leurs emplacements actuels.
@@ -41,7 +47,7 @@ Les connexions aux applications web, le coffre VS Code et l’état natif des co
 
 Ouvre les réglages natifs avec **⌘ ,** sur macOS ou **Ctrl + ,** sur Windows, puis **Éditeur externe**. Sélectionne un chemin absolu dans **Application ou exécutable**.
 
-- Sur **macOS**, choisis `Visual Studio Code.app` ou `Cursor.app` pour ouvrir fichiers et dossiers. Pour utiliser des options comme `--diff`, sélectionne la commande d’ouverture de l’éditeur par son chemin absolu. Dans un terminal, `command -v code` ou `command -v cursor` permet de retrouver la commande installée.
+- Sur **macOS**, choisis le fichier `.app` de ton éditeur pour ouvrir les fichiers et dossiers. Pour les options comme `--diff`, KerAI utilise le lanceur fourni dans les applications compatibles, dont VS Code et Cursor. Tu peux aussi sélectionner directement la commande d’ouverture de ton éditeur par son chemin absolu. Dans un terminal, `command -v code` ou `command -v cursor` permet de retrouver la commande installée.
 - Sur **Windows**, sélectionne l’exécutable installé, par exemple `Code.exe` ou `Cursor.exe`. L’ouverture depuis KerAI utilise l’exécutable natif. Le sélecteur Copilot CLI est celui qui accepte les lanceurs `.cmd` et `.bat`.
 - En laissant le champ vide, tu peux utiliser les associations du système pour les types de fichiers reconnus et l’explorateur de fichiers pour les dossiers.
 
@@ -93,7 +99,7 @@ Ferme KerAI avant de sauvegarder son profil. Pour restaurer un checkpoint lié �
 
 ## Développer et vérifier un paquet
 
-Le build utilise Node.js 22 et les dépendances verrouillées dans le dépôt. Depuis la racine du dépôt, installe-les puis démarre l’application de développement.
+Le build utilise Node.js 22.13 ou ultérieur et les dépendances verrouillées dans le dépôt. Depuis la racine du dépôt, installe-les puis démarre l’application de développement.
 
 ```sh
 npm ci

@@ -2,6 +2,12 @@ name: Validate and package Feature Studio
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_extension:
+        description: Publier une version de l’extension VS Code de transition
+        type: boolean
+        default: false
 permissions:
   contents: read
 # One explicitly requested no-test publication. All other pushes and PRs keep the full gates.
@@ -99,7 +105,8 @@ jobs:
           path: releases/*.vsix
           retention-days: 7
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Desktop packages are the main download. Keep extension publication explicit.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_extension
     needs: [validate, windows-cli]
     runs-on: ubuntu-latest
     permissions:
