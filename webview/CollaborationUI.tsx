@@ -1,4 +1,5 @@
 import { hostName } from './environment';
+import { SelectionActions } from './SelectionActions';
 import { progressLabel } from '../src/shared/optionalSteps';
 import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
@@ -617,6 +618,13 @@ export function CorrectionPanel({
       </label>
       <fieldset>
         <legend>Étapes à corriger en premier</legend>
+        <SelectionActions
+          label="Étapes à corriger"
+          ids={feature.steps.map((s) => s.id)}
+          selected={roots}
+          onChange={setRoots}
+          disabled={pending}
+        />
         <div className="correction-roots">
           {feature.steps.map((step) => (
             <StepChoice
@@ -660,6 +668,24 @@ export function CorrectionPanel({
       {source?.review?.findings.length || feature.reviewComments?.some((c) => !c.resolved) ? (
         <fieldset>
           <legend>Remarques transmises à l’équipe</legend>
+          <SelectionActions
+            label="Remarques transmises"
+            ids={[
+              ...(source?.review?.findings ?? []).map((f) => `finding:${f.id}`),
+              ...(feature.reviewComments ?? [])
+                .filter((c) => !c.resolved)
+                .map((c) => `comment:${c.id}`),
+            ]}
+            selected={[
+              ...findingIds.map((id) => `finding:${id}`),
+              ...commentIds.map((id) => `comment:${id}`),
+            ]}
+            onChange={(ids) => {
+              setFindingIds(ids.filter((id) => id.startsWith('finding:')).map((id) => id.slice(8)));
+              setCommentIds(ids.filter((id) => id.startsWith('comment:')).map((id) => id.slice(8)));
+            }}
+            disabled={pending}
+          />
           {source?.review?.findings.map((finding) => (
             <label className="inline-check" key={finding.id}>
               <input
@@ -698,6 +724,24 @@ export function CorrectionPanel({
       ) : null}
       <details>
         <summary>Inspecter et ajuster le contexte transmis</summary>
+        <SelectionActions
+          label="Comptes rendus transmis"
+          ids={feature.steps.filter((s) => s.attempts.at(-1)?.artifact).map((s) => s.id)}
+          selected={feature.steps
+            .filter((s) => s.attempts.at(-1)?.artifact && artifactContext[s.id]?.enabled !== false)
+            .map((s) => s.id)}
+          onChange={(ids) =>
+            setArtifactContext({
+              ...artifactContext,
+              ...Object.fromEntries(
+                feature.steps
+                  .filter((s) => s.attempts.at(-1)?.artifact)
+                  .map((s) => [s.id, { ...artifactContext[s.id], enabled: ids.includes(s.id) }]),
+              ),
+            })
+          }
+          disabled={pending}
+        />
         <p className="field-help">
           Vous pouvez retirer un compte rendu ou ajuster sa copie pour cette correction. L’original
           reste dans l’historique.

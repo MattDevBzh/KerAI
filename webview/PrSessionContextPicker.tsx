@@ -41,6 +41,33 @@ export function PrSessionContextPicker({
       (selection) =>
         !items.some((item) => item.id === selection.id && item.digest === selection.digest),
     );
+  // Include every matching result, including those beyond the display page.
+  // Keep selections from other filters and consume the remaining budget once.
+  const bulkSelection = [...selected];
+  let bulkSize = size;
+  for (const item of filtered) {
+    const index = bulkSelection.findIndex((selection) => selection.id === item.id);
+    if (index >= 0) {
+      if (bulkSize <= PR_CONTEXT_MAX_SELECTED)
+        bulkSelection[index] = { id: item.id, digest: item.digest };
+    } else if (
+      bulkSelection.length < PR_CONTEXT_MAX_ITEMS &&
+      bulkSize + item.content.length <= PR_CONTEXT_MAX_SELECTED
+    ) {
+      bulkSelection.push({ id: item.id, digest: item.digest });
+      bulkSize += item.content.length;
+    }
+  }
+  const bulkChanged = bulkSelection.some(
+    (selection, index) =>
+      selection.id !== selected[index]?.id || selection.digest !== selected[index]?.digest,
+  );
+  const bulkLimited = filtered.some(
+    (item) =>
+      !bulkSelection.some(
+        (selection) => selection.id === item.id && selection.digest === item.digest,
+      ),
+  );
   function select(id: string, digest: string, checked: boolean) {
     onChange(
       checked
@@ -162,6 +189,32 @@ export function PrSessionContextPicker({
           <p>
             {filtered.length} source(s) disponible(s)
             {filtered.length > limit ? ` · ${limit} affichées` : ''}.
+          </p>
+          {!!filtered.length && (
+            <div className="selection-actions" role="group" aria-label="Sources de contexte">
+              <button
+                type="button"
+                disabled={busy || !bulkChanged}
+                onClick={() => onChange(bulkSelection)}
+              >
+                {bulkLimited ? 'Sélectionner jusqu’à la limite' : 'Tout sélectionner'}
+              </button>
+              <button
+                type="button"
+                disabled={busy || !filtered.some((item) => selected.some((s) => s.id === item.id))}
+                onClick={() =>
+                  onChange(selected.filter((s) => !filtered.some((item) => item.id === s.id)))
+                }
+              >
+                Tout désélectionner
+              </button>
+            </div>
+          )}
+          <p className="field-help">
+            Ces actions concernent tous les résultats de la recherche et du type de source choisis,
+            y compris les sources non encore affichées. Les autres sélections sont conservées.
+            {bulkLimited &&
+              ' Tout ne tient pas dans la limite : seules les sources qui tiennent dans le budget restant seront ajoutées.'}
           </p>
           <div className="pr-session-sources">
             {filtered.slice(0, limit).map((item) => {

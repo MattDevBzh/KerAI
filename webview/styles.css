@@ -3487,3 +3487,12 @@ html[data-studio-theme-effective='auto'] body.vscode-high-contrast-light .badge 
 .review-approval-warnings li {
   margin-block: 0.6rem;
 }
+
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  grid-column: 1 / -1;
+}

@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { Check, FileText } from 'lucide-react';
 import { useRef, useState } from 'react';
 import Markdown from 'react-markdown';
@@ -401,6 +402,13 @@ export function AgentEditor({
           </label>
           <fieldset className="skill-options">
             <legend>Skills associées</legend>
+            <SelectionActions
+              label="Skills associées"
+              ids={state.skills.map((s) => s.id)}
+              selected={skills}
+              onChange={setSkills}
+              disabled={saving.pending}
+            />
             {state.skills.map((s) => (
               <label key={s.id}>
                 <input

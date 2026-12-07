@@ -1,4 +1,5 @@
 import { hostName } from './environment';
+import { SelectionActions } from './SelectionActions';
 import { ImagePicker, ImageGallery, useImageDraft } from './Images';
 import { searchText } from './Ergonomics';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -893,6 +894,19 @@ function Conversation({
               De nouvelles images remplacent la sélection active. Les originaux restent dans
               l’historique. Sans nouvelle image, choisissez les captures à renvoyer.
             </p>
+            {!imageDraft.images.length && (
+              <SelectionActions
+                label="Images du contexte"
+                ids={archivedImages.map((image) => image.id)}
+                selected={activeImageIds}
+                onChange={(ids) => setContextImageIds(ids.slice(0, 4))}
+                disabled={pending || running}
+                selectDisabled={activeImageIds.length >= 4}
+                selectLabel={
+                  archivedImages.length > 4 ? 'Sélectionner jusqu’à 4 images' : 'Tout sélectionner'
+                }
+              />
+            )}
             {!imageDraft.images.length &&
               archivedImages.map((image) => (
                 <label key={image.id}>

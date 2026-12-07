@@ -1,5 +1,11 @@
 # Changelog
 
+## À venir
+
+- Ajout de « Tout sélectionner / Tout désélectionner » aux sélections de fichiers, projets, skills, connexions et outils MCP, mémoire, kits, preuves et contexte de correction.
+- PR : sélection globale des interventions et des sources de contexte, sur tous les résultats filtrés, dans les limites de 40 sources et 80 000 caractères. Les propositions protégées ou déjà publiées restent exclues.
+- Les sélections globales respectent les éléments indisponibles, les dépendances des kits et la limite de quatre images des discussions. Elles ne déclenchent ni exécution ni publication.
+
 ## 1.43.0 — 2026-12-07
 
 - Canvas dans les sessions Copilot : documents Markdown, tableaux et prototypes HTML interactifs isolés.

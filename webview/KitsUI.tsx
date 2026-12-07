@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -397,6 +398,29 @@ export function KitsUI({
               </div>
             </div>
             <div className="kit-picker-groups">
+              <SelectionActions
+                label="Éléments du kit"
+                ids={nodes
+                  .filter(
+                    (n) =>
+                      (filter === 'all' || n.kind === filter) &&
+                      `${n.name} ${n.description}`
+                        .toLocaleLowerCase()
+                        .includes(search.toLocaleLowerCase()) &&
+                      (roots.includes(n.ref) || !selection.refs.includes(n.ref)),
+                  )
+                  .map((n) => n.ref)}
+                selected={roots}
+                onChange={(refs) => {
+                  setPreview(undefined);
+                  setRoots(refs);
+                }}
+                disabled={busy}
+              />
+              <p className="field-help">
+                La sélection concerne les résultats filtrés. Les dépendances nécessaires restent
+                incluses automatiquement.
+              </p>
               {kinds
                 .filter((k) => filter === 'all' || filter === k)
                 .map((kind) => (

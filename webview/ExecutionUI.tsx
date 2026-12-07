@@ -1,4 +1,5 @@
 import { hostName } from './environment';
+import { SelectionActions } from './SelectionActions';
 import { DocumentImport } from './DocumentImport';
 import { defaultNavigationSelection } from '../src/shared/navigationSelection';
 import { ContextCompactionPanel } from './ContextCompactionPanel';
@@ -56,6 +57,12 @@ export function McpPicker({
       <legend>
         <Plug size={14} /> {label}
       </legend>
+      <SelectionActions
+        label="Sélection des connexions MCP"
+        ids={servers.map((s) => s.id)}
+        selected={selected}
+        onChange={onChange}
+      />
       {servers.length ? (
         servers.map((server) => (
           <label
@@ -432,6 +439,14 @@ export function LaunchDialog({
               (launch.editableExistingFiles?.length ?? 0) > 0) && (
               <fieldset className="existing-changes-picker">
                 <legend>Reprendre des modifications existantes</legend>
+                <SelectionActions
+                  label="Modifications existantes"
+                  ids={preview.existingChanges.files
+                    .filter((file) => !file.reason)
+                    .map((file) => file.path)}
+                  selected={launch.editableExistingFiles ?? []}
+                  onChange={(editableExistingFiles) => update({ editableExistingFiles })}
+                />
                 <p className="field-help">
                   Cochez uniquement les fichiers que cet agent peut continuer à modifier. Leur
                   version sera vérifiée et sauvegardée avant le lancement. Les autres modifications
@@ -775,6 +790,12 @@ export function MemoryPicker({
   const count = entries.filter((m) => m.enabled && selected.includes(m.id)).length;
   return (
     <div className="memory-selection">
+      <SelectionActions
+        label="Notes de mémoire"
+        ids={entries.filter((m) => m.enabled).map((m) => m.id)}
+        selected={selected}
+        onChange={onChange}
+      />
       {entries.map((m) => (
         <label key={m.id} className={!m.enabled ? 'disabled-memory' : ''}>
           <input
@@ -1168,6 +1189,12 @@ export function McpSettings({
             )}
             {catalog?.tools.length ? (
               <div className="catalog-tools">
+                <SelectionActions
+                  label="Outils du serveur MCP"
+                  ids={catalog.tools.map((tool) => tool.name)}
+                  selected={server.tools}
+                  onChange={(tools) => update(server.id, { tools })}
+                />
                 {catalog.tools.map((tool) => (
                   <label key={tool.name}>
                     <input

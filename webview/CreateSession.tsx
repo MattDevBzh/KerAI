@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { SessionGitPreparation, type GitSelection } from './SessionGitPreparation';
 import { DocumentImport } from './DocumentImport';
 import { useTaskDraft } from './useTaskDraft';
@@ -287,6 +288,12 @@ function CreateForm({
             </summary>
             <fieldset>
               <legend>Projets de la session</legend>
+              <SelectionActions
+                label="Sélection des projets"
+                ids={state.projectCatalog.projects.filter((p) => !p.hidden).map((p) => p.id)}
+                selected={ids}
+                onChange={setIds}
+              />
               {state.projectCatalog.projects
                 .filter((p) => !p.hidden)
                 .map((p) => (

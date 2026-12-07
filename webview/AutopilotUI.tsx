@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { progressionCheckpoints } from '../src/shared/sessionProgression';
 import { useState, useEffect, useRef } from 'react';
 import {
@@ -585,6 +586,13 @@ function AutopilotEditor({
               </label>
               <fieldset className="checkpoint-list">
                 <legend>Validation humaine après ces étapes</legend>
+                <SelectionActions
+                  label="Étapes avec validation humaine"
+                  ids={feature.steps.map((s) => s.id)}
+                  selected={config.checkpoints}
+                  onChange={(checkpoints) => setConfig({ ...config, checkpoints })}
+                  disabled={Boolean(feature.parent)}
+                />
                 {feature.steps.map((s) => (
                   <label key={s.id}>
                     <input

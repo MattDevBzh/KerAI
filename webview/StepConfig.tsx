@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { orderedAgents } from '../src/shared/team';
@@ -145,6 +146,12 @@ export function StepConfig({
       ) : (
         <fieldset className="skill-options">
           <legend>Skills pour cette étape</legend>
+          <SelectionActions
+            label="Skills pour cette étape"
+            ids={state.skills.map((s) => s.id)}
+            selected={skills}
+            onChange={setSkills}
+          />
           {state.skills.length ? (
             state.skills.map((s) => (
               <label key={s.id}>

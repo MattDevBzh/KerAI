@@ -71,6 +71,38 @@ async function hosted(page: Page, devops: DevOpsState = structuredClone(base), f
 }
 const messages = (page: Page) =>
   page.evaluate(() => Reflect.get(window, 'devopsMessages') as ClientMessage[]);
+test('bulk file selection ignores blocked files and supports keyboard clearing', async ({
+  page,
+}) => {
+  const state = structuredClone(base);
+  state.snapshot!.files.push({
+    path: '.env',
+    staged: ' ',
+    unstaged: 'M',
+    untracked: false,
+    blocked: 'Fichier sensible',
+  });
+  await hosted(page, state);
+  await navigate(page, 'Livraison');
+  const actions = page.getByRole('group', { name: 'Fichiers à livrer', exact: true });
+  await page.getByLabel('src/selected.ts').check();
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await expect(page.locator('.delivery-files input:checked')).toHaveCount(3);
+  await expect(page.getByRole('checkbox', { name: /\.env/ })).toBeDisabled();
+  await expect(page.getByRole('checkbox', { name: /\.env/ })).not.toBeChecked();
+  await page.getByLabel('Intention du changement').fill('Tout livrer');
+  await page.getByRole('button', { name: 'Générer le titre du commit', exact: true }).click();
+  expect(await messages(page)).toContainEqual({
+    type: 'deliveryPreviewCommit',
+    paths: ['src/selected.ts', 'src/unrelated.ts', 'new.txt'],
+    intent: 'Tout livrer',
+  });
+  await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.delivery-files input:checked')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Valider le commit', exact: true })).toBeDisabled();
+});
+
 test('menus Azure DevOps et livraison fonctionnent sans session, configuration locale complète et jeton hors webview', async ({
   page,
 }) => {

@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { isDesktop } from './environment';
 import { NavigationBugDialog } from './NavigationBugDialog';
 import {
@@ -812,6 +813,12 @@ function ProfileEditor({
         </div>
         <fieldset>
           <legend>Dépôts autorisés</legend>
+          <SelectionActions
+            label="Dépôts autorisés"
+            ids={(state.projectCatalog?.projects ?? []).filter((p) => !p.hidden).map((p) => p.id)}
+            selected={value.projectIds}
+            onChange={(projectIds) => patch({ projectIds })}
+          />
           {state.projectCatalog?.projects
             .filter((project) => !project.hidden)
             .map((project) => (

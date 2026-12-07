@@ -1,4 +1,5 @@
 import { hostName } from './environment';
+import { SelectionActions } from './SelectionActions';
 import {
   Children,
   createContext,
@@ -136,6 +137,14 @@ export function SessionLayoutEditor({
         au bilan apparaissent lorsque la session contient ces informations.
       </p>
       <fieldset disabled={pending} className="session-layout-fields">
+        <SelectionActions
+          label="Modules visibles"
+          ids={draft.order}
+          selected={draft.order.filter((id) => !draft.hidden.includes(id))}
+          onChange={(visible) =>
+            setDraft({ ...draft, hidden: draft.order.filter((id) => !visible.includes(id)) })
+          }
+        />
         <ol className="session-layout-list" aria-label="Modules de la session">
           {draft.order.map((id, index) => (
             <li

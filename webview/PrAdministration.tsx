@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { PR_CONTEXT_MAX_SELECTED } from '../src/shared/prSessionContext';
 import { PrSessionContextPicker } from './PrSessionContextPicker';
 import { useEffect, useRef, useState } from 'react';
@@ -138,6 +139,22 @@ export function PrAdministration({
           onChange={(sessionContext) => setSettings({ ...settings, sessionContext })}
         />
         <div className="devops-actions">
+          <SelectionActions
+            label="Interventions proposées par l’agent"
+            ids={['comments', 'title', 'description'] as const}
+            selected={(['comments', 'title', 'description'] as const).filter(
+              (field) => settings[field],
+            )}
+            onChange={(fields) =>
+              setSettings({
+                ...settings,
+                comments: fields.includes('comments'),
+                title: fields.includes('title'),
+                description: fields.includes('description'),
+              })
+            }
+            disabled={!!busy}
+          />
           {(['comments', 'title', 'description'] as const).map((field) => (
             <label key={field}>
               <input
@@ -311,6 +328,13 @@ function AdministrationPreview({
         coche celles à publier.
       </p>
       {!preview.actions.length && <p>Aucune intervention proposée.</p>}
+      <SelectionActions
+        label="Propositions à publier"
+        ids={actionable.map((action) => action.id)}
+        selected={selected}
+        onChange={setSelected}
+        disabled={!!blocked}
+      />
       {preview.actions.map((action, index) => {
         const done = preview.completed.includes(action.id);
         const disabled =

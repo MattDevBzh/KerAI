@@ -149,6 +149,32 @@ test('kits : bibliothèque, six avatars distincts et aperçu complet du kit pré
   await expect(page.locator('.kit-files')).toContainText('devops-azure-preflight/LICENSE');
 });
 
+test('bulk kit selection follows search filters and retains required dependencies', async ({
+  page,
+}) => {
+  await hosted(page);
+  await page.getByRole('button', { name: 'Créer un kit', exact: true }).click();
+  const search = page.getByPlaceholder('Rechercher un parcours, un agent…');
+  const actions = page.getByRole('group', { name: 'Éléments du kit', exact: true });
+  await search.fill('Architecte');
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await expect(
+    page.getByRole('checkbox', { name: 'Inclure Architecte', exact: true }),
+  ).toBeChecked();
+  await search.fill('DevOps — du besoin au test vérifié');
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await search.fill('Architecte');
+  await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
+  const architect = page.getByRole('checkbox', { name: 'Inclure Architecte', exact: true });
+  await expect(architect).toBeChecked();
+  await expect(architect).toBeDisabled();
+  await search.fill('DevOps — du besoin au test vérifié');
+  await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
+  await search.fill('Architecte');
+  await expect(architect).not.toBeChecked();
+  await expect(architect).toBeEnabled();
+});
+
 test('kits : sélection transitive, retrait, export puis installation du fichier local', async ({
   page,
 }) => {

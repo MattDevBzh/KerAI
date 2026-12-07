@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { useState } from 'react';
 import type { StudioState } from '../src/shared/types';
 import {
@@ -432,6 +433,12 @@ function CampaignEditor({
         </label>
         <fieldset>
           <legend>Phases attendues pour chaque ticket en A et B</legend>
+          <SelectionActions
+            label="Phases attendues"
+            ids={['analysis', 'development', 'verification'] as const}
+            selected={value.phases}
+            onChange={(phases) => setValue({ ...value, phases })}
+          />
           {(['analysis', 'development', 'verification'] as const).map((phase) => (
             <label className="applications-check" key={phase}>
               <input
@@ -647,6 +654,28 @@ function EntryEditor({
                 />
               </label>
               <div className="evaluation-attempts">
+                <SelectionActions
+                  label="Tentatives filtrées"
+                  ids={attempts
+                    .filter(
+                      (attempt) =>
+                        attempt.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
+                        attempt.status !== 'running' &&
+                        !occupied.has(evaluationRefKey(attempt.ref)),
+                    )
+                    .map((attempt) => evaluationRefKey(attempt.ref))}
+                  selected={value.attemptRefs.map(evaluationRefKey)}
+                  onChange={(ids) =>
+                    patch({
+                      attemptRefs: ids.flatMap((id) => {
+                        const ref =
+                          value.attemptRefs.find((ref) => evaluationRefKey(ref) === id) ??
+                          attempts.find((attempt) => evaluationRefKey(attempt.ref) === id)?.ref;
+                        return ref ? [ref] : [];
+                      }),
+                    })
+                  }
+                />
                 {attempts
                   .filter((attempt) =>
                     attempt.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()),

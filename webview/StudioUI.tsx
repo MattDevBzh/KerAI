@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { attentionCount } from '../src/shared/sessionAttention';
 import { validationDecisions } from '../src/shared/validationDecisions';
 import './validation-delivery.css';
@@ -1294,6 +1295,12 @@ function MemoryEditor({
         </label>
         <fieldset className="skill-options">
           <legend>Agents concernés · aucun choisi = tous les agents</legend>
+          <SelectionActions
+            label="Agents concernés"
+            ids={state.agents.map((a) => a.id)}
+            selected={draft.agentIds}
+            onChange={(agentIds) => setDraft({ ...draft, agentIds })}
+          />
           {orderedAgents(state.agents, state.favoriteAgentIds).map((a) => (
             <label key={a.id}>
               <input

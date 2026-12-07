@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, FolderOpen, Monitor, Plus, Star } from 'lucide-react';
 import type { ClientMessage, StudioState } from '../src/shared/types';
@@ -72,6 +73,13 @@ export function ProjectPicker({
           <ChevronDown size={16} />
         </summary>
         <div className="project-options" role="group" aria-label="Projets de la session">
+          <SelectionActions
+            label="Sélection des projets"
+            ids={projects.map((p) => p.id)}
+            selected={ids}
+            onChange={select}
+            disabled={action.pending}
+          />
           {projects.map((project) => (
             <div className="project-option" key={project.id}>
               <label>

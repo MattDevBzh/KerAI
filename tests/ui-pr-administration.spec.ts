@@ -4,7 +4,7 @@ import { demoState } from '../webview/demo';
 import { defaultPrAdministrationSettings } from '../src/shared/prAdministration';
 import type { DevOpsState } from '../src/shared/devops';
 import type { ClientMessage } from '../src/shared/types';
-async function open(page: Page) {
+async function open(page: Page, contextItems?: PrSessionContextCatalog['items']) {
   const state = structuredClone(demoState),
     feature = state.features[0];
   state.agents.push({
@@ -58,7 +58,7 @@ async function open(page: Page) {
     title: feature.title,
     summary: 'Résumé automatique déjà inclus',
     warnings: [],
-    items: [
+    items: contextItems ?? [
       {
         id: '1'.repeat(64),
         digest: 'a'.repeat(64),
@@ -219,6 +219,112 @@ async function open(page: Page) {
 }
 const messages = (page: Page) =>
   page.evaluate(() => Reflect.get(window, 'adminMessages') as ClientMessage[]);
+test('bulk PR selection excludes protected and published proposals and never publishes on selection', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Préparer les interventions', exact: true }).click();
+  const actions = page.getByRole('group', { name: 'Propositions à publier', exact: true });
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await expect(page.getByLabel('Publier la proposition 1', { exact: true })).toBeChecked();
+  await expect(page.getByLabel('Publier la proposition 2', { exact: true })).toBeChecked();
+  await expect(page.getByLabel('Publier la proposition 3', { exact: true })).not.toBeChecked();
+  expect((await messages(page)).filter((m) => m.type === 'deliveryPrAdminApply')).toEqual([]);
+  await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Publier la sélection (0)' })).toBeDisabled();
+  await page.getByLabel('Publier la proposition 2', { exact: true }).check();
+  await page.getByRole('button', { name: 'Publier la sélection (1)' }).click();
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await page.getByRole('button', { name: 'Publier la sélection (1)' }).click();
+  const applies = (await messages(page)).filter((m) => m.type === 'deliveryPrAdminApply');
+  expect(applies).toHaveLength(2);
+  expect(applies[1]).toMatchObject({ changes: [{ id: 'title', content: 'Titre proposé' }] });
+});
+
+test('bulk PR context selection preserves other filters and refreshes changed sources', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page
+    .getByRole('button', { name: 'Charger les sources de la session', exact: true })
+    .click();
+  const picker = page.getByRole('region', { name: 'Contexte issu de la session' });
+  const actions = picker.getByRole('group', { name: 'Sources de contexte', exact: true });
+  await picker
+    .getByRole('combobox', { name: 'Type de source', exact: true })
+    .selectOption('document');
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await picker
+    .getByRole('combobox', { name: 'Type de source', exact: true })
+    .selectOption('exchange');
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await expect(picker).toContainText('2 / 40 éléments sélectionnés');
+  await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
+  await expect(picker).toContainText('1 / 40 éléments sélectionnés');
+  await page.evaluate(() => Reflect.get(window, 'changePrContext')());
+  await picker
+    .getByRole('button', { name: 'Actualiser les sources de la session', exact: true })
+    .click();
+  await picker
+    .getByRole('combobox', { name: 'Type de source', exact: true })
+    .selectOption('document');
+  await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await expect(picker.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enregistrer la mission de PR', exact: true }).click();
+  expect(
+    (await messages(page)).filter((m) => m.type === 'deliveryPrAdminSettings').at(-1),
+  ).toMatchObject({
+    settings: { sessionContext: [{ id: '1'.repeat(64), digest: 'd'.repeat(64) }] },
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({
+    path: test.info().outputPath('bulk-context-mobile.png'),
+    fullPage: true,
+  });
+});
+
+for (const [length, count] of [
+  [10, 40],
+  [12000, 6],
+]) {
+  test(`bulk PR context respects the budget with ${length} characters per source`, async ({
+    page,
+  }) => {
+    await open(
+      page,
+      Array.from({ length: 45 }, (_, index) => ({
+        id: index.toString(16).padStart(64, '0'),
+        digest: 'a'.repeat(64),
+        kind: 'document',
+        label: `Source ${index + 1}`,
+        origin: 'Rapport',
+        content: 'x'.repeat(length),
+      })),
+    );
+    await page
+      .getByRole('button', { name: 'Charger les sources de la session', exact: true })
+      .click();
+    const picker = page.getByRole('region', { name: 'Contexte issu de la session' });
+    const actions = picker.getByRole('group', { name: 'Sources de contexte', exact: true });
+    await expect(picker.getByRole('checkbox')).toHaveCount(30);
+    await actions
+      .getByRole('button', { name: 'Sélectionner jusqu’à la limite', exact: true })
+      .click();
+    await expect(picker).toContainText(`${count} / 40 éléments sélectionnés`);
+    await expect(
+      actions.getByRole('button', { name: 'Sélectionner jusqu’à la limite', exact: true }),
+    ).toBeDisabled();
+    await page.getByRole('button', { name: 'Enregistrer la mission de PR', exact: true }).click();
+    const saved = (await messages(page)).filter((m) => m.type === 'deliveryPrAdminSettings').at(-1);
+    expect(saved?.type === 'deliveryPrAdminSettings' && saved.settings.sessionContext?.length).toBe(
+      count,
+    );
+    await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
+    await expect(picker).toContainText('0 / 40 éléments sélectionnés');
+  });
+}
+
 test('session mission, editable proposals and explicitly selected publication preserve human threads', async ({
   page,
 }) => {

@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { hostName, isDesktop } from './environment';
 import { PrAdministration } from './PrAdministration';
 import { DevOpsActionError } from './DevOpsActionError';
@@ -996,6 +997,15 @@ function DevOpsContent({
               indexés. Les autres fichiers déjà indexés resteront intacts.
             </p>
             <div className="delivery-files">
+              <SelectionActions
+                label="Fichiers à livrer"
+                ids={(state.snapshot?.files ?? [])
+                  .filter((file) => !file.blocked)
+                  .map((file) => file.path)}
+                selected={selected}
+                onChange={setSelected}
+                disabled={!!busy}
+              />
               {state.snapshot?.files.map((file) => (
                 <label key={file.path}>
                   <input

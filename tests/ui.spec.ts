@@ -984,7 +984,13 @@ test('mémoire locale désactivée par défaut, opt-in sans sélection n’injec
     page.getByText('0 note sélectionnée : aucune mémoire ne sera injectée.', { exact: false }),
   ).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Décision en attente' })).toBeDisabled();
-  await page.getByRole('checkbox', { name: 'Architecture locale' }).check();
+  const memoryActions = page.getByRole('group', { name: 'Notes de mémoire', exact: true });
+  await memoryActions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Décision en attente' })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Architecture locale' })).toBeChecked();
+  await memoryActions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: 'Architecture locale' })).not.toBeChecked();
+  await memoryActions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
   await finishLaunch(page);
   expect((await messages(page)).at(-1)).toMatchObject({
     type: 'runStep',

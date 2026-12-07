@@ -1,3 +1,4 @@
+import { SelectionActions } from './SelectionActions';
 import { useEffect, useMemo, useState } from 'react';
 import { proofDossier, type ProofClaim, type ProofEntry } from '../src/shared/proofs';
 import type { Attempt, ClientMessage, Feature, FeatureStep } from '../src/shared/types';
@@ -244,6 +245,12 @@ export function ProofDossierPanel({
           </label>
           <fieldset>
             <legend>Justificatifs conservés</legend>
+            <SelectionActions
+              label="Justificatifs conservés"
+              ids={dossier.sources.map((s) => s.id)}
+              selected={proofIds}
+              onChange={setProofIds}
+            />
             <div className="proof-choices">
               {dossier.sources.map((source) => (
                 <label key={source.id}>
