@@ -71,6 +71,9 @@ const DevOpsUI = deferred(() => import('./DevOpsUI').then((module) => module.Dev
 const HqCinema = deferred(() => import('./HqCinema').then((module) => module.HqCinema));
 
 const KitsUI = deferred(() => import('./KitsUI').then((module) => module.KitsUI));
+const CanvasLibraryUI = deferred(() =>
+  import('./CanvasUI').then((module) => module.CanvasLibraryUI),
+);
 
 const QuestCelebration = deferred(() =>
   import('./QuestsUI').then((module) => module.QuestCelebration),
@@ -1097,6 +1100,18 @@ export default function App() {
           {view === 'memory' && <ProjectMemoryView state={state} dispatch={dispatch} />}
           {view === 'workflows' && <WorkflowLibrary state={state} dispatch={dispatch} />}
           {view === 'kits' && <KitsUI state={state} dispatch={dispatch} />}
+          {view === 'canvases' && (
+            <CanvasLibraryUI
+              state={state}
+              dispatch={dispatch}
+              onDirtyChange={updateDraftDirty}
+              onOpenSession={(id) => {
+                setView('sessions');
+                setFeatureId(id);
+                setStepId('');
+              }}
+            />
+          )}
           {view === 'agents' && (
             <Library
               title="Des agents, chacun son regard."

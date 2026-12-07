@@ -1,6 +1,7 @@
 import { NAVIGATION_READ_TOOLS } from '../shared/navigation';
 import { proofTools } from './ProofTools';
 import { taskBoardTools } from './TaskBoardTools';
+import { CANVAS_TOOLS, copilotCanvas } from './CopilotCanvas';
 import { imageAttachments, assertVision } from './Images';
 import type { ImageAttachment } from '../shared/images';
 import type { ModelInfo } from '@github/copilot-sdk';
@@ -537,10 +538,17 @@ export class CopilotCliAdapter implements AgentAdapter {
       input.agent.tools.includes('documentation') ||
       (navigationEnabled && input.step.policy === 'read-only');
     const webTools = native && input.agent.tools.includes('web') ? ['web_fetch'] : [];
+    const canvasEnabled =
+      native &&
+      !input.observation &&
+      !input.nativeReadOnly &&
+      Boolean(callbacks.onCanvas && callbacks.getCanvases);
+    const canvasTools = canvasEnabled ? CANVAS_TOOLS : [];
     const nativeTools = [
       ...(readOnlyTools ? NATIVE_READ_TOOLS : NATIVE_TOOLS),
       ...skillTools,
       ...webTools,
+      ...canvasTools,
     ];
     const earlyContextEvents: SessionEvent[] = [];
     let contextEventsReady = false;
@@ -823,6 +831,16 @@ export class CopilotCliAdapter implements AgentAdapter {
         reasoningEffort: input.step.reasoning as SessionConfig['reasoningEffort'],
         workingDirectory: input.workspacePath,
         streaming: true,
+        ...(canvasEnabled
+          ? {
+              canvases: [
+                copilotCanvas(callbacks, controller.signal, (text) => redactMcp(text, secrets)),
+              ],
+              canvasProvider: { id: 'kerai', name: 'KerAI' },
+              requestCanvasRenderer: true,
+              requestExtensions: false,
+            }
+          : {}),
         tools: tools.map((t) => ({ ...t, skipPermission: true, defer: 'never' })),
         // Exact custom names work on older v3 runtimes too. No wildcards or builtin aliases.
         availableTools: native ? [...nativeTools, ...allAllowed] : allAllowed,
@@ -1111,13 +1129,18 @@ export class CopilotCliAdapter implements AgentAdapter {
             throw new Error('Provenance d’un outil natif invalide.');
           verifyNativeCatalog(
             catalog.tools.map((tool) => tool.name),
-            [...allAllowed, ...skillTools, ...webTools],
+            [...allAllowed, ...skillTools, ...webTools, ...canvasTools],
             readOnlyTools,
           );
           for (const tool of webTools)
             if (!catalog.tools.some((item) => item.name === tool))
               throw Error(
                 `Outil web requis indisponible : ${tool}. Mets à jour Copilot CLI ou retire le droit web du profil.`,
+              );
+          for (const tool of canvasTools)
+            if (!catalog.tools.some((item) => item.name === tool))
+              throw new Error(
+                `Canvas Copilot indisponible : outil ${tool} absent du CLI. Mets à jour Copilot CLI pour utiliser cette version de KerAI.`,
               );
           if (skillTools.length && !catalog.tools.some((tool) => tool.name === 'skill'))
             throw new Error(

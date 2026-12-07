@@ -110,6 +110,7 @@ function receiveMessage(incoming: HostMessage) {
   }
   if (
     [
+      'canvasResult',
       'taskDrafts',
       'instructionSaved',
       'sessionQuote',

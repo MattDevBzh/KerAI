@@ -96,7 +96,7 @@ function parseStoredJson(bytes: Buffer, name: string): unknown {
 
 const stateSchema = z
   .object({
-    schemaVersion: z.number().int().min(0).max(16),
+    schemaVersion: z.number().int().min(0).max(17),
     entries: z
       .array(z.object({ id: z.string(), hash: z.string().regex(/^[a-f0-9]{64}$/) }))
       .optional(),

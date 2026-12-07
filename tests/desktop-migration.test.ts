@@ -430,7 +430,7 @@ describe('migration du stockage KerAI depuis VS Code', () => {
     expect((await f.run()).status).toBe('imported');
     const project = path.join(f.options.targetDirectory, 'cockpit', 'sessions', f.id);
     expect(await new Store(project).load()).toMatchObject({
-      schemaVersion: 16,
+      schemaVersion: 17,
       settings: { defaultModel: 'test-model' },
     });
     expect(await readFile(statePath, 'utf8')).toBe(original);
@@ -525,7 +525,7 @@ describe('migration du stockage KerAI depuis VS Code', () => {
     expect(await readFile(path.join(f.projectStoragePath, sidecar), 'utf8')).toBe(frozen);
     expect(await readFile(path.join(f.projectStoragePath, fragment), 'utf8')).toBe(encoded);
     const loaded = await new Store(project).load();
-    expect(loaded.schemaVersion).toBe(16);
+    expect(loaded.schemaVersion).toBe(17);
     const attempts = loaded.features[0].steps[0].attempts;
     expect(attempts[0].existingChangesBackup).toBe(path.join(project, backup));
     expect(attempts[1].pair).toMatchObject({

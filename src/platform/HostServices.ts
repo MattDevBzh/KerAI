@@ -69,6 +69,7 @@ export interface HostServices {
   openDedicated(): Promise<void>;
   createShortcut(): Promise<string>;
   showSettings(): Promise<void>;
+  canvasPreview?(key: string, html: string): string;
   showInformationMessage(message: string, ...actions: string[]): PromiseLike<string | undefined>;
   showErrorMessage(message: string): void;
   showWarningMessage(

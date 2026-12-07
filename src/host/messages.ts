@@ -1,4 +1,5 @@
 import { sessionGitChoiceSchema } from '../core/gitPreparationSchema';
+import { canvasMessageVariants } from '../core/canvas';
 import { DOCUMENT_FORMATS } from '../shared/documentation';
 import { instructionCommand } from '../core/instructions';
 import { taskDraftMessages } from '../core/taskDrafts';
@@ -75,6 +76,7 @@ export const messageSchema = z.discriminatedUnion('type', [
     })
     .strict(),
   ...proofMessageVariants,
+  ...canvasMessageVariants,
   z
     .object({
       type: z.literal('setPermissionMode'),

@@ -324,6 +324,81 @@ try {
   assert.ok(featureId);
   await expect(cockpit.getByText('Smoke de KerAI', { exact: true }).first()).toBeVisible();
 
+  progress('Canvas library, isolated interactive preview and persisted shared content');
+  const canvases = await request(
+    cockpit,
+    { type: 'canvasLibrary', requestId: randomUUID() },
+    'canvasResult',
+  );
+  assert.equal(canvases.error, undefined);
+  assert.equal(canvases.templates.filter((t) => t.bundled).length, 3);
+  const canvasId = randomUUID();
+  const addedCanvas = await request(
+    cockpit,
+    {
+      type: 'canvasFromTemplate',
+      featureId,
+      templateId: 'preview',
+      canvasId,
+      requestId: randomUUID(),
+    },
+    'canvasResult',
+  );
+  assert.equal(addedCanvas.error, undefined);
+  await expect(cockpit.getByRole('complementary', { name: 'Canvas de la session' })).toBeVisible();
+  await cockpit.getByRole('button', { name: 'Ouvrir l’aperçu interactif' }).click();
+  const previewFrame = cockpit.frameLocator('iframe[title="Aperçu de Prototype interactif"]');
+  await previewFrame.getByRole('button', { name: 'Essayer une interaction' }).click();
+  await expect(previewFrame.getByRole('button', { name: 'Ça fonctionne !' })).toBeVisible();
+  const previewPage = cockpit.frames().find((frame) => frame.url().startsWith('kerai://canvas/'));
+  assert.ok(previewPage);
+  assert.deepEqual(
+    await previewPage.evaluate(async (url) => {
+      let parentBlocked = false,
+        networkBlocked = false;
+      try {
+        void window.parent.document.body;
+      } catch {
+        parentBlocked = true;
+      }
+      try {
+        await fetch(url);
+      } catch {
+        networkBlocked = true;
+      }
+      window.parent.postMessage({ type: 'createFeature', title: 'Forbidden Canvas session' }, '*');
+      return {
+        require: typeof window.require,
+        process: typeof window.process,
+        bridge: typeof window.keraiDesktop,
+        parentBlocked,
+        networkBlocked,
+      };
+    }, origin),
+    {
+      require: 'undefined',
+      process: 'undefined',
+      bridge: 'undefined',
+      parentBlocked: true,
+      networkBlocked: true,
+    },
+  );
+  assert.equal((await state(cockpit)).features.length, 1);
+  const savedTemplate = await request(
+    cockpit,
+    {
+      type: 'canvasTemplateSave',
+      requestId: randomUUID(),
+      id: 'desktop-smoke-canvas',
+      expectedRevision: 0,
+      value: { title: 'Modèle de test', kind: 'document', content: 'Modèle conservé', cards: [] },
+      description: 'Synthetic',
+    },
+    'canvasResult',
+  );
+  assert.equal(savedTemplate.error, undefined);
+  await screenshot(cockpit, 'canvas');
+
   const kit = await request(cockpit, { type: 'kitCatalog', requestId: randomUUID() }, 'kitResult');
   assert.equal(kit.error, undefined);
   assert.ok(kit.catalog);
@@ -403,6 +478,13 @@ try {
   });
   await screenshot(restored, 'cockpit');
   const latest = await state(restored);
+  assert.equal(latest.features.find((f) => f.id === featureId).canvases[0].id, canvasId);
+  const restoredTemplates = await request(
+    restored,
+    { type: 'canvasLibrary', requestId: randomUUID() },
+    'canvasResult',
+  );
+  assert.ok(restoredTemplates.templates.some((t) => t.id === 'desktop-smoke-canvas'));
   assert.equal(latest.workspace.trusted, true);
   assert.deepEqual(
     latest.features.map((feature) => feature.id),

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readdir, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const directory = path.resolve(process.argv[2] || 'releases/desktop');
@@ -15,4 +15,17 @@ for (const file of files) {
   lines.push(`${hash.digest('hex')}  ${file}`);
 }
 await writeFile(path.join(directory, 'SHA256SUMS'), lines.join('\n') + '\n');
+const info = JSON.parse(await readFile('dist/desktop-app/build-info.json', 'utf8'));
+await writeFile(
+  path.join(directory, 'BUILD.json'),
+  JSON.stringify(
+    {
+      ...info,
+      platform: process.platform,
+      architecture: process.arch,
+    },
+    null,
+    2,
+  ) + '\n',
+);
 console.log(`Checksums saved for ${files.length} artifacts.`);

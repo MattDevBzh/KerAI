@@ -57,7 +57,7 @@ await writeFile(
     {
       name: 'kerai-desktop',
       productName: 'KerAI',
-      version: `${pkg.version}-desktop.1`,
+      version: pkg.version,
       description: 'Vos projets, vos agents Copilot et vos sessions dans une application autonome.',
       author: 'MattDevBzh',
       license: pkg.license,
@@ -73,9 +73,10 @@ await writeFile(
   path.join(staging, 'build-info.json'),
   JSON.stringify(
     {
-      version: `${pkg.version}-desktop.1`,
+      version: pkg.version,
       electron: pkg.devDependencies.electron,
       copilotSdk: pkg.dependencies['@github/copilot-sdk'],
+      sourceCommit: spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
       builtAt: new Date().toISOString(),
     },
     null,

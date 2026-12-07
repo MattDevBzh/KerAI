@@ -72,6 +72,8 @@ import {
   validateSubplanProposal,
 } from '../core/subplans';
 import { updateTaskBoard } from '../core/taskBoard';
+import { mutateCanvases } from '../core/canvas';
+import type { CanvasMutation } from '../shared/canvas';
 import { reconcileTeam } from '../core/teamComposition';
 import { approvalBlockers } from '../core/validation';
 import { validateWorkflow, WorkflowEngine } from '../core/workflow';
@@ -193,6 +195,38 @@ export class StudioService extends EventEmitter {
     return source;
   }
   private pairTasks = new Map<string, Promise<void>>();
+  private canvasWrites = Promise.resolve();
+  async updateCanvas(
+    featureId: string,
+    command: CanvasMutation,
+    author: 'human' | 'agent' = 'human',
+    active?: AbortSignal,
+  ) {
+    const work = this.canvasWrites.then(async () => {
+      this.assertTrusted();
+      if (active?.aborted) throw new Error('Tentative terminée.');
+      const feature = this.engine.getFeature(featureId);
+      if (feature.archived) throw new Error('Restaure cette session avant de modifier ses Canvas.');
+      const previous = feature.canvases;
+      const previousDate = feature.updatedAt;
+      const next = mutateCanvases(previous ?? [], command, author);
+      feature.canvases = next;
+      feature.updatedAt = new Date().toISOString();
+      try {
+        await this.persist();
+      } catch (error) {
+        feature.canvases = previous;
+        feature.updatedAt = previousDate;
+        throw error;
+      }
+      return structuredClone(next.find((c) => c.id === command.id));
+    });
+    this.canvasWrites = work.then(
+      () => {},
+      () => {},
+    );
+    return work;
+  }
   private archives = new Map<string, Promise<SessionArchive>>();
   private async archiveFor(featureId: string): Promise<SessionArchive> {
     let pending = this.archives.get(featureId);
@@ -352,7 +386,7 @@ export class StudioService extends EventEmitter {
       .measure('project.git-branch', () => gitBranch(this.workspacePath), this.workspacePath)
       .catch(() => ({ branch: 'sans Git' }));
     this.state = {
-      schemaVersion: 16,
+      schemaVersion: 17,
       profileDirectories: { user: this.registry.userPath, workspace: this.registry.workspacePath },
       workspace: {
         name: basename(this.workspacePath),
@@ -1979,6 +2013,13 @@ export class StudioService extends EventEmitter {
         }),
     });
     const callbacks: RunCallbacks = {
+      getCanvases: () => structuredClone(feature.canvases ?? []),
+      onCanvasOpened: (canvasId) => {
+        if (controller.signal.aborted || this.active?.controller !== controller) return;
+        this.state.canvasFocus = { featureId: feature.id, canvasId, token: randomUUID() };
+        this.publish();
+      },
+      onCanvas: (command) => this.updateCanvas(feature.id, command, 'agent', controller.signal),
       onConnectionProgress: (message) =>
         progress('connecting', `${message} — aucun prompt envoyé.`),
       onNativeReady: (id) => {

@@ -8,6 +8,7 @@ import {
 } from './contextCompaction';
 import { correctionLoopFeedback } from './correctionLoop';
 import { taskBoardInstructions } from '../shared/taskBoard';
+import { canvasInstructions } from '../shared/canvas';
 import { createHash } from 'node:crypto';
 import { boundAnswers } from './questions';
 import { correctionContext } from '../shared/collaboration';
@@ -116,6 +117,13 @@ export function promptSections(input: RunInput): PromptSection[] {
     add('navigation', 'Parcours et état applicatif', 'system', input.navigation.contextText);
   if (!input.observation && input.mode !== 'discussion')
     add('task-board', 'Tableau de suivi de l’agent', 'system', taskBoardInstructions);
+  if (native && !input.observation && !input.nativeReadOnly && input.mode !== 'discussion')
+    add(
+      'canvas',
+      'Canvas de la session',
+      'system',
+      `${canvasInstructions}\nCanvas présents : ${JSON.stringify((input.feature.canvases ?? []).map(({ id, title, kind, revision }) => ({ id, title, kind, revision })))}`,
+    );
   add(
     'agent',
     `Instructions · ${input.agent.name}`,

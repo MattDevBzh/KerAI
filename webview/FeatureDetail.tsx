@@ -1,4 +1,5 @@
 import { PinnedInstructions } from './PinnedInstructions';
+import { SessionCanvasPanel } from './CanvasUI';
 import { reviewTargetLabel } from '../src/shared/reviews';
 import './work-focus.css';
 import {
@@ -15,6 +16,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Plus,
+  PanelsTopLeft,
   Settings2,
   Trash2,
 } from 'lucide-react';
@@ -148,7 +150,26 @@ export function FeatureDetail({
     [finalAck, setFinalAck] = useState('');
   const finalRequested = useRef(false);
   const [celebrationToken, setCelebrationToken] = useState('');
-  const [detailDirty, setDetailDirty] = useState(false);
+  const [workDirty, setDetailDirty] = useState(false);
+  const [canvasDirty, setCanvasDirty] = useState(false);
+  const detailDirty = workDirty || canvasDirty;
+  const [canvasOpen, setCanvasOpen] = useState(Boolean(feature.canvases?.length));
+  const [canvasExpanded, setCanvasExpanded] = useState(false);
+  const canvasCount = useRef(feature.canvases?.length ?? 0);
+  useEffect(() => {
+    if (state.canvasFocus?.featureId === feature.id) {
+      setCanvasOpen(true);
+      reveal('work');
+    }
+  }, [state.canvasFocus?.token]);
+  useEffect(() => {
+    const count = feature.canvases?.length ?? 0;
+    if (count > canvasCount.current) {
+      setCanvasOpen(true);
+      reveal('work');
+    }
+    canvasCount.current = count;
+  }, [feature.canvases?.length]);
   const [observerOpen, setObserverOpen] = useState(Boolean(observerRequested));
   useEffect(() => {
     if (observerRequested) setObserverOpen(true);
@@ -318,6 +339,18 @@ export function FeatureDetail({
         </div>
         <div className="session-heading-actions">
           <button
+            className={`button small ${canvasOpen ? 'primary' : 'secondary'}`}
+            aria-pressed={canvasOpen}
+            disabled={canvasDirty}
+            onClick={() => {
+              setCanvasOpen(!canvasOpen);
+              reveal('work');
+            }}
+          >
+            <PanelsTopLeft size={16} />
+            Canvas{feature.canvases?.length ? ` · ${feature.canvases.length}` : ''}
+          </button>
+          <button
             className="button secondary small"
             disabled={detailDirty}
             onClick={() => setLayoutOpen(true)}
@@ -446,63 +479,83 @@ export function FeatureDetail({
             )}
         </SessionModule>
         <SessionModule id="work">
-          <PinnedInstructions feature={feature} state={state} dispatch={dispatch} />
-          {step ? (
-            <section
-              ref={workbench}
-              tabIndex={-1}
-              className="feature-step-detail"
-              aria-label={`Détail de l’étape : ${step.name}`}
-            >
-              {step.subplan && (
-                <SubplanOverview
-                  key={step.id}
-                  step={step}
-                  navigate={navigate}
-                  disabled={detailDirty}
-                />
+          <div
+            className={`session-workspace ${canvasOpen ? 'has-canvas' : ''} ${canvasOpen && canvasExpanded ? 'canvas-expanded' : ''}`}
+          >
+            <div className="session-workspace-main" hidden={canvasOpen && canvasExpanded}>
+              <PinnedInstructions feature={feature} state={state} dispatch={dispatch} />
+              {step ? (
+                <section
+                  ref={workbench}
+                  tabIndex={-1}
+                  className="feature-step-detail"
+                  aria-label={`Détail de l’étape : ${step.name}`}
+                >
+                  {step.subplan && (
+                    <SubplanOverview
+                      key={step.id}
+                      step={step}
+                      navigate={navigate}
+                      disabled={detailDirty}
+                    />
+                  )}
+                  <StepPanel
+                    configureTeam={() => {
+                      setComposing(true);
+                      onDirtyChange(true);
+                    }}
+                    openPair={() => onPairOpenChange(true)}
+                    reportTarget={reportTarget?.stepId === step.id ? reportTarget : undefined}
+                    key={`${feature.id}-${step.id}`}
+                    feature={feature}
+                    step={step}
+                    state={state}
+                    dispatch={dispatch}
+                    selectStep={selectCard}
+                    onDirtyChange={(value) => {
+                      setDetailDirty(value);
+                      onDirtyChange(value || canvasDirty);
+                    }}
+                    onCorrection={openCorrection}
+                    confirm={confirm}
+                  />
+                </section>
+              ) : (
+                <section className="feature-empty-team">
+                  <Bot size={32} />
+                  <h2>Aucune équipe constituée</h2>
+                  <p className="muted">
+                    Votre feature est enregistrée. Ajoutez les agents qui vont intervenir.
+                  </p>
+                  <button
+                    className="button primary"
+                    disabled={busy || Boolean(feature.archived)}
+                    onClick={() => {
+                      setComposing(true);
+                      onDirtyChange(true);
+                    }}
+                  >
+                    <Plus size={16} />
+                    Composer mon équipe
+                  </button>
+                </section>
               )}
-              <StepPanel
-                configureTeam={() => {
-                  setComposing(true);
-                  onDirtyChange(true);
-                }}
-                openPair={() => onPairOpenChange(true)}
-                reportTarget={reportTarget?.stepId === step.id ? reportTarget : undefined}
-                key={`${feature.id}-${step.id}`}
+            </div>
+            {canvasOpen && (
+              <SessionCanvasPanel
+                key={feature.id}
                 feature={feature}
-                step={step}
                 state={state}
                 dispatch={dispatch}
-                selectStep={selectCard}
+                expanded={canvasExpanded}
+                onExpand={() => setCanvasExpanded(!canvasExpanded)}
                 onDirtyChange={(value) => {
-                  setDetailDirty(value);
-                  onDirtyChange(value);
+                  setCanvasDirty(value);
+                  onDirtyChange(value || workDirty);
                 }}
-                onCorrection={openCorrection}
-                confirm={confirm}
               />
-            </section>
-          ) : (
-            <section className="feature-empty-team">
-              <Bot size={32} />
-              <h2>Aucune équipe constituée</h2>
-              <p className="muted">
-                Votre feature est enregistrée. Ajoutez les agents qui vont intervenir.
-              </p>
-              <button
-                className="button primary"
-                disabled={busy || Boolean(feature.archived)}
-                onClick={() => {
-                  setComposing(true);
-                  onDirtyChange(true);
-                }}
-              >
-                <Plus size={16} />
-                Composer mon équipe
-              </button>
-            </section>
-          )}
+            )}
+          </div>
         </SessionModule>
         <SessionModule id="devops">
           <DevOpsFeatureLinks state={devops} featureId={feature.id} onOpenDashboard={openDevOps} />

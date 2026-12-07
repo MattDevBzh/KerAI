@@ -32,6 +32,7 @@ import { DesktopLog } from './DesktopLog';
 import { DesktopSecretStore } from './SecretStore';
 import { DesktopUpdater } from './DesktopUpdater';
 import { DesktopWindows } from './DesktopWindows';
+import { CanvasPreviews } from './CanvasPreviews';
 import {
   discoverVsCodeSources,
   importVsCodeMigration,
@@ -93,7 +94,8 @@ async function startDesktop() {
     log.filter(error instanceof Error ? error.message : String(error));
   const report = (error: unknown) => log.appendLine(explain(error));
   const views = new DesktopViews(userData, preferences, report);
-  const windows = new DesktopWindows(appPath, report);
+  const canvasPreviews = new CanvasPreviews();
+  const windows = new DesktopWindows(appPath, report, (url) => canvasPreviews.has(url));
   const editor = () => preferences.settings.get<EditorSettings>('desktop.editor', defaultEditor);
   const commands = () => preferences.settings.get<ApplicationCommand[]>('desktop.commands', []);
   const cliPath = () => preferences.settings.get<string>('cliPath', 'auto');
@@ -115,10 +117,12 @@ async function startDesktop() {
   // Temporary comparisons reference only this app instance's exports.
   await rm(path.join(userData, 'comparisons'), { recursive: true, force: true }).catch(report);
   protocol.handle(desktopScheme, (request) =>
-    desktopResponse(request, {
-      webview: path.join(appPath, 'dist', 'webview'),
-      native: path.join(appPath, 'dist', 'desktop', 'pages'),
-    }),
+    new URL(request.url).hostname === 'canvas'
+      ? canvasPreviews.response(request)
+      : desktopResponse(request, {
+          webview: path.join(appPath, 'dist', 'webview'),
+          native: path.join(appPath, 'dist', 'desktop', 'pages'),
+        }),
   );
   const browserSession = session.defaultSession;
   browserSession.setPermissionCheckHandler(() => false);
@@ -189,6 +193,7 @@ async function startDesktop() {
 
   const surfaceKind = (surface: Surface) => (surface === 'cockpit' ? 'cockpit' : 'dashboard');
   const host: HostServices = {
+    canvasPreview: (key, html) => canvasPreviews.create(key, html),
     appPath,
     storagePath: dataDirectory,
     workspaceFolders: [],

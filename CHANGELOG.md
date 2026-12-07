@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.43.0 — 2026-12-07
+
+- Canvas dans les sessions Copilot : documents Markdown, tableaux et prototypes HTML interactifs isolés.
+- Bibliothèque Atelier avec modèles réutilisables et copies indépendantes par session ; sauvegarde, export et cinq versions précédentes.
+- Édition partagée avec protection des brouillons en cas de modification concurrente et restauration des versions.
+- Écrans Canvas adaptatifs, panneau agrandi et recherche des sessions par titre de Canvas.
+- Stockage des sessions migré au format 17. Publication desktop Windows 1.43.0.
+
 ## 1.42.6 — 2026-11-10
 
 - Les blocs transmis à l’agent pour annoter une PR portent des références courtes (B1, B2…), résolues exclusivement vers les blocs du diff vérifié par le host.

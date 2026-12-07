@@ -192,6 +192,7 @@ export interface FeatureStep extends WorkflowStep {
   attempts: Attempt[];
 }
 export interface Feature {
+  canvases?: import('./canvas').SessionCanvas[];
   instructions?: import('./instructions').PinnedInstruction[];
   reviewTarget?: import('./reviews').ReviewTarget;
   navigation?: import('./navigation').NavigationSelection;
@@ -318,11 +319,12 @@ export interface RuntimeStatus {
   error?: string;
 }
 export interface StudioState {
+  canvasFocus?: { featureId: string; canvasId: string; token: string };
   navigation?: import('./navigation').NavigationSnapshot;
   projectCatalog?: import('./projects').ProjectCatalogState;
   favoriteAgentIds?: string[];
   profileDirectories?: { user: string; workspace: string };
-  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
+  schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17;
   workspace: {
     name: string;
     path: string;
@@ -355,6 +357,7 @@ export interface StudioState {
   };
 }
 export type ClientMessage =
+  | import('./canvas').CanvasClientMessage
   | { type: 'openSessionDelivery'; featureId: string; projectId?: string }
   | { type: 'quoteEditorSelection'; featureId: string; stepId: string; attemptId: string }
   | {
@@ -633,6 +636,7 @@ export type ClientMessage =
   | { type: 'saveMemory'; entry: MemoryEntry }
   | { type: 'deleteMemory'; id: string };
 export type HostMessage =
+  | import('./canvas').CanvasHostMessage
   | {
       type: 'sessionGitPrepared';
       requestId: string;
@@ -810,6 +814,11 @@ export interface RunResult {
   review?: ReviewReport;
 }
 export interface RunCallbacks {
+  onCanvasOpened?(id: string): void;
+  getCanvases?(): import('./canvas').SessionCanvas[];
+  onCanvas?(
+    command: import('./canvas').CanvasMutation,
+  ): Promise<import('./canvas').SessionCanvas | undefined>;
   onConnectionProgress?(message: string): void;
   /** Sent only after the native session's permissions and tool catalogue are verified. */
   onNativeReady?(sessionId: string): void;

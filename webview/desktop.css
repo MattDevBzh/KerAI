@@ -33,3 +33,11 @@ html[data-studio-host='desktop'][data-studio-theme-effective='auto'] {
     --input-border: ButtonText;
   }
 }
+/* Desktop uses a single-line product name, unlike the extension's two-line brand. */
+html[data-studio-host='desktop'] .brand > span:last-child > span {
+  display: inline;
+  font-size: inherit;
+  font-weight: inherit;
+  color: var(--coral);
+  letter-spacing: inherit;
+}

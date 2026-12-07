@@ -37,6 +37,7 @@ export class DesktopWindows {
   constructor(
     private readonly appPath: string,
     private readonly report: (error: unknown) => void,
+    private readonly isCanvasPreview: (url: string) => boolean = () => false,
   ) {}
 
   create(kind: WindowKind, options: BrowserWindowConstructorOptions = {}) {
@@ -73,7 +74,10 @@ export class DesktopWindows {
     if (kind === 'settings' || kind === 'auxiliary') window.setMenuBarVisibility(false);
     window.once('closed', () => this.entries.delete(id));
     window.webContents.on('will-attach-webview', (event) => event.preventDefault());
-    window.webContents.on('will-frame-navigate', (event) => event.preventDefault());
+    window.webContents.on('will-frame-navigate', (event) => {
+      if (event.isMainFrame || kind !== 'cockpit' || !this.isCanvasPreview(event.url))
+        event.preventDefault();
+    });
     window.webContents.on('will-redirect', (event) => event.preventDefault());
     window.webContents.setWindowOpenHandler(({ url, postBody }) => {
       const external = externalUrl(url);

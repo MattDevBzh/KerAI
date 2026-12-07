@@ -228,6 +228,22 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     }));
     return run;
   }
+  it('exposes the host Canvas provider only in writable native sessions', async () => {
+    const run = nativeTransport();
+    callbacks.getCanvases = () => [];
+    callbacks.onCanvas = vi.fn();
+    await adapter.run(run, callbacks, new AbortController().signal);
+    expect(fake.config?.canvasProvider).toEqual({ id: 'kerai', name: 'KerAI' });
+    expect(fake.config?.requestCanvasRenderer).toBe(true);
+    expect(fake.config?.requestExtensions).toBe(false);
+    expect(fake.config?.availableTools).toEqual(
+      expect.arrayContaining(['list_canvas_capabilities', 'open_canvas', 'invoke_canvas_action']),
+    );
+    run.nativeReadOnly = true;
+    await adapter.run(run, callbacks, new AbortController().signal);
+    expect(fake.config?.canvases).toBeUndefined();
+    expect(fake.config?.availableTools).not.toContain('open_canvas');
+  });
   it.each(['start', 'catalog'] as const)(
     'bounds a stalled %s connection before sending any prompt',
     async (stage) => {

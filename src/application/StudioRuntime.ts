@@ -35,6 +35,8 @@ import { StudioService } from '../host/StudioService';
 import { CatalogueDeletionService } from '../host/CatalogueDeletionService';
 import { WorkspaceLease } from '../host/WorkspaceLease';
 import { parseMessage } from '../host/messages';
+import { CanvasLibrary } from '../host/CanvasLibrary';
+import { canvasContentSchema } from '../core/canvas';
 import { redact } from '../host/process';
 import { discussionQuestFacts, studioQuestFacts } from '../host/questFacts';
 import { inheritTeamProfiles } from '../shared/agentInheritance';
@@ -76,6 +78,7 @@ export function createStudioRuntime(
 
   startupDiagnostics.mark('activation.begin');
   const taskDrafts = new TaskDraftStore(path.join(host.storagePath, 'task-drafts'));
+  const canvasLibrary = new CanvasLibrary(host.storagePath);
   const output = host.output;
   startupDiagnostics.configure((row) => output.appendLine(`[Démarrage] ${JSON.stringify(row)}`));
   browserDiagnostics.configure((row) => output.appendLine(`[Navigateur] ${JSON.stringify(row)}`));
@@ -761,6 +764,112 @@ export function createStudioRuntime(
     }
     if (message.type === 'firstViewRendered') {
       startupDiagnostics.mark('interface.first-view');
+      return;
+    }
+    if (
+      message.type === 'canvasLibrary' ||
+      message.type === 'canvasTemplateSave' ||
+      message.type === 'canvasTemplateDelete'
+    ) {
+      try {
+        if (message.type !== 'canvasLibrary') (await ensure()).assertTrusted();
+        const templates =
+          message.type === 'canvasLibrary'
+            ? await canvasLibrary.list()
+            : message.type === 'canvasTemplateSave'
+              ? await canvasLibrary.save(
+                  message.id,
+                  message.expectedRevision,
+                  message.value,
+                  message.description,
+                )
+              : await canvasLibrary.save(message.id, message.expectedRevision);
+        send({ type: 'canvasResult', requestId: message.requestId, templates });
+      } catch (error) {
+        send({
+          type: 'canvasResult',
+          requestId: message.requestId,
+          error: redact((error as Error).message),
+        });
+      }
+      return;
+    }
+    if (
+      message.type === 'canvas' ||
+      message.type === 'canvasFromTemplate' ||
+      message.type === 'canvasPreview' ||
+      message.type === 'canvasExport'
+    ) {
+      try {
+        const current = await ensure(message.featureId);
+        current.assertTrusted();
+        if (message.type === 'canvas' || message.type === 'canvasFromTemplate') {
+          const template =
+            message.type === 'canvasFromTemplate'
+              ? (await canvasLibrary.list()).find((t) => t.id === message.templateId)
+              : undefined;
+          if (message.type === 'canvasFromTemplate' && !template)
+            throw new Error('Modèle introuvable.');
+          const command =
+            message.type === 'canvas'
+              ? message.command
+              : {
+                  action: 'create' as const,
+                  id: message.canvasId,
+                  templateId: template!.id,
+                  value: canvasContentSchema.parse({
+                    title: template!.title,
+                    kind: template!.kind,
+                    content: template!.content,
+                    cards: template!.cards,
+                  }),
+                };
+          const canvas = await current.updateCanvas(message.featureId, command);
+          send({ type: 'canvasResult', requestId: message.requestId, canvas });
+        } else {
+          const canvas = current.engine
+            .getFeature(message.featureId)
+            .canvases?.find((c) => c.id === message.canvasId);
+          if (!canvas) throw new Error('Canvas introuvable.');
+          if (message.type === 'canvasPreview') {
+            if (canvas.kind !== 'html' || !host.canvasPreview)
+              throw new Error('L’aperçu interactif est disponible dans KerAI Desktop.');
+            send({
+              type: 'canvasResult',
+              requestId: message.requestId,
+              previewUrl: host.canvasPreview(`${message.featureId}:${canvas.id}`, canvas.content),
+            });
+          } else {
+            const extension =
+              canvas.kind === 'html' ? 'html' : canvas.kind === 'board' ? 'json' : 'md';
+            const target = await host.showSaveDialog({
+              title: 'Exporter le Canvas',
+              defaultPath: `${canvas.title.replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 80) || 'Canvas'}.${extension}`,
+            });
+            if (target) {
+              const { writeFile } = await import('node:fs/promises');
+              await writeFile(
+                target,
+                canvas.kind === 'board'
+                  ? JSON.stringify({ title: canvas.title, cards: canvas.cards }, null, 2)
+                  : canvas.content,
+                { encoding: 'utf8', mode: 0o600 },
+              );
+            }
+            send({
+              type: 'canvasResult',
+              requestId: message.requestId,
+              message: target ? 'Canvas exporté.' : 'Export annulé.',
+            });
+          }
+        }
+      } catch (error) {
+        send({
+          type: 'canvasResult',
+          requestId: message.requestId,
+          error: redact((error as Error).message),
+        });
+      }
       return;
     }
     if (message.type === 'ready') {

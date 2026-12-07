@@ -8,15 +8,19 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Préversion `v1.42.6-desktop.1`                                                                                                    |
+| Système                               | Windows `v1.43.0` / macOS `v1.42.6-desktop.1`                                                                                                    |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-win-x64.exe)    |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.43.0/KerAI-1.43.0-win-x64.exe)    |
 | Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-arm64.dmg) |
 | Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-x64.dmg)           |
 
-Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Cette préversion se met à jour manuellement depuis GitHub.
+Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
-[Préversion GitHub](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/SHA256SUMS) · [Notes de version](docs/releases/v1.42.6-desktop.1.md)
+[Version Windows 1.43.0](https://github.com/MattDevBzh/KerAI/releases/tag/v1.43.0) · [Empreintes SHA-256 Windows](https://github.com/MattDevBzh/KerAI/releases/download/v1.43.0/SHA256SUMS) · [Notes de version](docs/releases/v1.43.0.md)
+
+## Canvas avec Copilot
+
+Écris un document, organise un tableau ou essaie un prototype interactif à côté de ta conversation. Le Canvas reste dans sa session, avec son historique. **Atelier → Canvas** conserve tes modèles pour les réutiliser dans d’autres sessions : chaque utilisation crée une copie indépendante. [Découvrir les Canvas](docs/CANVAS.md)
 
 ## Commencer
 
@@ -31,7 +35,7 @@ L’application embarque son runtime. Utilise `gh` pour les fonctions GitHub qui
 
 Le contrôle **Zoom** de l’en-tête et **Réglages → Apparence → Taille de l’interface** agrandissent ensemble les textes, boutons et avatars. **Auto** suit l’espace disponible ; un pourcentage fixe est conservé entre les projets et les réouvertures. Le compteur **Copilot** affiche les crédits du compte ; clique dessus pour consulter le renouvellement et les détails disponibles.
 
-Le menu regroupe **Mes équipes, Agents, Skills, Kits et Consommation** dans **Atelier**, et **Azure DevOps, Tickets, PR et Livraison** dans **DevOps**. Un seul groupe se déplie à la fois ; celui de la page restaurée s’ouvre automatiquement. La roue dentée de l’en-tête, à côté du compteur Copilot, ouvre les **Réglages**. La recherche **Aller à…** retrouve toutes les pages, y compris celles des groupes repliés et les réglages.
+Le menu regroupe **Canvas, Mes équipes, Agents, Skills, Kits et Consommation** dans **Atelier**, et **Azure DevOps, Tickets, PR et Livraison** dans **DevOps**. Un seul groupe se déplie à la fois ; celui de la page restaurée s’ouvre automatiquement. La roue dentée de l’en-tête, à côté du compteur Copilot, ouvre les **Réglages**. La recherche **Aller à…** retrouve toutes les pages, y compris celles des groupes repliés et les réglages.
 
 ## Sessions et Dashboard
 

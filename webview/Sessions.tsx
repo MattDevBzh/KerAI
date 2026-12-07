@@ -7,6 +7,7 @@ import {
   Check,
   FolderGit2,
   GitBranch,
+  PanelsTopLeft,
   Plus,
   Search,
   Trash2,
@@ -139,7 +140,7 @@ export function Sessions({
           (filters.status === 'attention' && feature.status === 'awaiting_final_validation')) &&
         (!query ||
           searchText(
-            `${feature.title} ${feature.description} ${feature.branch} ${feature.workflowName} ${projects.map((p) => `${p.name} ${p.path}`).join(' ')}`,
+            `${feature.title} ${feature.description} ${feature.branch} ${feature.workflowName} ${(feature.canvases ?? []).map((canvas) => canvas.title).join(' ')} ${projects.map((p) => `${p.name} ${p.path}`).join(' ')}`,
           ).includes(query)),
     )
     .sort((a, b) =>
@@ -587,6 +588,11 @@ export function Sessions({
                       <span>
                         <GitBranch size={12} /> {feature.branch || 'Branche courante'}
                       </span>
+                      {!!feature.canvases?.length && (
+                        <span title={feature.canvases.map((canvas) => canvas.title).join(' · ')}>
+                          <PanelsTopLeft size={12} /> {feature.canvases.length} Canvas
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="session-project-cell">

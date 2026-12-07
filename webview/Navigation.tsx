@@ -12,6 +12,7 @@ import {
   GitBranch,
   GitPullRequest,
   LayoutDashboard,
+  LayoutTemplate,
   MessageSquare,
   Package,
   PanelsTopLeft,
@@ -35,6 +36,7 @@ export const navigationScreens = [
   { id: 'agents', label: 'Agents', icon: Bot },
   { id: 'skills', label: 'Skills', icon: BookOpen },
   { id: 'kits', label: 'Kits', icon: Package },
+  { id: 'canvases', label: 'Canvas', icon: LayoutTemplate },
   { id: 'usage', label: 'Consommation', icon: BarChart3 },
   { id: 'devops', label: 'Azure DevOps', icon: FolderGit2 },
   { id: 'devops-tickets', label: 'Tickets', icon: Tickets },
@@ -52,9 +54,9 @@ const navigationGroups = [
   {
     id: 'atelier',
     label: 'Atelier',
-    description: 'Équipes, agents, skills, kits et consommation des sessions',
+    description: 'Canvas, équipes, agents, skills, kits et consommation des sessions',
     icon: PanelsTopLeft,
-    views: ['workflows', 'agents', 'skills', 'kits', 'usage'] as readonly View[],
+    views: ['canvases', 'workflows', 'agents', 'skills', 'kits', 'usage'] as readonly View[],
   },
   {
     id: 'devops',

@@ -119,6 +119,7 @@ const csp = [
   "font-src 'self'",
   "worker-src 'self' blob:",
   "connect-src 'none'",
+  'frame-src kerai://canvas',
   "base-uri 'none'",
   "form-action 'none'",
   "frame-ancestors 'none'",
