@@ -406,12 +406,27 @@ try {
   await expect(cockpit.getByRole('complementary', { name: 'Canvas de la session' })).toBeVisible();
   await cockpit.getByRole('button', { name: 'Ouvrir l’aperçu interactif' }).click();
   const preview = cockpit.locator('iframe[title="Aperçu de Prototype interactif"]');
-  // The stacked layout can leave the iframe above the viewport. Make the whole
-  // element visible before Chromium routes the real mouse click into its child.
-  await preview.scrollIntoViewIfNeeded();
-  await expect(preview).toBeInViewport({ ratio: 1 });
   const previewFrame = preview.contentFrame();
-  await previewFrame.getByRole('button', { name: 'Essayer une interaction' }).click();
+  const previewButton = previewFrame.getByRole('button', { name: 'Essayer une interaction' });
+  await expect(previewButton).toBeVisible();
+  // The frame can be taller than a small desktop viewport. Align its start, then
+  // check the button in main-frame coordinates instead of requiring the whole frame.
+  await preview.evaluate((frame) =>
+    frame.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' }),
+  );
+  const [buttonBox, viewport] = await Promise.all([
+    previewButton.boundingBox(),
+    cockpit.evaluate(() => ({ width: innerWidth, height: innerHeight })),
+  ]);
+  assert.ok(buttonBox, 'Canvas interaction must have a visible bounding box');
+  assert.ok(
+    buttonBox.x >= 0 &&
+      buttonBox.y >= 0 &&
+      buttonBox.x + buttonBox.width <= viewport.width &&
+      buttonBox.y + buttonBox.height <= viewport.height,
+    `Canvas interaction must fit the desktop viewport: ${JSON.stringify({ buttonBox, viewport })}`,
+  );
+  await previewButton.click();
   await expect(previewFrame.getByRole('button', { name: 'Ça fonctionne !' })).toBeVisible();
   const previewPage = cockpit.frames().find((frame) => frame.url().startsWith('kerai://canvas/'));
   assert.ok(previewPage);
@@ -559,6 +574,16 @@ try {
   console.error('Desktop smoke failed during ' + stage);
   if (canvasDiagnostics.length) console.error('Canvas diagnostics', canvasDiagnostics);
   if (application) {
+    const livePages = application.windows().filter((page) => !page.isClosed());
+    const capture = livePages.find((page) => page.url() === 'kerai://app/') ?? livePages[0];
+    if (capture) {
+      const failureImage = path.join(root, 'test-results', 'desktop-smoke-failure.png');
+      await mkdir(path.dirname(failureImage), { recursive: true })
+        .then(() => capture.screenshot({ path: failureImage, timeout: 2000 }))
+        .catch((failure) =>
+          console.error('Desktop failure screenshot unavailable', failure.message),
+        );
+    }
     console.error(
       'Desktop window focus',
       await application
@@ -574,6 +599,20 @@ try {
         .catch(() => undefined),
     );
     for (const page of application.windows()) {
+      if (!page.isClosed())
+        console.error(
+          'Desktop geometry',
+          await page
+            .evaluate(() => ({
+              viewport: { width: innerWidth, height: innerHeight },
+              scroll: { x: scrollX, y: scrollY },
+              frames: Array.from(document.querySelectorAll('iframe'), (frame) => ({
+                src: frame.src,
+                bounds: frame.getBoundingClientRect().toJSON(),
+              })),
+            }))
+            .catch(() => undefined),
+        );
       for (const frame of page.frames())
         if (frame.url().startsWith('kerai://canvas/'))
           console.error(
