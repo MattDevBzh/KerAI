@@ -209,6 +209,34 @@ button.canvas-template-card:hover:not(:disabled) {
   align-items: start;
   gap: 20px;
 }
+.session-workspace.has-canvas > .session-workspace-main {
+  container: session-work / inline-size;
+}
+/* The window can be wide while the step shares its space with a Canvas. */
+@container session-work (max-width: 760px) {
+  .session-workspace-main .step-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .session-workspace-main .step-aside {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .session-workspace-main .workbench-heading h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .session-workspace-main .workbench-tabs {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow: visible;
+  }
+  .session-workspace-main .workbench-tabs > button {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+  }
+}
 .feature-page:has(.has-canvas) {
   max-width: none;
 }

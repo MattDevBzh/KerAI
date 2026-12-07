@@ -135,6 +135,56 @@ async function usePlan(page: Page, target?: string) {
   await expect(page.getByRole('complementary', { name: 'Canvas de la session' })).toBeVisible();
 }
 
+test('Canvas ouvert à 1400px garde le titre, le statut et les onglets lisibles dans le panneau de travail', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1400, height: 840 });
+  const f = await fixture(page);
+  const feature = f.state.features[0];
+  const step = feature.steps.find((item) => item.name === 'Développement')!;
+  feature.steps = [{ ...step, status: 'pending', attempts: [] }];
+  feature.activeStepId = step.id;
+  feature.status = 'draft';
+  feature.execution = { mode: 'copilot-native', permissionMode: 'manual' };
+  await f.emit();
+  await usePlan(page, feature.id);
+  await page.evaluate(() => document.fonts.ready);
+  const workbench = page.locator('.session-workspace-main .workbench');
+  const title = await workbench
+    .getByRole('heading', { name: 'Développement', exact: true })
+    .boundingBox();
+  const badge = await workbench.locator('.workbench-heading > .badge').boundingBox();
+  expect(title).not.toBeNull();
+  expect(badge).not.toBeNull();
+  expect(
+    title!.x < badge!.x + badge!.width &&
+      title!.x + title!.width > badge!.x &&
+      title!.y < badge!.y + badge!.height &&
+      title!.y + title!.height > badge!.y,
+  ).toBe(false);
+  const pane = await workbench.boundingBox();
+  const actions = await page.locator('.session-workspace-main .step-aside').boundingBox();
+  expect(actions!.y).toBeGreaterThanOrEqual(pane!.y + pane!.height);
+  const tabs = workbench.getByRole('tablist', { name: 'Contenu de l’étape' });
+  expect(await tabs.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+    true,
+  );
+  const tabBounds = await tabs.boundingBox();
+  for (const name of ['Conversation', 'Résultat', 'Modifications']) {
+    const tab = tabs.getByRole('tab', { name: new RegExp(name) });
+    await expect(tab).toBeVisible();
+    const bounds = await tab.boundingBox();
+    expect(bounds!.x).toBeGreaterThanOrEqual(tabBounds!.x);
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(tabBounds!.x + tabBounds!.width + 1);
+  }
+  await tabs.getByRole('tab', { name: /Modifications/ }).click();
+  await expect(tabs.getByRole('tab', { name: /Modifications/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.screenshot({ path: info.outputPath('canvas-workbench-1400x840.png') });
+});
+
 test('Atelier to session, human editing, persistence, revision history and reusable model', async ({
   page,
 }, info) => {

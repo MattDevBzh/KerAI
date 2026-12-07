@@ -62,6 +62,49 @@ async function launch() {
     timeout: 45_000,
   });
   instance.context().setDefaultTimeout(20_000);
+  await instance.context().addInitScript(() => {
+    for (const kind of ['pointerdown', 'pointerup', 'click'])
+      document.addEventListener(
+        kind,
+        (event) => {
+          const target = event.target;
+          const iframe = document.querySelector('.canvas-preview iframe');
+          if (location.host !== 'canvas' && !iframe) return;
+          console.debug(
+            'Canvas pointer',
+            JSON.stringify({
+              time: performance.now(),
+              frame: location.href,
+              kind,
+              x: event.clientX,
+              y: event.clientY,
+              focus: document.hasFocus(),
+              scrollY,
+              target: target.outerHTML?.slice(0, 250),
+              rect: target.getBoundingClientRect?.().toJSON(),
+              iframe: iframe?.getBoundingClientRect().toJSON(),
+            }),
+          );
+        },
+        true,
+      );
+    window.addEventListener(
+      'scroll',
+      () => {
+        const iframe = document.querySelector('.canvas-preview iframe');
+        if (iframe)
+          console.debug(
+            'Canvas scroll',
+            JSON.stringify({
+              time: performance.now(),
+              scrollY,
+              iframe: iframe.getBoundingClientRect().toJSON(),
+            }),
+          );
+      },
+      true,
+    );
+  });
   return instance;
 }
 async function windowAt(route) {
@@ -511,6 +554,20 @@ try {
   console.error('Desktop smoke failed during ' + stage);
   if (canvasDiagnostics.length) console.error('Canvas diagnostics', canvasDiagnostics);
   if (application) {
+    console.error(
+      'Desktop window focus',
+      await application
+        .evaluate(({ BrowserWindow }) => ({
+          focused: BrowserWindow.getFocusedWindow()?.id,
+          windows: BrowserWindow.getAllWindows().map((win) => ({
+            id: win.id,
+            focus: win.isFocused(),
+            bounds: win.getBounds(),
+            url: win.webContents.getURL(),
+          })),
+        }))
+        .catch(() => undefined),
+    );
     for (const page of application.windows()) {
       for (const frame of page.frames())
         if (frame.url().startsWith('kerai://canvas/'))
