@@ -405,7 +405,12 @@ try {
     cockpit.on(event, (frame) => recordCanvas({ event, url: frame.url() }));
   await expect(cockpit.getByRole('complementary', { name: 'Canvas de la session' })).toBeVisible();
   await cockpit.getByRole('button', { name: 'Ouvrir l’aperçu interactif' }).click();
-  const previewFrame = cockpit.frameLocator('iframe[title="Aperçu de Prototype interactif"]');
+  const preview = cockpit.locator('iframe[title="Aperçu de Prototype interactif"]');
+  // The stacked layout can leave the iframe above the viewport. Make the whole
+  // element visible before Chromium routes the real mouse click into its child.
+  await preview.scrollIntoViewIfNeeded();
+  await expect(preview).toBeInViewport({ ratio: 1 });
+  const previewFrame = preview.contentFrame();
   await previewFrame.getByRole('button', { name: 'Essayer une interaction' }).click();
   await expect(previewFrame.getByRole('button', { name: 'Ça fonctionne !' })).toBeVisible();
   const previewPage = cockpit.frames().find((frame) => frame.url().startsWith('kerai://canvas/'));
