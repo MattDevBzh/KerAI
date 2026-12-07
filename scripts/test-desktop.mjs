@@ -426,6 +426,37 @@ try {
       buttonBox.y + buttonBox.height <= viewport.height,
     `Canvas interaction must fit the desktop viewport: ${JSON.stringify({ buttonBox, viewport })}`,
   );
+  // DOM visibility does not prove that native input reaches an isolated child
+  // surface yet. Require a trusted mouse event in that child before one click.
+  await previewButton.evaluate((button) => {
+    button.__keraiSmokePointerReady = false;
+    const observed = (event) => {
+      if (!event.isTrusted || event.pointerType !== 'mouse') return;
+      button.__keraiSmokePointerReady = true;
+      button.removeEventListener('pointermove', observed);
+    };
+    button.addEventListener('pointermove', observed);
+  });
+  const pointerReadyDeadline = Date.now() + 5000;
+  const pointerReadyTimeLeft = () => Math.max(1, pointerReadyDeadline - Date.now());
+  await expect
+    .poll(
+      async () => {
+        await previewButton.hover({ timeout: pointerReadyTimeLeft() });
+        return previewButton.evaluate(
+          (button) => button.__keraiSmokePointerReady === true,
+          undefined,
+          {
+            timeout: pointerReadyTimeLeft(),
+          },
+        );
+      },
+      {
+        timeout: 5000,
+        message: 'A trusted mouse move must reach the Canvas button before clicking',
+      },
+    )
+    .toBe(true);
   await previewButton.click();
   await expect(previewFrame.getByRole('button', { name: 'Ça fonctionne !' })).toBeVisible();
   const previewPage = cockpit.frames().find((frame) => frame.url().startsWith('kerai://canvas/'));
