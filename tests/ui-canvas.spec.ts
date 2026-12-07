@@ -132,6 +132,8 @@ async function usePlan(page: Page, target?: string) {
   await page.getByRole('button', { name: /Plan de travail.*Utiliser ce modèle/ }).click();
   if (target) await page.getByLabel('Session de destination').selectOption(target);
   await page.getByRole('button', { name: 'Ouvrir une copie dans la session' }).click();
+  // FeatureDetail is lazy; wait for its first load before checking the Canvas itself.
+  await expect(page.locator('.feature-page')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('complementary', { name: 'Canvas de la session' })).toBeVisible();
 }
 

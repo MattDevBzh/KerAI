@@ -84,3 +84,11 @@ jobs:
             releases/desktop/SHA256SUMS
             releases/desktop/BUILD.json
             releases/desktop/desktop*.yml
+      - name: Preserve failed interface diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kerai-desktop-diagnostics-${{ matrix.platform }}-${{ matrix.arch }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
