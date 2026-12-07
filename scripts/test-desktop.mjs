@@ -43,6 +43,11 @@ const local = createServer((_request, response) => {
 });
 let application;
 let stage;
+const canvasDiagnostics = [];
+function recordCanvas(event) {
+  canvasDiagnostics.push(event);
+  if (canvasDiagnostics.length > 50) canvasDiagnostics.shift();
+}
 function progress(name) {
   stage = name;
   console.log('[desktop] ' + name);
@@ -345,6 +350,16 @@ try {
     'canvasResult',
   );
   assert.equal(addedCanvas.error, undefined);
+  cockpit.on('console', (message) =>
+    recordCanvas({
+      type: message.type(),
+      text: message.text().slice(0, 2000),
+      location: message.location(),
+    }),
+  );
+  cockpit.on('pageerror', (error) => recordCanvas({ error: error.message }));
+  for (const event of ['frameattached', 'framedetached', 'framenavigated'])
+    cockpit.on(event, (frame) => recordCanvas({ event, url: frame.url() }));
   await expect(cockpit.getByRole('complementary', { name: 'Canvas de la session' })).toBeVisible();
   await cockpit.getByRole('button', { name: 'Ouvrir l’aperçu interactif' }).click();
   const previewFrame = cockpit.frameLocator('iframe[title="Aperçu de Prototype interactif"]');
@@ -494,8 +509,19 @@ try {
   console.log('Desktop smoke passed (' + (executablePath ? 'packaged' : 'staged') + ').');
 } catch (error) {
   console.error('Desktop smoke failed during ' + stage);
+  if (canvasDiagnostics.length) console.error('Canvas diagnostics', canvasDiagnostics);
   if (application) {
     for (const page of application.windows()) {
+      for (const frame of page.frames())
+        if (frame.url().startsWith('kerai://canvas/'))
+          console.error(
+            'Canvas at failure',
+            frame.url(),
+            await frame
+              .locator('body')
+              .innerHTML({ timeout: 2000 })
+              .catch(() => ''),
+          );
       if (!page.isClosed())
         console.error(
           page.url(),
