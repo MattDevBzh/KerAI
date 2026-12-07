@@ -1,4 +1,4 @@
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { randomUUID } from 'node:crypto';
 import { readFile, mkdir, writeFile, lstat, rename, rm, open } from 'node:fs/promises';
 import path from 'node:path';

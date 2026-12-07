@@ -80,7 +80,9 @@ function CreateForm({
   }, [title, description, criteria, team]);
   const [gitSelection, setGitSelection] = useState<GitSelection>({ ready: false });
   const [startNow, setStartNow] = useState(false);
-  const [pairMode, setPairMode] = useState(draftSeed?.pair ?? false);
+  const [pairMode, setPairMode] = useState(
+    (!origin && starter === 'single') || (draftSeed?.pair ?? false),
+  );
   const [progression, setProgression] = useState<'guided' | 'balanced'>(
     draftSeed?.progression ?? 'guided',
   );
@@ -88,6 +90,7 @@ function CreateForm({
   const [error, setError] = useState('');
   const lastCreation = useRef<{ content: string; requestId: string } | undefined>(undefined);
   const creationError = useRef<HTMLDivElement>(null);
+  const options = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (error) creationError.current?.focus();
   }, [error]);
@@ -191,7 +194,7 @@ function CreateForm({
       subtitle={
         origin
           ? 'Relisez le besoin, les critères et l’équipe avant de créer la session.'
-          : 'Décrivez votre besoin, puis choisissez une équipe pour vous accompagner.'
+          : 'Un besoin, un projet et un parcours. Les réglages restent modifiables.'
       }
       wide
       onClose={() => {
@@ -221,6 +224,7 @@ function CreateForm({
                   }
                 : {}),
               ...(!origin && starter !== 'custom' ? { workflowId: starter } : {}),
+              ...(!origin && starter === 'single' ? { smallChange: true } : {}),
               title: title.trim(),
               permissionMode,
               description: description.trim(),
@@ -354,7 +358,7 @@ function CreateForm({
         <label className="field">
           <span>Le contexte et le résultat souhaité</span>
           <textarea
-            rows={4}
+            rows={2}
             maxLength={origin ? 30000 : 500000}
             placeholder="Le besoin, les contraintes, le résultat attendu…"
             value={description}
@@ -362,51 +366,89 @@ function CreateForm({
             onChange={(event) => setDescription(event.target.value)}
           />
         </label>
-        <DocumentImport
-          value={description}
-          onChange={setDescription}
-          maxLength={origin ? 30000 : 500000}
-          disabled={Boolean(pending)}
-        />
-        <ImagePicker draft={imageDraft} disabled={Boolean(pending) || imageDraft.loading} />
+        <details className="creation-attachments" open={imageDraft.images.length > 0 || undefined}>
+          <summary>Ajouter des documents ou des images</summary>
+          <DocumentImport
+            value={description}
+            onChange={setDescription}
+            maxLength={origin ? 30000 : 500000}
+            disabled={Boolean(pending)}
+          />
+          <ImagePicker draft={imageDraft} disabled={Boolean(pending) || imageDraft.loading} />
+        </details>
         {!origin && (
           <fieldset className="session-starters" disabled={Boolean(pending) || imageDraft.loading}>
             <legend>Comment souhaitez-vous avancer ?</legend>
-            {sessionStarters.map((choice) => {
-              const available =
-                choice.id === 'custom' || state.workflows.some((w) => w.id === choice.id);
-              return (
-                <label
-                  className={`session-starter ${starter === choice.id ? 'selected' : ''}`}
-                  key={choice.id}
-                >
-                  <input
-                    type="radio"
-                    name="session-starter"
-                    value={choice.id}
-                    checked={starter === choice.id}
-                    disabled={!available}
-                    onChange={() => {
-                      setStarter(choice.id);
-                      persistView({ sessionStarter: choice.id });
-                      setIsolated(
-                        choice.id !== 'code-review' && Boolean(state.workspace.canIsolate),
-                      );
-                    }}
-                  />
-                  <span>
-                    <strong>{choice.label}</strong>
-                    <small>
-                      {available ? choice.description : 'Équipe indisponible dans ce projet.'}
-                    </small>
-                  </span>
-                </label>
-              );
-            })}
+            {sessionStarters
+              .filter((choice) => ['single', 'bugfix', 'feature', starter].includes(choice.id))
+              .map((choice) => {
+                const available =
+                  choice.id === 'custom' || state.workflows.some((w) => w.id === choice.id);
+                return (
+                  <label
+                    className={`session-starter ${starter === choice.id ? 'selected' : ''}`}
+                    key={choice.id}
+                  >
+                    <input
+                      type="radio"
+                      name="session-starter"
+                      value={choice.id}
+                      checked={starter === choice.id}
+                      disabled={!available}
+                      onChange={() => {
+                        setStarter(choice.id);
+                        setPairMode(choice.id === 'single');
+                        if (choice.id === 'single') setProgression('guided');
+                        persistView({ sessionStarter: choice.id });
+                        setIsolated(
+                          choice.id !== 'code-review' && Boolean(state.workspace.canIsolate),
+                        );
+                      }}
+                    />
+                    <span>
+                      <strong>{choice.label}</strong>
+                      <small>
+                        {available ? choice.description : 'Équipe indisponible dans ce projet.'}
+                      </small>
+                    </span>
+                  </label>
+                );
+              })}
+            <label className="field starter-other">
+              <span>Autre parcours</span>
+              <select
+                aria-label="Autre parcours"
+                value={['single', 'bugfix', 'feature'].includes(starter) ? '' : starter}
+                onChange={(event) => {
+                  if (!event.target.value) return;
+                  const value = event.target.value as SessionStarterId;
+                  setStarter(value);
+                  setPairMode(false);
+                  persistView({ sessionStarter: value });
+                  setIsolated(value !== 'code-review' && Boolean(state.workspace.canIsolate));
+                }}
+              >
+                <option value="">Relecture, audit, présentation, équipe personnalisée…</option>
+                {sessionStarters
+                  .filter((choice) => !['single', 'bugfix', 'feature'].includes(choice.id))
+                  .map((choice) => (
+                    <option
+                      key={choice.id}
+                      value={choice.id}
+                      disabled={
+                        choice.id !== 'custom' && !state.workflows.some((w) => w.id === choice.id)
+                      }
+                    >
+                      {choice.label}
+                    </option>
+                  ))}
+              </select>
+            </label>
             {workflow && (
               <p className="starter-preview">
-                Équipe : {workflow.steps.map((step) => step.name).join(' → ')}. Chaque résultat
-                reste à valider.
+                {starter === 'single'
+                  ? 'Mini-plan à approuver → modification et tests → résultat à valider. Si la portée dépasse une petite modification, reprenez le cadrage avec une équipe.'
+                  : `Équipe : ${workflow.steps.map((step) => step.name).join(' → ')}. Chaque résultat reste à valider.`}
               </p>
             )}
             {invalidStarter && (
@@ -537,29 +579,29 @@ function CreateForm({
             )}
           </section>
         )}
-        {multiple ? (
-          <p className="muted">
-            Cette session travaille dans les dossiers sélectionnés. L’isolation en worktree est
-            disponible avec un seul projet.
-          </p>
-        ) : (
-          <WorkspaceChoice
-            state={state}
-            isolated={isolated && Boolean(state.workspace.canIsolate)}
-            onChange={setIsolated}
-          />
-        )}
-        {needsGitPreparation && (
-          <SessionGitPreparation
-            projectId={ids[0]}
-            title={title}
-            isolated={isolated}
-            disabled={Boolean(pending)}
-            onChange={setGitSelection}
-          />
-        )}
-        <details className="creation-options">
+        <details className="creation-options" ref={options}>
           <summary>Options de travail</summary>
+          {multiple ? (
+            <p className="muted">
+              Cette session travaille dans les dossiers sélectionnés. L’isolation en worktree est
+              disponible avec un seul projet.
+            </p>
+          ) : (
+            <WorkspaceChoice
+              state={state}
+              isolated={isolated && Boolean(state.workspace.canIsolate)}
+              onChange={setIsolated}
+            />
+          )}
+          {needsGitPreparation && (
+            <SessionGitPreparation
+              projectId={ids[0]}
+              title={title}
+              isolated={isolated}
+              disabled={Boolean(pending)}
+              onChange={setGitSelection}
+            />
+          )}
           <p className="muted">
             Les permissions sont vérifiées avant le lancement. Vous pouvez préparer la session sans
             lancer d’agent.
@@ -573,17 +615,51 @@ function CreateForm({
             onChange={setPermissionMode}
             disabled={Boolean(pending) || imageDraft.loading}
           />
+          <fieldset>
+            <legend>Comment avancer</legend>
+            <label className="field">
+              <span>Pendant une étape</span>
+              <select
+                value={pairMode ? 'pair' : 'solo'}
+                onChange={(e) => setPairMode(e.target.value === 'pair')}
+              >
+                <option value="solo" disabled={!origin && starter === 'single'}>
+                  Confier le travail à l’agent
+                </option>
+                <option value="pair">Travailler en pair</option>
+              </select>
+            </label>
+            <label className="field">
+              <span>Entre les étapes</span>
+              <select
+                value={progression}
+                onChange={(e) => setProgression(e.target.value as 'guided' | 'balanced')}
+              >
+                <option value="guided">Je valide chaque étape</option>
+                <option value="balanced">Je valide le plan et le résultat</option>
+              </select>
+            </label>
+            <p className="field-help">
+              Les questions et autorisations restent à ta main. En pair, l’agent propose son
+              organisation avant le travail.
+            </p>
+          </fieldset>
         </details>
-        <p className="creation-summary" role="status">
-          {permissionMode === 'manual'
-            ? 'Autorisations demandées au besoin.'
-            : 'Permissions personnalisées : vérifiez les options avant le lancement.'}{' '}
-          {multiple
-            ? 'Travail dans les dossiers sélectionnés.'
-            : isolated && state.workspace.canIsolate
-              ? 'Une branche et un dossier dédiés seront créés.'
-              : 'Travail dans le dossier courant.'}
-        </p>
+        {needsGitPreparation && !gitSelection.ready && (
+          <p className="creation-git-notice" role="status">
+            La préparation de la branche doit être terminée avant de créer la session.{' '}
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                if (options.current) options.current.open = true;
+                options.current?.scrollIntoView({ block: 'nearest' });
+              }}
+            >
+              Voir la préparation Git
+            </button>
+          </p>
+        )}
         {pending && (
           <div className="creation-feedback" role="status" aria-label="Création de la session">
             <LoaderCircle className="spin" size={18} aria-hidden="true" />
@@ -599,35 +675,21 @@ function CreateForm({
             </div>
           </div>
         )}
-        <fieldset>
-          <legend>Comment avancer</legend>
-          <label className="field">
-            <span>Pendant une étape</span>
-            <select
-              value={pairMode ? 'pair' : 'solo'}
-              onChange={(e) => setPairMode(e.target.value === 'pair')}
-            >
-              <option value="solo">Confier le travail à l’agent</option>
-              <option value="pair">Travailler en pair</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Entre les étapes</span>
-            <select
-              value={progression}
-              onChange={(e) => setProgression(e.target.value as 'guided' | 'balanced')}
-            >
-              <option value="guided">Je valide chaque étape</option>
-              <option value="balanced">Je valide le plan et le résultat</option>
-            </select>
-          </label>
-          <p className="field-help">
-            Les questions et autorisations restent à ta main. En pair, l’agent propose son
-            organisation avant le travail.
-          </p>
-        </fieldset>
         <div className="modal-actions">
-          <span className="muted">Créer seulement la session, ou démarrer son premier agent.</span>
+          <p className="creation-summary" role="status">
+            {permissionMode === 'manual'
+              ? 'Autorisations demandées au besoin.'
+              : 'Permissions personnalisées : vérifiez les options avant le lancement.'}{' '}
+            {pairMode ? 'Mini-plan à approuver avant le travail.' : 'Travail confié à l’agent.'}{' '}
+            {progression === 'guided'
+              ? 'Vous validez chaque étape.'
+              : 'Vous validez le plan et le résultat.'}{' '}
+            {multiple
+              ? 'Travail dans les dossiers sélectionnés.'
+              : isolated && state.workspace.canIsolate
+                ? 'Une branche et un dossier dédiés seront créés.'
+                : 'Travail dans le dossier courant.'}
+          </p>
           <button
             type="button"
             className="button secondary"

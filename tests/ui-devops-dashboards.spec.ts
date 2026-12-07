@@ -198,7 +198,7 @@ test('groupe DevOps, reprise de vue et configuration/livraison préservées', as
   await navigate(page, 'Réglages');
   await page
     .getByRole('navigation', { name: 'Navigation principale' })
-    .getByRole('button', { name: 'DevOps', exact: true })
+    .getByRole('button', { name: 'Livraison, navigation', exact: true })
     .click();
   await expect(page.getByRole('button', { name: 'PR', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tickets', exact: true })).toBeVisible();

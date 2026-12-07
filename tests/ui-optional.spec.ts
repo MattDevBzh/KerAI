@@ -218,6 +218,11 @@ test('the validation centre exposes optional choices and counts passed work hone
   feature.status = 'awaiting_final_validation';
   await page.evaluate((data) => window.postMessage({ type: 'state', state: data }, '*'), state);
   await navigate(page, 'Validation');
+  await expect(page.getByRole('region', { name: 'Bilan final du parcours' })).toContainText(
+    '0 validée · 1 passée / 1 intervention',
+  );
+  await page.getByRole('button', { name: 'Fermer la relecture' }).click();
+  await page.getByLabel('Filtrer le centre de validation').selectOption('all');
   await expect(page.locator('.validation-card')).toContainText(
     '0 validée · 1 passée / 1 intervention',
   );

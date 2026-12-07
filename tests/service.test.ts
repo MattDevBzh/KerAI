@@ -9,7 +9,7 @@ import type { AgentAdapter, RunCallbacks, RunInput, RunResult } from '../src/sha
 import { StudioService } from '../src/host/StudioService';
 import { Store } from '../src/core/store';
 import { runProcess } from '../src/host/process';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 
 // End-to-end scenarios perform real Git checkpoints and spawn local test processes.
 // Keep the Windows allowance consistent across this integration suite.
@@ -84,6 +84,97 @@ async function fixture() {
     },
   };
 }
+
+it('persists the small-change journey and starts with a read-only human plan without changing generic single sessions', async () => {
+  const f = await fixture();
+  await f.service.checkRuntime();
+  const feature = await f.service.createFeature({
+    title: 'Petite correction',
+    description: 'Corriger un libellé',
+    workflowId: 'single',
+    smallChange: true,
+  });
+  expect(
+    (await new Store(f.storage).load()).features.find((entry) => entry.id === feature.id)
+      ?.smallChange,
+  ).toBe(true);
+  const preview = await f.service.previewRun(feature.id, 'session');
+  expect(preview.prompt).toContain('mini-plan');
+  await f.service.runStep(feature.id, 'session');
+  expect(f.inputs[0].launch?.pair).toBeDefined();
+  expect(f.inputs[0].nativeReadOnly).toBe(true);
+  expect(feature.steps[0].attempts[0].pair?.approvedRevision).toBeUndefined();
+  const generic = await f.service.createFeature({
+    title: 'Session libre',
+    description: 'Question',
+    workflowId: 'single',
+  });
+  await f.service.runStep(generic.id, 'session');
+  expect(f.inputs.at(-1)?.launch?.pair).toBeUndefined();
+});
+
+it('coalesces streaming saves while disk IO is busy and flushes the latest dirty sessions', async () => {
+  const f = await fixture();
+  const first = await f.service.createFeature({
+    title: 'First',
+    description: '',
+    workflowId: 'single',
+  });
+  const second = await f.service.createFeature({
+    title: 'Second',
+    description: '',
+    workflowId: 'single',
+  });
+  for (const feature of [first, second])
+    feature.autopilot = {
+      status: 'running',
+      checkpoints: [],
+      maxRuns: 10,
+      maxCorrectionCycles: 1,
+      runs: 0,
+      correctionCycles: 0,
+      stepInputs: {},
+      updatedAt: new Date().toISOString(),
+    };
+  const save = f.service.store.save.bind(f.service.store);
+  let release!: () => void;
+  const busy = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const writes = vi.spyOn(f.service.store, 'save').mockImplementationOnce(async (...args) => {
+    await busy;
+    await save(...args);
+  });
+  vi.useFakeTimers();
+  try {
+    f.service.pauseAutopilot(first.id, 'First pause');
+    await vi.advanceTimersByTimeAsync(500);
+    expect(writes).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 8; i++) {
+      second.autopilot!.status = 'running';
+      f.service.pauseAutopilot(second.id, `Latest pause ${i}`);
+      await vi.advanceTimersByTimeAsync(500);
+    }
+    expect(writes).toHaveBeenCalledTimes(1);
+    release();
+    await writes.mock.results[0].value;
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(writes).toHaveBeenCalledTimes(2);
+    await writes.mock.results[1].value;
+    const restored = await new Store(f.storage).load();
+    expect(restored.features.find((feature) => feature.id === second.id)?.autopilot?.reason).toBe(
+      'Latest pause 7',
+    );
+    expect(restored.features.find((feature) => feature.id === first.id)?.autopilot?.reason).toBe(
+      'First pause',
+    );
+  } finally {
+    release();
+    vi.useRealTimers();
+    writes.mockRestore();
+  }
+});
 
 it('requires explicit review acknowledgement and only preserves acceptance of unchanged comments', async () => {
   const f = await fixture();
@@ -331,32 +422,47 @@ describe('StudioService end-to-end workflow with local mocked runtime', () => {
     expect(feature.steps[0].attempts).toHaveLength(2);
     expect(feature.steps[0].attempts[0].questions).toHaveLength(1);
   });
-  it('recovers an interrupted run and resumes its session without inventing runtime readiness', async () => {
-    const f = await fixture();
-    const feature = await f.service.createFeature({
-      title: 'Interrupted',
-      description: '',
-      workflowId: 'single',
-    });
-    f.service.engine.beginRun(feature.id, 'session');
-    f.service.engine.setSession(feature.id, 'session', 'recoverable-session');
-    await f.service.persist();
-    const recovered = new StudioService(
-      f.workspace,
-      resolve('defaults'),
-      new Store(f.storage),
-      () => true,
-    );
-    services.push(recovered);
-    recovered.adapter = f.adapter;
-    await recovered.initialize();
-    expect(recovered.state.runtime.state).toBe('unchecked');
-    expect(recovered.engine.getStep(feature.id, 'session').status).toBe('interrupted');
-    await expect(recovered.runStep(feature.id, 'session', '', true)).rejects.toThrow(/CLI Copilot/);
-    await recovered.checkRuntime();
-    await recovered.runStep(feature.id, 'session', '', true);
-    expect(f.inputs.at(-1)?.resumeSessionId).toBe('recoverable-session');
-  });
+  it.each([undefined, 'relevant'] as const)(
+    'recovers an interrupted run with context mode %s without inventing readiness or reusing an incompatible context',
+    async (contextMode) => {
+      const f = await fixture();
+      const feature = await f.service.createFeature({
+        title: 'Interrupted',
+        description: '',
+        workflowId: 'single',
+      });
+      const interrupted = f.service.engine.beginRun(feature.id, 'session');
+      if (contextMode)
+        interrupted.launch = {
+          contextMode,
+          initialContext: '',
+          mcpServerIds: [],
+          memoryIds: [],
+          useProjectMemory: false,
+        };
+      f.service.engine.setSession(feature.id, 'session', 'recoverable-session');
+      await f.service.persist();
+      const recovered = new StudioService(
+        f.workspace,
+        resolve('defaults'),
+        new Store(f.storage),
+        () => true,
+      );
+      services.push(recovered);
+      recovered.adapter = f.adapter;
+      await recovered.initialize();
+      expect(recovered.state.runtime.state).toBe('unchecked');
+      expect(recovered.engine.getStep(feature.id, 'session').status).toBe('interrupted');
+      await expect(recovered.runStep(feature.id, 'session', '', true)).rejects.toThrow(
+        /CLI Copilot/,
+      );
+      await recovered.checkRuntime();
+      await recovered.runStep(feature.id, 'session', '', true);
+      expect(f.inputs.at(-1)?.resumeSessionId).toBe(
+        contextMode ? 'recoverable-session' : undefined,
+      );
+    },
+  );
   it('invalidates downstream outcomes after corrections, preserves history and clears active lease on errors', async () => {
     const f = await fixture();
     await f.service.checkRuntime();
@@ -1914,6 +2020,26 @@ describe('autopilot question continuation and recommendations', () => {
     expect((await new Store(f.storage).load()).features[0].autopilot?.automaticAnswers).toEqual([
       entry,
     ]);
+  });
+
+  it('requires an actual human answer for Auto recovery even when autopilot accepts recommendations', async () => {
+    const f = await configured();
+    f.run(async (_input, callbacks) => {
+      expect(
+        await callbacks.onQuestion!({
+          question: 'Changer de modèle ?',
+          choices: ['Continuer avec Auto (Recommandé)', 'Arrêter'],
+          allowFreeform: false,
+          requiresHuman: true,
+        }),
+      ).toBe('Arrêter');
+      return finished();
+    });
+    const running = f.service.startAutopilot(f.feature.id);
+    await waitForInteraction(() => expect(f.service.state.humanRequests).toHaveLength(1), running);
+    expect(f.feature.autopilot?.automaticAnswers ?? []).toEqual([]);
+    f.service.answerHumanRequest(f.service.state.humanRequests![0].id, 'Arrêter');
+    await running;
   });
 
   it('can disable recommendations during a run, wait for the user, and continue the pilot', async () => {

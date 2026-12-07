@@ -1,6 +1,6 @@
 # Contrat GitHub Copilot de Feature Studio
 
-Feature Studio utilise le SDK officiel `@github/copilot-sdk` **1.0.20** avec un processus du CLI déjà installé. Il ne simule ni les réponses ni les événements. Aucune mise à jour automatique du CLI, installation de modèle ou publication GitHub n'est lancée par l'adaptateur.
+Depuis KerAI **1.44.0**, Feature Studio utilise le SDK officiel `@microsoft/copilot-sdk` **2.0.9**, épinglé, avec un processus séparé du CLI déjà installé. Le couple de référence vérifié le **7 décembre 2026** est **SDK 2.0.9 / CLI 1.0.122 / protocole 4**. Le runtime par défaut en processus du SDK v2 n’est pas utilisé. Il ne simule ni les réponses ni les événements. Aucune mise à jour automatique du CLI, installation de modèle ou publication GitHub n'est lancée par l'adaptateur.
 
 ## Détection et chemin utilisé
 
@@ -29,31 +29,39 @@ Source : [contrat officiel du lanceur natif VS Code](https://github.com/microsof
 Le SDK lance `copilot --headless --stdio --no-auto-update`. Le transport est JSON-RPC 2.0 avec le framing `Content-Length: <octets>\r\n\r\n`, et non du JSONL. L'intégration TypeScript publiée utilise :
 
 ```ts
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
+
 new CopilotClient({
-  connection: RuntimeConnection.forStdio({ path: cliPath, args: [...] }),
-  workingDirectory: neutralRuntimeDirectory,
-  baseDirectory: isolatedCopilotHome,
-  useLoggedInUser: true,
+  mode: 'coding-agent',
+  runtime: RuntimeConnection.forSpawnedStdio({
+    path: packagedLauncherPath,
+    args: [launchConfigPath, '--disable-builtin-mcps', '--disallow-temp-dir'],
+    workingDirectory: neutralRuntimeDirectory,
+    baseDirectory: isolatedCopilotHome,
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  }),
+  github: { useLoggedInUser: true },
+  observability: { logLevel: 'none' },
 });
 ```
 
 Feature Studio résout maintenant `copilot` dans le `PATH` et utilise un petit lanceur Node distribué avec l’extension. Sous Windows, il lance les `.bat` et `.cmd` par `cmd.exe /d /s /v:off /c`, avec le chemin cité et les arguments techniques contrôlés ; les exécutables sont lancés directement. Dans l’hôte Electron de VS Code, le lanceur démarre avec `ELECTRON_RUN_AS_NODE=1`. Ses stdin/stdout sont transmis au CLI sans conversion ni écriture de prompt par le lanceur. Le prompt passe toujours par `session.send()`, selon le contrat officiel du SDK. Remplacer ce transport par `copilot -p` supprimerait les handlers d’outils, les permissions et les événements utilisés par le cockpit.
 
-Le défaut constaté dans le SDK 1.0.20 est l’appel direct à `spawn(path, args)` pour un shim `.bat`/`.cmd`, qui n’est pas un exécutable Windows autonome. Le SDK vérifie aussi `existsSync(path)` sans résoudre une commande courte dans le `PATH`. Une erreur « Cannot call write after a stream was destroyed » indique un transport fermé ; elle ne démontre pas à elle seule pourquoi le CLI a quitté. Le succès d’un appel manuel `-p` ne valide ni le démarrage `--headless --stdio` ni l’authentification dans le `COPILOT_HOME` isolé.
+Le défaut historique constaté dans le SDK 1.0.20 était l’appel direct à `spawn(path, args)` pour un shim `.bat`/`.cmd`, qui n’est pas un exécutable Windows autonome. Cette ancienne version vérifiait aussi `existsSync(path)` sans résoudre une commande courte dans le `PATH`. Une erreur « Cannot call write after a stream was destroyed » indique un transport fermé ; elle ne démontre pas à elle seule pourquoi le CLI a quitté. Le succès d’un appel manuel `-p` ne valide ni le démarrage `--headless --stdio` ni l’authentification dans le `COPILOT_HOME` isolé.
 
 Active `featureStudio.debugCli` pour journaliser la commande, les arguments techniques, la durée, le code de sortie et le stderr filtré dans **Sortie → Feature Studio**. Les prompts et l’environnement complet ne sont pas journalisés. Les valeurs des secrets MCP résolus et des variables d’environnement sensibles sont masquées avant écriture des diagnostics. Les fichiers de diagnostic temporaires sont supprimés à la fermeture ; les sessions natives restent persistées par le SDK. Les erreurs de lancement conservent le code retour et le stderr disponibles, sans retry ni réponse de remplacement.
 
 Les tests du lanceur utilisent de vrais sous-processus locaux sans connexion à Copilot. Un job CI Windows couvre les fichiers `.bat`/`.cmd` et les chemins avec espaces. La validation d’un agent réel dans VS Code Windows nécessite toujours le CLI installé et le compte de l’utilisateur ; elle ne doit pas être déduite de ces fixtures.
 
-Les anciennes options `cliPath` et `cwd` visibles dans certains exemples GitHub ne sont plus les options de ce SDK. Le SDK publié exige le protocole v3. Le CLI fourni avec son package est 1.0.96 ; Feature Studio choisit explicitement le binaire configuré et vérifie ses capacités au lieu de supposer que la version installée est identique.
+Le SDK v2 exige le **protocole 4**. `connection` et `RuntimeConnection.forStdio` sont remplacés par `runtime` et `RuntimeConnection.forSpawnedStdio` ; les options de session sont regroupées par domaine. `CreateSessionOptions` remplace `SessionConfig`. Un CLI 1.0.102 ou plus ancien utilisé avec l’ancien SDK doit être mis à jour manuellement ; le diagnostic vérifie aussi le catalogue et les capacités réelles. Le runtime natif distribué avec le SDK ne remplace pas automatiquement le CLI configuré.
 
 Le diagnostic démarre automatiquement à l'ouverture du cockpit si l'espace de travail est approuvé, après son approbation, ainsi que pour un projet encore non vérifié lorsqu'il devient actif. Il laisse l'interface utilisable pendant la connexion. Un échec reste affiché et se relance explicitement avec **Vérifier la connexion** ; la navigation ne provoque pas de nouvelle tentative en boucle. La démonstration et le simple chargement du lanceur ne déclenchent pas ce diagnostic.
 
 Le diagnostic appelle `start`, `getStatus`, `getAuthStatus` et `listModels`, puis crée une session jetable pour introspecter les outils et les modes de permission natifs. Cette session est supprimée après contrôle. Aucun prompt ni outil du projet n’est exécuté. La liste des modèles provient du compte réel. Un identifiant ou niveau de raisonnement absent de cette liste est refusé avant création de session. Le raisonnement est configuré seulement parmi `supportedReasoningEfforts` annoncés pour le modèle choisi.
 
-Le runtime utilise un `COPILOT_HOME` propre à l'extension, sous son stockage global. Les données personnelles `~/.copilot` ne sont pas modifiées. L'authentification du CLI peut réutiliser le trousseau système ou un token déjà fourni dans l'environnement. Si elle est indisponible, le diagnostic le signale. Une connexion manuelle peut se faire avec `COPILOT_HOME=<répertoire indiqué dans le diagnostic> copilot login`; l'extension ne lit ni ne conserve le token. `mode: 'empty'` du SDK impose `COPILOT_DISABLE_KEYTAR=1`, aussi l'adaptateur applique les restrictions explicitement en conservant l'authentification du trousseau.
+Le runtime utilise un `COPILOT_HOME` propre à l'extension, sous son stockage global. Les données personnelles `~/.copilot` ne sont pas modifiées. L'authentification du CLI peut réutiliser le trousseau système ou un token déjà fourni dans l'environnement. Si elle est indisponible, le diagnostic le signale. Une connexion manuelle peut se faire avec `COPILOT_HOME=<répertoire indiqué dans le diagnostic> copilot login`; l'extension ne lit ni ne conserve le token. L’adaptateur choisit explicitement `mode: 'coding-agent'` et les paramètres d’authentification ; ses listes d’outils et permissions restent contrôlées par KerAI.
 
-Sources : [SDK TypeScript et options actuelles](https://github.com/github/copilot-sdk/blob/main/nodejs/README.md), [types publiés à vérifier avec la version npm](https://registry.npmjs.org/@github/copilot-sdk), [transport local](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/local-cli).
+Sources : [SDK TypeScript et options actuelles](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/README.md), [types publiés à vérifier avec la version npm](https://registry.npmjs.org/@microsoft/copilot-sdk/2.0.9), [transport local](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/local-cli).
 
 ## Restriction technique des outils
 
@@ -75,23 +83,23 @@ Les flags classiques `--allow-tool=write` ne confinent pas les écritures par ch
 
 L'adaptateur injecte les outils `studio_*` fournis par `ToolHost` : liste, lecture, recherche, écriture, diff et commande de test configurée. Chaque handler vérifie les permissions dans `PolicyEngine` et reçoit le signal d'annulation. Il n'existe aucun shell libre accessible au modèle. Les chemins et les commandes sont évalués par l'hôte ; les profils `read-only`, `workspace-write` et `tests` sélectionnent les capacités correspondantes.
 
-La session reçoit une `availableTools` exacte, une `excludedTools` défensive, un `onPermissionRequest` qui rejette toute demande native non autorisée et applique la politique des MCP explicitement sélectionnés, et un `onPreToolUse` qui refuse tout nom hors allowlist. Les handlers hôtes portent `skipPermission: true` et `defer: 'never'`, car leur politique est vérifiée dans l'extension. Ne pas remplacer cela par `approveAll` ou `--allow-all`.
+La session reçoit une `tools.availableTools` exacte, une `tools.excludedTools` défensive, un `permissions.onRequest` qui rejette toute demande native non autorisée et applique la politique des MCP explicitement sélectionnés, et un `hooks.handlers.onPreToolUse` qui refuse tout nom hors allowlist. Les handlers hôtes portent `skipPermission: true`, car leur politique est vérifiée dans l’extension. Les outils fréquents gardent `defer: 'never'` ; les outils métier occasionnels utilisent `defer: 'auto'` et la recherche d’outils restreinte décrite ci-dessous. Ne pas remplacer cela par `approveAll` ou `--allow-all`.
 
 Les MCP intégrés sont désactivés au lancement. Le runtime démarre dans un répertoire neutre avec configuration personnelle isolée. La découverte de configuration, les instructions natives, les hooks fichiers, les plugins, les skills natifs, les outils git natifs, la mémoire et le contrôle distant sont désactivés. Les instructions/skills demandés sont injectés explicitement par Feature Studio.
 
-Avant **chaque premier prompt**, l'adaptateur appelle `session.tools.initializeAndValidate`, puis `session.tools.getCurrentMetadata`. Le catalogue doit contenir exactement les noms des handlers hôtes, l’outil de question humaine et les outils MCP explicitement sélectionnés avec leur provenance vérifiable. Toute absence d'introspection, catalogue inattendu ou erreur fait refuser l'exécution avant le prompt. Le handshake de protocole seul ne prouve pas les restrictions des champs SDK additionnels.
+Avant **chaque premier prompt**, l'adaptateur appelle `session.rpc.tools.initializeAndValidate`, puis `session.rpc.tools.getCurrentMetadata`. Le catalogue doit contenir exactement les noms des handlers hôtes, l’outil de question humaine et les outils MCP explicitement sélectionnés avec leur provenance vérifiable. Toute absence d'introspection, catalogue inattendu ou erreur fait refuser l'exécution avant le prompt. Le handshake de protocole seul ne prouve pas les restrictions des champs SDK additionnels.
 
-Avec des MCP, un contrôle supplémentaire atteste la politique native via `session.managedSettings.get` et désactive les approbations générales avec `session.permissions.configure`. Des règles exactes `Mcp(serveur/outil)` imposent la demande humaine quand les lectures automatiques sont désactivées ; le callback refuse les écritures et opérations non attestées en profil lecture seule. **Le CLI 1.0.63 ne fournit pas cette attestation et les runs MCP y sont refusés avant prompt.** Les sept scénarios natifs réussis sur le wrapper runtime SDK 1.0.96 et cette limite de compatibilité sont détaillés dans [MCP.md](MCP.md).
+Avec des MCP, un contrôle supplémentaire atteste la politique native via `session.rpc.managedSettings.get` et désactive les approbations générales avec `session.rpc.permissions.configure`. Des règles exactes `Mcp(serveur/outil)` imposent la demande humaine quand les lectures automatiques sont désactivées ; le callback refuse les écritures et opérations non attestées en profil lecture seule. Le diagnostic et les tests locaux SDK 2.0.9 / CLI 1.0.122 vérifient ces restrictions. Les preuves plus anciennes (CLI 1.0.63 et wrapper 1.0.96) sont conservées comme historique dans [MCP.md](MCP.md).
 
-Dans ce SDK, omettre `onPermissionRequest` laisse les demandes en attente ; cela ne garantit pas un rejet immédiat. Le handler explicite est donc indispensable. Certaines pages de documentation décrivent encore l'ancien comportement.
+Le handler `permissions.onRequest` est toujours explicite. KerAI ne déduit jamais une autorisation de son absence ni d’une ancienne valeur restaurée par le runtime.
 
-Sources : [permissions CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools), [API TypeScript du SDK](https://github.com/github/copilot-sdk/blob/main/nodejs/README.md), [RPC officiel](https://github.com/github/copilot-sdk/blob/main/nodejs/src/generated/rpc.ts).
+Sources : [permissions CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools), [API TypeScript du SDK](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/README.md), [RPC officiel](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/src/generated/rpc.ts).
 
 ## Agents, skills et questions
 
 Les agents CLI se définissent dans `.github/agents/*.agent.md` ou `~/.copilot/agents/*.agent.md`, avec frontmatter YAML et instructions Markdown. Leur `tools` est une liste de noms ; en l'absence de liste, le CLI accorde généralement tous les outils. Ce format d'échange n'est jamais utilisé comme autorisation d'exécuter des commandes arbitraires.
 
-Feature Studio transmet le profil sélectionné au SDK comme `customAgents: [{ name, displayName, description, prompt, tools, infer: false }]`, puis `agent: 'feature-studio'`. Les règles et skills du kit sont chargés par l'hôte et ajoutés au prompt. Cela évite qu'un agent personnel prioritaire ou un MCP déclaré dans un fichier remplace les capacités de la tentative.
+Feature Studio transmet le profil sélectionné au SDK comme `agents: { definitions: [{ name, displayName, description, prompt, tools, infer: false }], selected: 'feature-studio' }`. Dans les sessions natives, les compétences sélectionnées sont exposées par `skills.provider` et chargées à la demande ; les compétences explicitement manuelles gardent leur politique de préchargement. Le régime historique continue leur injection par l’hôte. Cela évite qu'un agent personnel prioritaire ou un MCP déclaré dans un fichier remplace les capacités de la tentative.
 
 Dans une session native, `ask_user` transmet les questions au cockpit. Dans le régime historique, l’outil hôte `studio_ask_human` permet de poser une question pendant l’exécution et attend une vraie réponse du cockpit. L’annulation interrompt l’attente ; aucun accord ni réponse n’est simulé. Le contexte initial est fourni dans un formulaire avant chaque lancement manuel, puis enregistré avec son empreinte. Les instructions du rôle sont incluses une seule fois dans le prompt métier ; le custom agent ne reçoit qu’une enveloppe technique générique.
 
@@ -109,15 +117,15 @@ Sources : [agents personnalisés du CLI](https://docs.github.com/en/enterprise-c
 
 ## Flux, fin, annulation et reprise
 
-`assistant.message_delta` alimente le flux visible. Seule la dernière réponse complète `assistant.message`, sans requêtes d'outils restantes, devient le livrable après `session.idle`. Un fragment isolé, un idle annulé ou une erreur de session ne deviennent pas un livrable réussi. Les événements d'outils, erreurs et compaction proviennent également du SDK.
+`assistant.message_delta` alimente le flux visible des conversations. Les réponses JSON contraintes sont normalisées avant affichage ; leurs fragments JSON ne sont pas présentés comme une conversation. Seule la dernière réponse complète `assistant.message`, sans requêtes d'outils restantes, devient le livrable après `session.idle`. Un fragment isolé, un idle annulé ou une erreur de session ne deviennent pas un livrable réussi. Les événements d'outils, erreurs et compaction proviennent également du SDK.
 
 L'annulation et le délai maximal appellent `session.abort()` et propagent un `AbortSignal` aux outils hôtes. Un simple timeout de `sendAndWait` ne suffit pas, puisqu'il cesse d'attendre sans arrêter le travail du runtime. Le transport est fermé avec une limite de nettoyage et `forceStop` en secours.
 
 Les identifiants de session et événements de Feature Studio sont persistés par l'hôte. La conversation Copilot est conservée sous le `COPILOT_HOME` isolé, dans `session-state/<sessionId>`. Une reprise appelle `resumeSession` avec les handlers, filtres, hooks et configuration restrictive réappliqués. Le contexte supplémentaire inclut seulement les dernières tentatives des étapes actuellement approuvées ; les validations historiques de contenu périmé sont exclues.
 
-`disconnect` préserve l'état ; `deleteSession` le détruit et n'est pas employé pour le nettoyage ordinaire. Le CLI 1.0.63 ne supporte pas `session.detach` utilisé par `disconnect` du SDK 1.0.20. L'adaptateur tente toujours `client.stop()` après ce rejet, puis utilise `forceStop` en secours, avec un nettoyage borné à 1,5 seconde. Les données de session ne sont pas supprimées.
+`disconnect` préserve l’état ; `deleteSession` n’est pas employé pour le nettoyage ordinaire. Après un appel réussi et un détachement confirmé, le processus isolé peut servir un autre appel compatible. La clé tient compte du chemin CLI, du mode d’instructions, de l’environnement et des secrets résolus (empreinte non journalisée). Les permissions, outils et contexte restent propres à la session. Tout appel ayant utilisé un terminal natif ou observé une activité de sous-agent ferme le runtime, même après un code retour 0 : un processus peut avoir été détaché. La réutilisation concerne les appels sans cette activité. Une erreur, une annulation, un changement de configuration, une inactivité de deux minutes ou la fermeture de KerAI provoquent également sa fermeture. Le nettoyage est borné, avec `forceStop` en secours.
 
-Sur la recette réelle avec cette version, la reprise a retrouvé le prompt, l'appel d'outil et son résultat, mais pas le dernier message assistant dans le transcript natif récupéré. Feature Studio conserve le livrable final dans son stockage hôte et le réinjecte explicitement dans le prochain prompt de reprise. Cette compensation évite de dépendre exclusivement du dernier message sauvegardé par le CLI ; elle ne prouve pas que le transcript natif est toujours exhaustif.
+Lors de la recette historique du 13 octobre 2026 avec CLI 1.0.63, la reprise avait retrouvé le prompt, l'appel d'outil et son résultat, mais pas le dernier message assistant dans le transcript natif récupéré. Feature Studio conserve le livrable final dans son stockage hôte et le réinjecte explicitement dans le prochain prompt de reprise. Cette compensation évite de dépendre exclusivement du dernier message sauvegardé par le CLI ; elle ne prouve pas que le transcript natif est toujours exhaustif.
 
 Source : [sessions et persistance officielles](https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/session-persistence).
 
@@ -127,11 +135,35 @@ Les tokens et le modèle effectif sont affichés seulement s'ils figurent dans `
 
 `copilotUsage.totalNanoAiu`, lorsqu'il est présent, est conservé dans son unité **nano-AIU**. Ce n'est pas un coût en euros. Le champ historique `assistant.usage.cost` est un multiplicateur de modèle, pas un prix en monnaie, et n'est pas converti en montant. Les crédits AI ou demandes premium du compte dépendent de sa plateforme de facturation. `account.getQuota` existe pour consulter les snapshots sans prompt ; l'adaptateur ne transforme pas leurs valeurs en dépenses prédites.
 
-Sources : [facturation et usage GitHub](https://docs.github.com/en/copilot/concepts/billing-and-usage), [événements SDK officiels](https://github.com/github/copilot-sdk/blob/main/nodejs/src/generated/session-events.ts).
+Sources : [facturation et usage GitHub](https://docs.github.com/en/copilot/concepts/billing-and-usage), [événements SDK officiels](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/src/generated/session-events.ts).
 
-## Vérifications locales du 13 octobre 2026
+## Capacités SDK v2 intégrées en 1.44.0
 
-Sur cette machine : `/opt/homebrew/bin/copilot`, version **1.0.63**, protocole **3**. `ping` et `status.get` ont été vérifiés par JSON-RPC. `auth.getStatus` annonce une authentification utilisateur, y compris avec un `COPILOT_HOME` temporaire isolé. `models.list` renvoie actuellement uniquement `auto`. `account.getQuota` annonce les catégories `chat`, `completions` et `premium_interactions` avec les champs de quota et facturation par tokens.
+- **Recherche d’outils** : `tools.search` et `defer: 'auto'` retirent les définitions DevOps, navigateur et navigation occasionnelles du premier prompt. Les outils centraux restent visibles. La recherche ne porte que sur le catalogue déjà autorisé ; le hook hôte refuse toujours un nom hors périmètre. `tool_search_tool` peut être synthétisé après l’introspection initiale, mais tous les outils métier restent exigés et leur provenance MCP est vérifiée.
+- **Réponses structurées** : `send({ responseSchema })` contraint le JSON des observations, verdicts de revue et questions finales du régime Studio. Les revues exigent un verdict non nul ; les conversations et plans pair gardent du texte naturel et `ask_user`. Le JSON est validé puis normalisé vers les contrats historiques de livrable/questions/revue. Une réponse invalide ou un fournisseur incompatible produit une erreur, sans nouvel appel modèle automatique. Un verdict avec constat bloquant ne peut pas devenir `pass`.
+- **Contexte et usage** : `session.usage_info` fournit l’occupation courante, la capacité, les messages et, quand disponibles, la part système/conversation/outils. Ces valeurs ne s’ajoutent pas aux tokens facturés. Les tokens lus/écrits en cache et le temps d’attente humaine sont conservés séparément ; le temps humain ne consomme pas le délai de travail.
+- **Limites** : `execution.maxToolTurns` reprend le budget KerAI (60 tours par défaut, réglable de 1 à 1 000). `execution.limits.maxAiCredits` reçoit le crédit restant pour une nouvelle conversation si ce montant atteint le minimum SDK de **30 crédits**. Les seuils plus bas et les reprises sont suivis par l’hôte à chaque événement d’usage ; la limite peut être dépassée par la réponse déjà facturée qui la franchit. Les crédits et tokens restent mesurés, sans promesse de coût maximal exact. Les crédits épuisés bloquent le prochain prompt ; KerAI n’augmente pas la limite automatiquement.
+- **Citations natives** : `inference.enableCitations` active les références quand le fournisseur les émet. Les sources HTTP(S)/fichiers et passages cités sont bornés, filtrés et reliés aux messages et au dossier de preuves. Une source citée reste à vérifier et ne valide jamais seule un test, une exigence ou une livraison. Leur présence dépend du fournisseur ; KerAI n’en invente pas.
+
+### Récupération Auto avec accord humain
+
+`interaction.autoModeRecovery` est demandé avec `onAutoModeSwitchRequest`. Le SDK exige l’accusé de capacité `session.capabilities.ui.autoModeRecovery`. Si cette capacité est refusée lors de la création/reprise, KerAI affiche l’indisponibilité et prépare la session sans cette option, **avant tout prompt**. Une session provisoire créée uniquement pour cette négociation est supprimée ; aucun appel modèle n’est renvoyé. Le fournisseur BYOK local des tests ne propose pas cette capacité.
+
+Pour une demande retenue par un runtime compatible, KerAI présente **Continuer avec Auto / Arrêter**, en signalant que le modèle et son coût peuvent changer. Le callback porte `requiresHuman: true` : les réponses automatiques du pilote ne valent pas consentement. KerAI ne mémorise aucun accord permanent et ne renvoie pas le prompt ; le runtime reprend la demande conservée uniquement après l’accord humain. L’annulation interrompt aussi cette attente.
+
+Source de migration : [changements incompatibles du SDK 2.0.9](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/docs/v2-breaking-changes.md).
+
+## Vérification de migration du 7 décembre 2026
+
+La suite locale dédiée a passé **75 tests dans 11 fichiers**, avec le CLI **1.0.122** installé dans un répertoire temporaire : contrats d’adaptateur, schémas, outils natifs, MCP, images, compétences/instructions, tableau de tâches et Canvas (création, mise à jour et reprise). [sdk2-runtime.test.ts](../tests/sdk2-runtime.test.ts) vérifie un vrai sous-processus : deux appels utilisent le même runtime, le fournisseur HTTP local reçoit `response_format: json_schema`, les outils métier différés n’entrent pas dans le premier prompt et les outils natifs interdits restent absents.
+
+Ces fixtures HTTP/MCP sont locales et déterministes, sans requête à un modèle payant. Les tests injectés couvrent consentement Auto, conservation des citations, séparation contexte/facturation et arrêt sur budget. Ils ne constituent pas une preuve de reprise Auto ou de citations émises par le compte GitHub réel. Le build esbuild/Vite et le contrôle TypeScript ont également passé ; les preuves CI et d’artefact distribué appartiennent à la procédure de publication.
+
+## Historique : vérifications locales du 13 octobre 2026
+
+Les paragraphes suivants décrivent la recette de cette date, pas l’état actuel de la machine ou du SDK.
+
+Lors de cette recette : `/opt/homebrew/bin/copilot`, version **1.0.63**, protocole **3**. `ping` et `status.get` ont été vérifiés par JSON-RPC. `auth.getStatus` annonce une authentification utilisateur, y compris avec un `COPILOT_HOME` temporaire isolé. `models.list` renvoyait uniquement `auto`. `account.getQuota` annonce les catégories `chat`, `completions` et `premium_interactions` avec les champs de quota et facturation par tokens.
 
 Un préflight réel a créé une session neutre **sans aucun prompt** avec le SDK 1.0.20, un seul outil `studio_read_file` et l'agent `feature-studio`. `initializeAndValidate` puis `getCurrentMetadata` ont renvoyé uniquement cet outil ; `agent.getCurrent` a confirmé le profil actif.
 

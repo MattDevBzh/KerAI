@@ -188,19 +188,18 @@ test('navigation order and project selector match each page; common settings pre
 }) => {
   await hosted(page);
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-  await expect(nav.getByRole('button')).toHaveText([
+  await expect(nav.locator('.nav-group-toggle')).toHaveText([
+    'Travail',
+    'Décisions',
+    'Applications',
+    'Livraison',
+    'Bibliothèque',
+  ]);
+  await expect(nav.locator('.nav-child:visible')).toHaveText([
     'Dashboard',
     'Sessions',
     'Relecture',
-    'Stats',
     'Discussion',
-    'Validation',
-    'Applications',
-    'Atelier',
-    'DevOps',
-    'Automatisations',
-    'Mémoire',
-    'Quêtes—',
   ]);
   for (const name of [
     'Sessions',

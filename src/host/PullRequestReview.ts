@@ -1,4 +1,4 @@
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { z } from 'zod';
 import { parsePullRequestUrl } from '../shared/reviews';
 import type { DevOpsReader } from './DevOpsInspector';
@@ -24,6 +24,7 @@ type Snapshot = {
   sourceRepo: string;
   baseRepo: string;
   mergeBase: string;
+  sourceBranch?: string;
 };
 const sha = z.string().regex(/^[a-f0-9]{40,64}$/);
 const record = z.record(z.string(), z.any());
@@ -53,6 +54,7 @@ export class PullRequestReview {
         throw new Error('Réponse GitHub trop volumineuse : aucune réponse partielle retenue.');
       return JSON.parse(result.stdout);
     },
+    private onSourceBranch?: (branch: string) => void | Promise<void>,
   ) {
     this.target = parsePullRequestUrl(url);
   }
@@ -72,6 +74,7 @@ export class PullRequestReview {
         title: z.string().parse(data.title),
         description: String(data.body ?? ''),
         source: sha.parse(data.head?.sha),
+        sourceBranch: z.string().min(1).max(512).optional().parse(data.head?.ref),
         base: sha.parse(data.base?.sha),
         sourceRepo: repository.parse(data.head?.repo?.full_name),
         baseRepo: repository.parse(data.base?.repo?.full_name),
@@ -83,6 +86,7 @@ export class PullRequestReview {
       title: z.string().parse(data.title),
       description: String(data.description ?? ''),
       source: sha.parse(record.parse(data.lastMergeSourceCommit).commitId),
+      sourceBranch: z.string().min(1).max(512).optional().parse(data.sourceRefName),
       base: sha.parse(record.parse(data.lastMergeTargetCommit).commitId),
       sourceRepo: repo,
       baseRepo: repo,
@@ -120,6 +124,7 @@ export class PullRequestReview {
       mergeBase = sha.parse(comparison.commonCommit);
     }
     this.snapshot = { ...current, mergeBase };
+    if (current.sourceBranch) await this.onSourceBranch?.(current.sourceBranch);
     return this.snapshot;
   }
   async read(raw: unknown): Promise<unknown> {

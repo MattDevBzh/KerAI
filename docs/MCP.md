@@ -1,12 +1,14 @@
 # MCP, US et interaction humaine
 
+Contrat courant depuis KerAI **1.44.0** : `@microsoft/copilot-sdk` **2.0.9**, CLI **1.0.122** de référence, protocole **4**. Les preuves plus anciennes ci-dessous restent historiques.
+
 ## Premier lancement avec contexte manuel
 
 Chaque action manuelle **Exécuter**, **Rejouer** ou **Reprendre** ouvre le même formulaire : contexte initial (par exemple une US copiée), retour humain, connexions MCP et mémoire facultative. **Préparer l’aperçu** compose les sources localement. Le prompt métier, sa taille et chaque source sont visibles ; aucun modèle n’est appelé pour cet aperçu.
 
 Le bouton de lancement exige un aperçu récent. L’hôte recalcule l’empreinte avant de démarrer : si le contexte, l’agent, les permissions, les réglages ou la tentative ont changé, il faut actualiser l’aperçu. Les instructions système du SDK, les descriptions d’outils et l’historique natif d’une conversation reprise s’ajoutent au prompt métier ; le compteur de l’aperçu n’est donc pas une facture ni le total exact de tokens envoyés au modèle.
 
-`studio_ask_human` suspend son appel d’outil jusqu’à une réponse réelle dans le cockpit. Un choix fermé est vérifié, et l’annulation interrompt aussi les questions. Le résultat et les réponses sont sauvegardés avec la tentative. Le bloc final `feature-studio-questions` reste disponible en repli si le modèle ne pose pas sa question pendant le travail ; il nécessite alors une reprise explicite.
+`studio_ask_human` suspend son appel d’outil jusqu’à une réponse réelle dans le cockpit. Un choix fermé est vérifié, et l’annulation interrompt aussi les questions. Le résultat et les réponses sont sauvegardés avec la tentative. Les questions finales du régime Studio passent aussi par le `responseSchema` natif, puis sont normalisées vers le contrat historique `feature-studio-questions` ; leur réponse nécessite une reprise explicite. Les plans pair et conversations conservent les questions naturelles. Le consentement à une récupération Auto est toujours humain (`requiresHuman: true`) même si le pilote répond automatiquement à d’autres choix recommandés.
 
 ## Azure DevOps
 
@@ -48,7 +50,7 @@ Sources vérifiées pour cette intégration : [serveur Microsoft](https://github
 
 ## Permissions effectives
 
-Avant l’envoi du prompt, le runtime doit exposer exactement les outils hôtes autorisés et les outils MCP sélectionnés, avec leur provenance serveur/outil. Un catalogue absent, incomplet ou contenant un outil inattendu bloque le lancement.
+Avant l’envoi du prompt, le runtime doit exposer exactement les outils hôtes autorisés et les outils MCP sélectionnés, avec leur provenance serveur/outil. Un catalogue absent, incomplet ou contenant un outil inattendu bloque le lancement. Les options v2 sont `mcp.servers`, `tools.availableTools`, `permissions.onRequest` et `hooks.handlers.onPreToolUse`. La recherche d’outils diffère les définitions occasionnelles sans élargir les sélections. Son outil interne `tool_search_tool` peut être ajouté au moment de préparer le prompt, après l’introspection.
 
 L’option **lectures automatiques** ne vaut que pour un outil sélectionné dont le runtime atteste la lecture seule, sans approbation gérée obligatoire. Sinon, une demande **Autoriser cette demande / Refuser** s’affiche. La décision s’applique à un seul appel. Un profil d’étape **lecture seule** refuse toute opération d’écriture ou dont la lecture seule n’est pas attestée ; un clic humain n’étend pas ce profil. Les annotations proviennent du serveur/runtime : n’ajoute que des serveurs auxquels tu fais confiance.
 
@@ -56,11 +58,25 @@ Le runtime peut autoriser une lecture annotée sans appeler le callback de permi
 
 Les configurations MCP et hooks personnels du CLI ne sont pas importés automatiquement. L’exécution conserve le répertoire Copilot isolé et le catalogue vérifié. Une permission MCP ou une question met également le pilote en pause pour la suite du parcours ; l’appel courant peut continuer après ta réponse.
 
-## Preuve de compatibilité locale
+## Vérification SDK 2 du 7 décembre 2026
+
+Les tests [mcp-runtime.test.ts](../tests/mcp-runtime.test.ts), [native-runtime.test.ts](../tests/native-runtime.test.ts) et [sdk2-runtime.test.ts](../tests/sdk2-runtime.test.ts) passent avec le CLI 1.0.122 : identités MCP longues, catalogue exact, permissions natives et recherche d’outils limitée aux sélections. Le fournisseur HTTP scripté vérifie aussi le schéma natif et la réutilisation du processus entre deux appels. Ces résultats sont locaux, sans inférence payante ni lecture de l’organisation Azure DevOps réelle.
+
+Pour reproduire sur un CLI installé compatible :
+
+```bash
+FEATURE_STUDIO_CATALOG_CLI="/chemin/absolu/copilot" npx vitest run tests/mcp-runtime.test.ts tests/native-runtime.test.ts tests/sdk2-runtime.test.ts
+```
+
+Le diagnostic local de permissions MCP reste disponible avec `FEATURE_STUDIO_MCP_CLI_PATH="/chemin/absolu/copilot" npm run smoke:mcp`. Son nouveau fichier de résultat est `docs/mcp-smoke-sdk2.json` ; il intercepte `send` avant tout appel modèle. Le SDK v2 n’expose plus l’ancien chemin de wrapper `prebuilds/.../copilot-runtime` utilisé par la recette 1.x. Choisir le CLI installé, sans substituer la bibliothèque native `runtime.node` à un exécutable.
+
+## Historique : preuves de compatibilité 1.x
+
+Cette section conserve les résultats datés de l’ancienne intégration ; elle ne décrit pas les capacités du runtime courant.
 
 Le 13 octobre 2026, le SDK **1.0.20** et le CLI **1.0.63** ont découvert un serveur MCP de fixture exposant `read_story` et `write_story`. Une session restreinte à `read_story` a ensuite exposé les quatre outils hôtes attendus et `fixture-read_story`, avec provenance `fixture/read_story`. Cette première preuve est conservée dans [mcp-smoke.json](mcp-smoke.json).
 
-Le contrôle de permissions final exige aussi `session.managedSettings.get`, absent de **1.0.63**. L’adaptateur actuel refuse donc une exécution MCP sur ce CLI **avant tout prompt**, comme le montre `latestAdapterPreflight`. La découverte et les sessions utilisant seulement les outils hôtes restent disponibles. Mets Copilot CLI à jour manuellement vers une version compatible avec le SDK 1.0.20 ; le diagnostic du catalogue et de la politique demeure obligatoire, quelle que soit sa version.
+Le contrôle de permissions final exige aussi `session.managedSettings.get`, absent de **1.0.63**. L’adaptateur de cette recette refusait donc une exécution MCP sur ce CLI **avant tout prompt**, comme le montre `latestAdapterPreflight`. Le SDK 2 exige désormais le protocole 4 pour toutes ses opérations ; ces anciennes possibilités de découverte ne constituent pas une compatibilité actuelle.
 
 Le **runtime 1.0.96 embarqué dans le package SDK**, testé séparément via son wrapper de développement, accepte cette politique. [mcp-smoke-bundled.json](mcp-smoke-bundled.json) conserve sept invocations réelles du pipeline natif : lecture automatique ; lecture soumise à un refus puis à une approbation humaine ; écriture refusée en lecture seule ; écriture refusée puis approuvée en profil écriture ; outil sans annotation de lecture refusé en lecture seule. Chaque demande humaine apparaît une fois, avec un résultat natif conforme. L’outil d’écriture est une fixture et ne modifie aucun fichier.
 
@@ -68,10 +84,4 @@ Ces contrôles interceptent `send` et emploient la RPC d’invocation d’outil 
 
 Le CLI 1.0.63 exige une initialisation des outils avant les RPC MCP, la configuration explicite dans `startServer`, et l’alias `serveur/outil` dans `customAgents.tools` alors que le catalogue global utilise `serveur-outil`. L’adaptateur gère ces noms exacts et vérifie la provenance réelle, sans autoriser de famille d’outils par joker.
 
-Pour reproduire le diagnostic sur le CLI configuré : `npm run smoke:mcp`. Sur macOS arm64, le runtime de développement peut être vérifié séparément avec :
-
-```bash
-FEATURE_STUDIO_MCP_CLI_PATH="$PWD/node_modules/@github/copilot-sdk-darwin-arm64/prebuilds/darwin-arm64/copilot-runtime" npm run smoke:mcp
-```
-
-Le script met à jour le fichier de preuve correspondant. Sur un ancien CLI incompatible, il échoue avant d’appeler un modèle ; conserve cette distinction dans un rapport de validation.
+Les fichiers de preuve 1.x restent inchangés. Pour la version courante, utiliser les commandes SDK 2 indiquées plus haut.

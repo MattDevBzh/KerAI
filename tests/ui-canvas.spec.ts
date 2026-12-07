@@ -181,7 +181,7 @@ test('the same Atelier model produces independent session copies', async ({ page
     'agent',
   );
   await f.emit();
-  await page.getByRole('button', { name: 'Atelier', exact: true }).click();
+  await page.getByRole('button', { name: 'Bibliothèque, navigation', exact: true }).click();
   await page.getByRole('button', { name: 'Canvas', exact: true }).click();
   await usePlan(page, 'other');
   expect(f.state.features[1].canvases![0].id).not.toBe(first.id);

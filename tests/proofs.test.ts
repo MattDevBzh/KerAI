@@ -8,6 +8,7 @@ import { screenshot } from './image-fixture';
 import { parseMessage } from '../src/host/messages';
 import { randomUUID } from 'node:crypto';
 import type { Feature } from '../src/shared/types';
+import { checkedProofClaim } from '../src/host/SessionProofs';
 function fixture() {
   const engine = new WorkflowEngine();
   const feature = engine.createFeature(undefined, { title: 'Bug', description: 'Capture' });
@@ -48,6 +49,24 @@ function fixture() {
   engine.finishRun(feature.id, step.id, { content: '# Corrigé', questions: [], changedFiles: [] });
   return { engine, feature, step, attempt };
 }
+it('keeps native citations as unverified sources and rejects using them as confirmed evidence', () => {
+  const { feature, attempt } = fixture();
+  attempt.citations = [
+    { sourceId: 'ref', title: 'Docs', url: 'https://example.com/doc', startIndex: 0, endIndex: 4 },
+  ];
+  const source = proofDossier(feature).sources.find((s) => s.kind === 'citation')!;
+  expect(source.state).toBe('pending');
+  expect(source.origin).toBe('agent');
+  expect(() =>
+    checkedProofClaim(
+      feature,
+      { text: 'Tout fonctionne', proofIds: [source.id], verdict: 'supported' },
+      randomUUID(),
+      'human',
+      0,
+    ),
+  ).toThrow(/en attente/);
+});
 it('keeps runtime observations separate from conclusions, follows report revisions and later writes across steps', () => {
   const { feature, attempt } = fixture();
   const source = proofDossier(feature).sources.find((s) => s.kind === 'file')!;

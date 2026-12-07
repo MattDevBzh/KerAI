@@ -1,5 +1,5 @@
 import { imageSize } from 'image-size';
-import type { ModelInfo } from '@github/copilot-sdk';
+import type { Model } from '@microsoft/copilot-sdk';
 import { imagesSchema } from '../core/imageSchemas';
 import { IMAGE_LIMITS, type ImageAttachment } from '../shared/images';
 export class ImageInputError extends Error {}
@@ -28,10 +28,10 @@ export function imageAttachments(images?: ImageAttachment[]) {
     data,
   }));
 }
-export function assertVision(model: ModelInfo | undefined, images?: ImageAttachment[]) {
+export function assertVision(model: Model | undefined, images?: ImageAttachment[]) {
   if (!images?.length) return;
   validateImages(images);
-  if (!model?.capabilities?.supports.vision)
+  if (!model?.capabilities?.supports?.vision)
     throw new ImageInputError(
       'Choisis un modèle compatible avec les images. Aucun envoi n’a été effectué.',
     );

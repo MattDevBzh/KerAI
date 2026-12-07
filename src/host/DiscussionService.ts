@@ -648,6 +648,7 @@ export class DiscussionService extends EventEmitter {
         };
         reply.content = `## ${plan.data.title}\n\n${plan.data.description}\n\n### Critères de réussite\n${plan.data.criteria.map((criterion) => `- ${criterion}`).join('\n')}\n\n### Équipe proposée\n${plan.data.team.map((member, index) => `${index + 1}. **${member.name}** — ${proposal.agents.find((agent) => agent.id === member.agentId)!.name} : ${member.description}`).join('\n')}\n\nLe brouillon est prêt à être ajusté. Aucune feature n’a encore été créée.`;
       }
+      reply.citations = result.citations;
       reply.model = result.model ?? reply.model;
       reply.usage = result.usage ?? reply.usage;
       reply.status = 'complete';

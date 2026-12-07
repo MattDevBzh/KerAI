@@ -205,6 +205,39 @@ async function open(page: Page, state: StudioState) {
   );
 }
 
+test('native citations remain sources and reject executable URLs', async ({ page }) => {
+  const state = scenario();
+  const message = state.features[0].steps[0].attempts[0].pair!.messages.at(-1)!;
+  message.citations = [
+    {
+      sourceId: 'docs',
+      title: 'Documentation des filtres',
+      url: 'https://example.com/filters',
+      startIndex: 0,
+      endIndex: 12,
+      citedText: 'Contrôles accessibles au clavier.',
+    },
+    {
+      sourceId: 'unsafe',
+      title: 'Référence non navigable',
+      url: 'javascript:alert(1)',
+      startIndex: 12,
+      endIndex: 20,
+    },
+  ];
+  await open(page, state);
+  await page.locator('.native-citations > summary').click();
+  await expect(page.getByRole('link', { name: 'Documentation des filtres' })).toHaveAttribute(
+    'href',
+    'https://example.com/filters',
+  );
+  await expect(page.locator('.native-citations')).toContainText(
+    'ne valide pas les affirmations ni les tests',
+  );
+  await expect(page.locator('.native-citations a')).toHaveCount(1);
+  await expect(page.locator('.native-citations')).toContainText('Référence non navigable');
+});
+
 test('shows actual skill and instruction loads, preserves historic content and fits narrow screens', async ({
   page,
 }) => {
@@ -675,7 +708,7 @@ test('dossier : conclusions reliées, sources datées, export et affichage compa
   await expect(dossier).toContainText('Appréciation de l’agent');
   await dossier.locator('.proof-links').getByRole('button').click();
   await expect(dossier.locator('pre').filter({ hasText: 'Le filtre conserve' })).toBeVisible();
-  await dossier.getByRole('button', { name: 'Réviser cette conclusion' }).click();
+  await dossier.getByRole('button', { name: 'Réviser l’appréciation' }).click();
   await expect(dossier.getByLabel('Conclusion', { exact: true })).toHaveValue(
     'Les contrôles natifs sont conservés.',
   );

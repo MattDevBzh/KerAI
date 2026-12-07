@@ -4,10 +4,10 @@ import { savedPairAttachments, savePairAttachments } from './bridge';
 import type { CodeSelection } from '../src/shared/codeSelection';
 import { SessionRecovery } from './SessionRecovery';
 import { ImagePicker, ImageGallery, useImageDraft } from './Images';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, Bot, Check, FileText, Pause, Play, Users } from 'lucide-react';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { ConversationMarkdown } from './ConversationMarkdown';
+import { NativeCitations } from './NativeCitations';
 import type {
   Attempt,
   ClientMessage,
@@ -161,20 +161,24 @@ export function SessionConversation({
     next = nextPairBlock(pair);
   const accepted = Boolean(plan?.acceptedAt && pair.approvedRevision === plan.revision);
   const idleDisabled = Boolean(locked || pending || pair.busy || state.workspaceOperation);
-  const timeline = [
-    ...pair.messages.map((message) => ({
-      kind: 'message' as const,
-      at: message.at,
-      id: message.id,
-      message,
-    })),
-    ...(attempt.nativeActivity ?? []).map((tool) => ({
-      kind: 'tool' as const,
-      at: tool.startedAt,
-      id: tool.id,
-      tool,
-    })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  const timeline = useMemo(
+    () =>
+      [
+        ...pair.messages.map((message) => ({
+          kind: 'message' as const,
+          at: message.at,
+          id: message.id,
+          message,
+        })),
+        ...(attempt.nativeActivity ?? []).map((tool) => ({
+          kind: 'tool' as const,
+          at: tool.startedAt,
+          id: tool.id,
+          tool,
+        })),
+      ].sort((a, b) => a.at.localeCompare(b.at)),
+    [pair.messages, attempt.nativeActivity],
+  );
   const renderEntry = (entry: (typeof timeline)[number]) =>
     entry.kind === 'tool' ? (
       <details className="conversation-tool" key={entry.id}>
@@ -241,19 +245,20 @@ export function SessionConversation({
           <details className="conversation-reasoning">
             <summary>Réflexion transmise par Copilot</summary>
             <div className="markdown">
-              <Markdown remarkPlugins={[remarkGfm]}>{entry.message.content}</Markdown>
+              <ConversationMarkdown>{entry.message.content}</ConversationMarkdown>
             </div>
           </details>
         ) : (
           <div className="markdown">
-            <Markdown remarkPlugins={[remarkGfm]}>
+            <ConversationMarkdown>
               {visibleText(entry.message.content) ||
                 (entry.message.status === 'streaming'
                   ? 'La réponse arrive…'
                   : 'Organisation proposée ci-dessous.')}
-            </Markdown>
+            </ConversationMarkdown>
           </div>
         )}
+        <NativeCitations citations={entry.message.citations} />
         {entry.message.status === 'interrupted' && (
           <small>Réponse interrompue · contenu conservé</small>
         )}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { NativeCitations } from './NativeCitations';
 import type { ClientMessage, StudioState } from '../src/shared/types';
 import type {
   Discussion,
@@ -833,6 +834,7 @@ function Conversation({
                     {message.content}
                   </ReactMarkdown>
                 )}
+                <NativeCitations citations={message.citations} />
                 {message.status === 'streaming' && (
                   <span className="discussion-typing">
                     {message.content ? 'Réponse en cours…' : 'L’agent prépare sa réponse…'}

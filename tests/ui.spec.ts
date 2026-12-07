@@ -239,7 +239,7 @@ async function messages(page: Page) {
   return page.evaluate(() => Reflect.get(window, 'testMessages') as ClientMessage[]);
 }
 async function finishLaunch(page: Page, resume = false) {
-  await page.getByRole('button', { name: 'Préparer l’aperçu', exact: true }).click();
+  await page.getByRole('button', { name: /^(Préparer|Actualiser) l’aperçu$/ }).click();
   await expect(page.getByText('Aperçu host')).toBeVisible();
   await page
     .getByRole('button', { name: resume ? 'Lancer la reprise' : 'Lancer cette étape', exact: true })
@@ -374,7 +374,7 @@ test('les questions structurées sont répondues et les diffs utilisent le bridg
     answers: { scope: 'Locale', detail: 'Navigation clavier' },
   });
   await page.getByRole('tab', { name: 'Modifications' }).click();
-  await page.getByRole('button', { name: 'Voir le diff' }).click();
+  await page.getByRole('button', { name: 'Ouvrir dans l’éditeur' }).click();
   expect((await messages(page)).at(-1)).toEqual({
     type: 'openDiff',
     path: 'src/palette.ts',

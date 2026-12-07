@@ -3,6 +3,7 @@ import type { ProjectCatalogState } from '../shared/projects';
 import { allFeatures } from '../shared/subplans';
 import { EventEmitter } from 'node:events';
 import type { StudioState } from '../shared/types';
+import { immutableSnapshot } from '../shared/stateSnapshots';
 import type { ProjectCatalog, StoredProject } from './ProjectCatalog';
 import type { StudioService } from './StudioService';
 import type { DevOpsController } from './DevOpsController';
@@ -23,6 +24,11 @@ export class StudioHub extends EventEmitter {
   private background?: Promise<void>;
   private generation = 0;
   private disposing?: Promise<void>;
+  private snapshots = new WeakMap<HubEntry, StudioState>();
+  private projectFeatures = new WeakMap<
+    StudioState['features'][number],
+    StudioState['features'][number]
+  >();
   constructor(
     readonly catalog: ProjectCatalog,
     private create: (project?: StoredProject) => Promise<HubEntry>,
@@ -198,34 +204,45 @@ export class StudioHub extends EventEmitter {
     // A publication already carries a detached snapshot. Reuse it without changing
     // the event delivered to other listeners. Inactive catalogues/navigation are not
     // visible here: copy only their sessions, rather than their entire service state.
-    const active = changed?.entry === entry ? changed.state : entry.service.snapshot();
+    if (changed) this.snapshots.set(changed.entry, changed.state);
+    const snapshot = (item: HubEntry): StudioState => {
+      let state = changed ? this.snapshots.get(item) : undefined;
+      if (!state) {
+        state = item.service.snapshot();
+        // The service's public snapshot remains independently editable by its callers.
+        // This detached copy belongs to the hub and may be reused across publications.
+        immutableSnapshot(state.features);
+        this.snapshots.set(item, state);
+      }
+      return state;
+    };
+    const active = snapshot(entry);
     const state = { ...active, workspace: { ...active.workspace } };
     if (entry.project)
       state.workspace.name =
         this.catalog.state.projects.find((project) => project.id === entry.project!.id)?.name ??
         entry.project.name;
     state.features = [...this.entries.values()].flatMap((item) =>
-      (item === entry
-        ? active.features
-        : item === changed?.entry
-          ? changed.state.features
-          : structuredClone(item.service.state.features)
-      ).map((feature) => ({
-        ...feature,
+      snapshot(item).features.map((feature) => {
         // Older sessions retain the original project store and execution roots.
-        ...(feature.projects?.length || !item.project
-          ? {}
-          : {
-              projects: [
-                {
-                  id: item.project.id,
-                  name: item.project.name,
-                  path: item.project.path,
-                  branch: feature.branch,
-                },
-              ],
-            }),
-      })),
+        if (feature.projects?.length || !item.project) return feature;
+        let projected = this.projectFeatures.get(feature);
+        if (!projected) {
+          projected = immutableSnapshot({
+            ...feature,
+            projects: [
+              {
+                id: item.project.id,
+                name: item.project.name,
+                path: item.project.path,
+                branch: feature.branch,
+              },
+            ],
+          });
+          this.projectFeatures.set(feature, projected);
+        }
+        return projected;
+      }),
     );
     state.humanRequests = structuredClone(
       [...this.entries.values()].flatMap((item) => item.service.state.humanRequests ?? []),

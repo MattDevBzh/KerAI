@@ -30,6 +30,8 @@ async function open(page: Page) {
   await page.getByLabel('Qu’allons-nous faire ?').fill('Mon document');
 }
 async function importFile(page: Page, name: string, mimeType: string, buffer: Buffer) {
+  if ((await page.locator('.creation-attachments').getAttribute('open')) === null)
+    await page.locator('.creation-attachments > summary').click();
   await page.getByLabel('Document source à importer').setInputFiles({ name, mimeType, buffer });
 }
 
@@ -51,7 +53,7 @@ test('imports text only after review and preserves edits made before applying it
   await page.getByRole('button', { name: 'Ajouter le texte au contexte' }).click();
   await expect(context).toHaveValue(/Présentation de 20 minutes.*Document source importé/s);
   await expect(context).toHaveValue(/204 = demande transmise, pas synchronisée/);
-  await page.getByRole('radio', { name: /Préparer une présentation/ }).check();
+  await page.getByLabel('Autre parcours', { exact: true }).selectOption('presentation');
   await page.getByRole('button', { name: 'Créer la session' }).click();
   const messages = await page.evaluate(
     () => Reflect.get(window, 'documentMessages') as ClientMessage[],
@@ -144,7 +146,7 @@ test('exposes the audit starter and preserves the selected team in the creation 
   page,
 }) => {
   await open(page);
-  await page.getByRole('radio', { name: /Auditer un projet/ }).check();
+  await page.getByLabel('Autre parcours', { exact: true }).selectOption('code-audit');
   await page.getByRole('button', { name: 'Créer la session' }).click();
   const messages = await page.evaluate(
     () => Reflect.get(window, 'documentMessages') as ClientMessage[],

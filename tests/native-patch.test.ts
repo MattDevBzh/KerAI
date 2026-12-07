@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { CopilotClient } from '@github/copilot-sdk';
+import type { CopilotClient } from '@microsoft/copilot-sdk';
 import { probeNativeCapabilities, verifyNativeCatalog } from '../src/host/NativeCopilot';
 
 // Actual Windows catalog reported by the user, including the selected Studio host tool.

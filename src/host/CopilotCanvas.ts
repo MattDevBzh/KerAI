@@ -1,4 +1,4 @@
-import { createCanvas } from '@github/copilot-sdk';
+import { createCanvas } from '@microsoft/copilot-sdk';
 import { z } from 'zod';
 import { canvasContentSchema, canvasId } from '../core/canvas';
 import type { RunCallbacks } from '../shared/types';

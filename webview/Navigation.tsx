@@ -52,18 +52,47 @@ export type View = (typeof navigationScreens)[number]['id'];
 
 const navigationGroups = [
   {
-    id: 'atelier',
-    label: 'Atelier',
-    description: 'Canvas, équipes, agents, skills, kits et consommation des sessions',
+    id: 'work',
+    label: 'Travail',
+    description: 'Dashboard, sessions, relectures et discussions',
     icon: PanelsTopLeft,
-    views: ['canvases', 'workflows', 'agents', 'skills', 'kits', 'usage'] as readonly View[],
+    views: ['dashboard', 'sessions', 'reviews', 'discussion'] as readonly View[],
   },
   {
-    id: 'devops',
-    label: 'DevOps',
+    id: 'decisions',
+    label: 'Décisions',
+    description: 'Validations, statistiques et consommation',
+    icon: FileCheck2,
+    views: ['validation', 'stats', 'usage'] as readonly View[],
+  },
+  {
+    id: 'applications',
+    label: 'Applications',
+    description: 'Applications et automatisations',
+    icon: AppWindow,
+    views: ['applications', 'automations'] as readonly View[],
+  },
+  {
+    id: 'delivery',
+    label: 'Livraison',
     description: 'Azure DevOps, tickets, pull requests et livraison',
     icon: FolderGit2,
     views: ['devops', 'devops-tickets', 'devops-prs', 'delivery'] as readonly View[],
+  },
+  {
+    id: 'library',
+    label: 'Bibliothèque',
+    description: 'Canvas, équipes, agents, skills, kits, mémoire et quêtes',
+    icon: BookOpen,
+    views: [
+      'canvases',
+      'workflows',
+      'agents',
+      'skills',
+      'kits',
+      'memory',
+      'quests',
+    ] as readonly View[],
   },
 ] as const;
 
@@ -86,8 +115,10 @@ export function StudioNavigation({
   validationCount: number;
   trophies?: number;
 }) {
-  const [expanded, setExpanded] = useState<string | undefined>(() => navigationGroup(view)?.id);
-  useEffect(() => setExpanded(navigationGroup(view)?.id), [view]);
+  const [expanded, setExpanded] = useState<string | undefined>(
+    () => navigationGroup(view)?.id ?? 'work',
+  );
+  useEffect(() => setExpanded(navigationGroup(view)?.id ?? 'work'), [view]);
 
   const renderScreen = (id: View, nested = false) => {
     const screen = navigationScreens.find((item) => item.id === id)!;
@@ -114,7 +145,9 @@ export function StudioNavigation({
   };
   const search = searchText(query);
   const matches = navigationScreens.filter((screen) =>
-    searchText(`${screen.label} ${navigationGroup(screen.id)?.label ?? ''}`).includes(search),
+    searchText(
+      `${screen.label} ${navigationGroup(screen.id)?.label ?? ''} ${navigationGroup(screen.id)?.description ?? ''}`,
+    ).includes(search),
   );
   return (
     <nav aria-label="Navigation principale">
@@ -128,17 +161,6 @@ export function StudioNavigation({
         )
       ) : (
         <>
-          {(
-            [
-              'dashboard',
-              'sessions',
-              'reviews',
-              'stats',
-              'discussion',
-              'validation',
-              'applications',
-            ] as const
-          ).map((id) => renderScreen(id))}
           <div className="nav-groups">
             {navigationGroups.map((group) => {
               const current = group.views.includes(view);
@@ -148,13 +170,16 @@ export function StudioNavigation({
                   <button
                     className={`nav-item nav-group-toggle ${current ? 'is-current' : ''}`}
                     title={group.description}
-                    aria-label={group.label}
+                    aria-label={`${group.label}, navigation`}
                     aria-expanded={open}
                     aria-controls={`nav-group-${group.id}`}
                     onClick={() => setExpanded(open ? undefined : group.id)}
                   >
                     <group.icon size={18} aria-hidden="true" />
                     <span>{group.label}</span>
+                    {group.id === 'decisions' && validationCount > 0 && (
+                      <small>{validationCount}</small>
+                    )}
                     <ChevronDown className="nav-group-chevron" size={14} aria-hidden="true" />
                   </button>
                   <div className="nav-group-pages" id={`nav-group-${group.id}`} hidden={!open}>
@@ -164,7 +189,6 @@ export function StudioNavigation({
               );
             })}
           </div>
-          {(['automations', 'memory', 'quests'] as const).map((id) => renderScreen(id))}
         </>
       )}
     </nav>

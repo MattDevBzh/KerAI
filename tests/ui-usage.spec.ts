@@ -38,6 +38,7 @@ function fixture(): StudioState {
           approvedBy: 'human',
           model: 'requested-model',
           revision: 4,
+          promptCharacters: 400,
           usage: {
             source: 'measured',
             model: 'Observed model',
@@ -45,6 +46,15 @@ function fixture(): StudioState {
             outputTokens: 40,
             cost: 50,
             unit: 'nano-AIU',
+            cacheReadTokens: 80,
+            cacheWriteTokens: 0,
+            waitingForHumanMs: 12000,
+            context: {
+              currentTokens: 9000,
+              tokenLimit: 128000,
+              messagesLength: 4,
+              updatedAt: '2026-10-13T10:01:00Z',
+            },
           },
         }),
       ],
@@ -130,6 +140,33 @@ async function hosted(page: Page) {
   await page.goto('/');
   await navigate(page, 'Consommation');
 }
+test('diagnostic distingue contexte, cache et attente sans gonfler les tokens facturés', async ({
+  page,
+}) => {
+  await hosted(page);
+  const diagnostic = page.getByRole('region', { name: 'Diagnostic des exécutions', exact: true });
+  await expect(diagnostic).toContainText('1 / 4 tentative(s)');
+  const row = diagnostic
+    .getByRole('row')
+    .filter({ hasText: 'tentative 2' })
+    .filter({ hasText: 'Session mesurée' });
+  await expect(row).toContainText(/9\s000\s*\/\s*128\s000 tokens/);
+  await expect(row).toContainText('80 / 0');
+  await expect(row).toContainText('12 s');
+  await expect(row).toContainText('400');
+  await expect(diagnostic).toContainText('Non mesurée');
+  await expect(page.getByRole('article', { name: 'Tokens d’entrée' })).toContainText('140');
+  await page
+    .getByRole('navigation', { name: 'Statistiques et consommation' })
+    .getByRole('button', { name: 'Activité et résultats' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Stats', exact: true })).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Statistiques et consommation' })
+    .getByRole('button', { name: 'Coût et diagnostic' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Consommation', exact: true })).toBeVisible();
+});
 test('consommation : mesures partielles, zéro réel, unités exactes et validations explicites', async ({
   page,
 }) => {

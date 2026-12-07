@@ -1,5 +1,5 @@
 import { NAVIGATION_READ_TOOLS } from '../shared/navigation';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { RunCallbacks, RunInput } from '../shared/types';

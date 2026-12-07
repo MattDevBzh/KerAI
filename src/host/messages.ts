@@ -219,6 +219,7 @@ export const messageSchema = z.discriminatedUnion('type', [
   z
     .object({
       type: z.literal('createFeature'),
+      smallChange: z.boolean().optional(),
       gitChoice: sessionGitChoiceSchema.optional(),
       start: z
         .object({ pair: z.boolean(), progression: z.enum(['guided', 'balanced']) })
@@ -424,6 +425,14 @@ export const messageSchema = z.discriminatedUnion('type', [
     .strict(),
   z.object({ type: z.literal('deleteFeature'), featureId: id }).strict(),
   z.object({ type: z.literal('openDiff'), path: short, featureId: id.optional() }).strict(),
+  z
+    .object({
+      type: z.literal('readInlineDiff'),
+      path: short,
+      featureId: id,
+      requestId: z.string().uuid(),
+    })
+    .strict(),
   z.object({ type: z.literal('openFile'), path: short, featureId: id.optional() }).strict(),
   z.object({ type: z.literal('openPersonalReviewReport'), sessionId: z.string().uuid() }).strict(),
   z

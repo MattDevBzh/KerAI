@@ -763,5 +763,25 @@ describe('durable archives and deletion', () => {
     ).toBe(0);
     expect(sumUsage([usage, { ...usage, unit: 'USD' }])?.cost).toBe(usage.cost);
     expect(sumUsage([usage, undefined])?.incompleteCost).toBe(true);
+    const context = {
+      currentTokens: 128,
+      tokenLimit: 8192,
+      messagesLength: 4,
+      updatedAt: '2026-12-07T10:00:00Z',
+    };
+    const result = sumUsage([
+      { ...usage, cacheReadTokens: 5, waitingForHumanMs: 100, context },
+      {
+        ...usage,
+        cacheReadTokens: 8,
+        waitingForHumanMs: 300,
+        context: { ...context, currentTokens: 200, updatedAt: '2026-12-07T10:01:00Z' },
+      },
+    ]);
+    expect(result).toMatchObject({
+      cacheReadTokens: 13,
+      waitingForHumanMs: 400,
+      context: { currentTokens: 200, tokenLimit: 8192 },
+    });
   });
 });

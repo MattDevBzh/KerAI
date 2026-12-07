@@ -1,4 +1,5 @@
 import type { Feature, StudioState } from './types';
+import { serializeSnapshot } from './stateSnapshots';
 
 type StateFields = Omit<StudioState, 'features'>;
 export type StateTransfer =
@@ -34,12 +35,12 @@ export class StateEncoder {
     const changed: Partial<StateFields> = {};
     for (const [key, value] of Object.entries(state)) {
       if (key === 'features' || value === undefined) continue;
-      const serialized = JSON.stringify(value);
+      const serialized = serializeSnapshot(value);
       fields.set(key, serialized);
       if (this.fields.get(key) !== serialized) Object.assign(changed, { [key]: value });
     }
     const features = new Map(
-      state.features.map((feature) => [feature.id, JSON.stringify(feature)]),
+      state.features.map((feature) => [feature.id, serializeSnapshot(feature)]),
     );
     const order = state.features.map((feature) => feature.id);
     // Ambiguous legacy IDs cannot safely be addressed by a keyed patch.

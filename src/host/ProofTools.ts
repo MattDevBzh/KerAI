@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { proofProposalSchema } from '../core/proofSchemas';
 import type { RunCallbacks } from '../shared/types';
 export function proofTools(callbacks: RunCallbacks, signal: AbortSignal): Tool[] {

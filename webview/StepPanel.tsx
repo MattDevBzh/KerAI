@@ -55,6 +55,7 @@ import { EvidencePanel, ReviewWorkspace } from './StudioUI';
 
 import { Badge, Empty, date, policyLabels, statuses } from './SessionPrimitives';
 import { StepConfig } from './StepConfig';
+import { InlineFileDiff } from './InlineFileDiff';
 
 export function StepPanel({
   configureTeam,
@@ -553,19 +554,60 @@ export function StepPanel({
                 <li key={claim.id}>{claim.text}</li>
               ))}
             </ul>
-            <p>Tu peux valider l’étape en confirmant l’avertissement.</p>
+            <p>
+              La progression automatique attend ton avis. Lis les sources : si le résultat est faux,
+              demande une correction ; si l’appréciation est fausse, révise-la dans les preuves.
+            </p>
             <button className="text-button" onClick={() => setTab('evidence')}>
-              Voir les conclusions et leurs preuves
+              Examiner les sources et réviser l’appréciation
+            </button>
+            <button
+              className="text-button"
+              disabled={running || dirty || Boolean(feature.archived) || !state.workspace.trusted}
+              onClick={() =>
+                onCorrection(
+                  step.id,
+                  `Vérifie les contradictions suivantes et corrige le résultat ou son appréciation avec des sources actuelles :\n${contradictedClaims.map((c) => `- ${c.text}`).join('\n')}`,
+                )
+              }
+            >
+              Demander une correction
+            </button>
+            <button
+              className="text-button"
+              disabled={
+                approvalPending ||
+                approvalReasons.length > 0 ||
+                running ||
+                dirty ||
+                Boolean(feature.archived) ||
+                !state.workspace.trusted ||
+                Boolean(state.workspaceOperation)
+              }
+              onClick={() => {
+                continueTo.current = undefined;
+                requestApproval(false);
+              }}
+            >
+              Examiner la validation avec réserve
             </button>
           </div>
         )}
         {approvalReasons.length > 0 && (
-          <p className="session-attention" role="status">
-            {approvalReasons.length} point(s) à résoudre avant validation.{' '}
+          <div className="session-attention" role="status">
+            <strong>À résoudre avant validation</strong>
+            <ul>
+              {approvalReasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
             <button className="text-button" onClick={() => setTab('review')}>
-              Voir les points à résoudre
+              Ouvrir les critères et commentaires
             </button>
-          </p>
+            <button className="text-button" onClick={() => setTab('evidence')}>
+              Ouvrir les tests et sources
+            </button>
+          </div>
         )}
         {attempt?.navigationRequest && (
           <NavigationInterventionCard
@@ -887,8 +929,8 @@ export function StepPanel({
             (attempt?.changedFiles.length ? (
               <div className="changed-files">
                 <p>
-                  Fichiers signalés par cette tentative. Ouvrez leur diff dans {hostName} pour relire
-                  les changements.
+                  Fichiers signalés par cette tentative. Ouvrez leur diff dans {hostName} pour
+                  relire les changements.
                 </p>
                 {attempt.changedFiles.map((path) => (
                   <div key={path}>
@@ -916,8 +958,9 @@ export function StepPanel({
                         })
                       }
                     >
-                      Voir le diff <ArrowUpRight size={13} />
+                      Ouvrir dans l’éditeur <ArrowUpRight size={13} />
                     </button>
+                    <InlineFileDiff featureId={feature.id} path={path} dispatch={dispatch} />
                   </div>
                 ))}
               </div>

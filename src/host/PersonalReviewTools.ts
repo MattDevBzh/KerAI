@@ -1,4 +1,4 @@
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { z } from 'zod';
 import path from 'node:path';
 import { lstat, readFile, writeFile, rename, unlink } from 'node:fs/promises';

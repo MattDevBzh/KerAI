@@ -369,6 +369,7 @@ export class WorkflowEngine {
       attempt = this.latest(step);
     if (step.status !== 'running' || attempt.status !== 'running')
       throw new Error('La tentative ne tourne plus.');
+    attempt.citations = result.citations ? structuredClone(result.citations) : undefined;
     if (
       new Set(result.questions.map((q) => q.id)).size !== result.questions.length ||
       result.questions.some(

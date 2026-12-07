@@ -7,6 +7,7 @@ import { startupDiagnostics } from '../host/StartupDiagnostics';
 import { selectionContext } from '../host/CodeSelection';
 import { TaskDraftStore } from '../host/TaskDraftStore';
 import { StateEncoder } from '../shared/stateTransfer';
+import { AttentionNotifications } from '../shared/attentionNotifications';
 import { normalizeSessionLayout } from '../shared/sessionLayout';
 import type { Disposable, HostPanel, HostServices, Surface } from '../platform/HostServices';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
@@ -23,6 +24,7 @@ import { DevOpsController } from '../host/DevOpsController';
 import { DiscussionService, type DiscussionProfile } from '../host/DiscussionService';
 import { exportDocument } from '../host/DocumentExport';
 import { readHeadFile } from '../host/GitFileContent';
+import { inlineFileDiff } from '../host/InlineDiff';
 import { resolvePersonalReviewReport } from '../host/PersonalReviewTools';
 import { PolicyEngine, sha256 } from '../host/PolicyEngine';
 import { ProjectCatalog, type StoredProject } from '../host/ProjectCatalog';
@@ -528,9 +530,36 @@ export function createStudioRuntime(
     dedicated,
     process.platform === 'win32',
   );
-  hub.on('state', (state) =>
-    send({ type: 'state', state: { ...state, favoriteAgentIds: favorites() } }),
-  );
+  const attentionNotifications = new AttentionNotifications();
+  hub.on('state', (state) => {
+    send({ type: 'state', state: { ...state, favoriteAgentIds: favorites() } });
+    if (!host.notifyAttention) return;
+    const notifications = attentionNotifications.update(state);
+    if (host.isForeground?.() ?? panel?.visible) return;
+    for (const notification of notifications)
+      host.notifyAttention?.({
+        title: notification.title,
+        body: notification.body,
+        onActivate: () => {
+          void (async () => {
+            if (
+              !allFeatures(hub.snapshot()?.features ?? []).some(
+                (feature) => feature.id === notification.featureId && !feature.archived,
+              )
+            )
+              return;
+            if (!(await open())) return;
+            await ensure(notification.featureId);
+            send({
+              type: 'navigate',
+              view: 'dashboard',
+              featureId: notification.featureId,
+              stepId: notification.stepId,
+            });
+          })().catch(report);
+        },
+      });
+  });
   const dashboard = new DashboardController(
     hubDirectory,
     () =>
@@ -2381,6 +2410,21 @@ export function createStudioRuntime(
             ? message.path
             : await new PolicyEngine(location.root, 'read-only', []).resolve(location.path);
         await host.openFile(requested);
+        return;
+      }
+      case 'readInlineDiff': {
+        try {
+          current.assertTrusted();
+          const location = await current.fileLocation(message.featureId, message.path);
+          const diff = await inlineFileDiff(location.root, location.path);
+          send({ type: 'inlineDiffResult', requestId: message.requestId, ...diff });
+        } catch (error) {
+          send({
+            type: 'inlineDiffResult',
+            requestId: message.requestId,
+            error: redact((error as Error).message),
+          });
+        }
         return;
       }
       case 'openDiff': {

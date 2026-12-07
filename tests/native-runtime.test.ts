@@ -1,7 +1,11 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CopilotClient, RuntimeConnection, type SessionConfig } from '@github/copilot-sdk';
+import {
+  CopilotClient,
+  RuntimeConnection,
+  type CreateSessionOptions,
+} from '@microsoft/copilot-sdk';
 import { expect, it } from 'vitest';
 import { CopilotLaunch } from '../src/host/CopilotLaunch';
 import {
@@ -19,7 +23,8 @@ it.skipIf(!cliPath)(
     const root = await mkdtemp(join(tmpdir(), 'studio-native-runtime-'));
     const launch = await CopilotLaunch.create(cliPath!, root);
     const client = new CopilotClient({
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: resolve('scripts/copilot-launcher.js'),
         args: [
           launch.configPath,
@@ -27,44 +32,52 @@ it.skipIf(!cliPath)(
           '--no-custom-instructions',
           '--disable-builtin-mcps',
         ],
+        workingDirectory: root,
+        baseDirectory: join(root, 'runtime'),
       }),
-      workingDirectory: root,
-      baseDirectory: join(root, 'runtime'),
-      useLoggedInUser: false,
-      logLevel: 'none',
+      github: { useLoggedInUser: false },
+      observability: { logLevel: 'none' },
     });
     let approve = false,
       remembered = false,
       permissions = 0;
     try {
       await client.start();
-      expect((await client.getStatus()).version).toBe('1.0.102');
+      expect((await client.getStatus()).version).toBe('1.0.122');
       await writeFile(join(root, 'fixture.txt'), 'before');
-      const config: SessionConfig = {
+      const config: CreateSessionOptions = {
         model: 'fixture-model',
-        provider: { type: 'openai', baseUrl: 'http://127.0.0.1:1', apiKey: 'unused-local-probe' },
-        workingDirectory: root,
-        availableTools: NATIVE_TOOLS,
-        enableConfigDiscovery: false,
-        enableFileHooks: false,
-        skipCustomInstructions: true,
-        enableSkills: false,
-        skillDirectories: [],
-        pluginDirectories: [],
-        memory: { enabled: false },
-        remoteSession: 'off',
-        // A real runtime-managed deny must win even in allow-all.
-        managedSettings: { permissions: { deny: ['Shell(node --version)'] } },
-        onPermissionRequest: (request) => {
-          permissions++;
-          return decideNativePermission(
-            request,
-            'manual',
-            async () => (approve ? (remembered ? 'remembered' : true) : false),
-            root,
-          );
+        github: { capi: { enabled: false } },
+        inference: {
+          defaultProvider: 'fixture',
+          providers: [
+            {
+              name: 'fixture',
+              ...{ type: 'openai', baseUrl: 'http://127.0.0.1:1', apiKey: 'unused-local-probe' },
+            },
+          ],
         },
-        onUserInputRequest: async () => ({ answer: 'Blue', wasFreeform: false }),
+        workingDirectory: root,
+        enableConfigDiscovery: false,
+        tools: { availableTools: NATIVE_TOOLS },
+        hooks: { enableRepositoryHooks: false },
+        instructions: { skipCustomInstructions: true },
+        skills: { enabled: false, directories: [] },
+        plugins: { directories: [] },
+        state: { memory: { enabled: false } },
+        policy: { managedSettings: { permissions: { deny: ['Shell(node --version)'] } } },
+        permissions: {
+          onRequest: (request) => {
+            permissions++;
+            return decideNativePermission(
+              request,
+              'manual',
+              async () => (approve ? (remembered ? 'remembered' : true) : false),
+              root,
+            );
+          },
+        },
+        interaction: { onUserInputRequest: async () => ({ answer: 'Blue', wasFreeform: false }) },
       };
       const session = await client.createSession(config);
       await session.rpc.tools.initializeAndValidate();
@@ -90,10 +103,22 @@ it.skipIf(!cliPath)(
         arguments: { path: join(root, 'fixture.txt'), old_str: 'before', new_str: 'after' },
       });
       expect(await readFile(join(root, 'fixture.txt'), 'utf8')).toBe('after');
-      await session.rpc.tools.execute({
-        name: 'apply_patch',
-        arguments: '*** Begin Patch\n*** Add File: patch-fixture.txt\n+native patch\n*** End Patch',
-      });
+      const hasPatch = (await session.rpc.tools.getCurrentMetadata()).tools?.some(
+        (tool) => tool.name === 'apply_patch',
+      );
+      const created = await session.rpc.tools.execute(
+        hasPatch
+          ? {
+              name: 'apply_patch',
+              arguments:
+                '*** Begin Patch\n*** Add File: patch-fixture.txt\n+native patch\n*** End Patch',
+            }
+          : {
+              name: 'create',
+              arguments: { path: join(root, 'patch-fixture.txt'), file_text: 'native patch' },
+            },
+      );
+      expect(created, JSON.stringify(created)).toMatchObject({ resultType: 'success' });
       expect((await readFile(join(root, 'patch-fixture.txt'), 'utf8')).trim()).toBe('native patch');
       const beforeRemembered = permissions;
       const permissionWorkspace = join(root, 'permission-root');
@@ -133,7 +158,7 @@ it.skipIf(!cliPath)(
         const resumed = await client.resumeSession(session.sessionId, {
           ...config,
           allowTranscriptRecovery: false,
-          availableTools: readOnly ? NATIVE_READ_TOOLS : NATIVE_TOOLS,
+          tools: { availableTools: readOnly ? NATIVE_READ_TOOLS : NATIVE_TOOLS },
         });
         await applyNativePermissions(resumed, 'manual', root);
         await resumed.rpc.tools.initializeAndValidate();

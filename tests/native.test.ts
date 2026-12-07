@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { CopilotSession, PermissionRequest, SessionEvent } from '@github/copilot-sdk';
+import type { CopilotSession, PermissionRequest, SessionEvent } from '@microsoft/copilot-sdk';
 import {
   applyNativePermissions,
   decideNativePermission,

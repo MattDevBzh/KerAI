@@ -60,7 +60,7 @@ vscode?.postMessage({ type: 'persistViewForMigration', state: persistedView });
 export const initialView = {
   ...persistedView,
   view:
-    persistedView.navigationVersion !== 2 && persistedView.view === 'dashboard'
+    (persistedView.navigationVersion ?? 0) < 2 && persistedView.view === 'dashboard'
       ? 'sessions'
       : persistedView.view,
 };
@@ -84,7 +84,7 @@ export function saveCelebrationEnabled(enabled: boolean) {
   saveHostView();
 }
 export function persistView(state: PersistedView) {
-  persistedView = { ...persistedView, ...state, navigationVersion: 2 };
+  persistedView = { ...persistedView, ...state, navigationVersion: 3 };
   saveHostView();
 }
 export function send(message: ClientMessage) {
@@ -148,6 +148,7 @@ function receiveMessage(incoming: HostMessage) {
       'contextCompactionResult',
       'pairActionResult',
       'checkpointComparison',
+      'inlineDiffResult',
       'stepApprovalResult',
       'artifactSaveResult',
       'agentReportExported',

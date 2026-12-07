@@ -27,6 +27,7 @@ export interface DiscussionAgent {
   profile: AgentProfile;
 }
 export interface DiscussionMessage {
+  citations?: import('./sdk').NativeCitation[];
   images?: import('./images').ImageAttachment[];
   id: string;
   requestId?: string;

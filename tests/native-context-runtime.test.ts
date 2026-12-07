@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
-import { CopilotClient } from '@github/copilot-sdk';
+import { CopilotClient } from '@microsoft/copilot-sdk';
 import { expect, it } from 'vitest';
 import { CopilotCliAdapter } from '../src/host/CopilotCliAdapter';
 import { WorkflowEngine } from '../src/core/workflow';
@@ -159,8 +159,15 @@ it.skipIf(!cliPath).each([true, false])(
       clientFactory: (options) => {
         const client = new CopilotClient({
           ...options,
-          useLoggedInUser: false,
-          env: { ...options.env, COPILOT_HOME: join(root, 'home') },
+          runtime: {
+            ...(options.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection),
+            env: {
+              ...(options.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection)
+                .env,
+              COPILOT_HOME: join(root, 'home'),
+            },
+          },
+          github: { useLoggedInUser: false },
         });
         client.getAuthStatus = async () => ({ isAuthenticated: true });
         client.listModels = async () => [];
@@ -169,10 +176,20 @@ it.skipIf(!cliPath).each([true, false])(
           original({
             ...config,
             model: 'fixture',
-            provider: {
-              type: 'openai',
-              baseUrl: `http://127.0.0.1:${port}`,
-              apiKey: 'unused-fixture',
+            github: { capi: { enabled: false } },
+            inference: {
+              ...config?.inference,
+              defaultProvider: 'fixture',
+              providers: [
+                {
+                  name: 'fixture',
+                  ...{
+                    type: 'openai',
+                    baseUrl: `http://127.0.0.1:${port}`,
+                    apiKey: 'unused-fixture',
+                  },
+                },
+              ],
             },
           });
         return client;

@@ -16,7 +16,7 @@ assert.equal(manifest.main, 'dist/desktop/main.cjs');
 assert.equal(manifest.version, source.version);
 assert.equal(info.version, manifest.version);
 assert.equal(info.electron, source.devDependencies.electron);
-assert.equal(info.copilotSdk, source.dependencies['@github/copilot-sdk']);
+assert.equal(info.copilotSdk, source.dependencies['@microsoft/copilot-sdk']);
 assert.match(info.sourceCommit, /^[a-f0-9]{40}$/);
 assert.equal(manifest.contributes, undefined);
 assert.equal(manifest.activationEvents, undefined);

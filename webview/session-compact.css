@@ -1,12 +1,53 @@
 .feature-page .feature-heading {
-  margin-bottom: 14px;
+  margin-bottom: 6px;
+  align-items: flex-start;
+}
+.feature-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.feature-title-row > .badge {
+  flex-shrink: 0;
 }
 .feature-page .feature-heading h1 {
-  font-size: 27px;
-  margin: 8px 0 5px;
+  font-size: 23px;
+  margin: 0;
+  line-height: 1.25;
 }
 .feature-page .feature-meta {
-  margin-top: 8px;
+  margin-top: 5px;
+}
+.feature-page .breadcrumb {
+  margin-bottom: 8px;
+}
+.feature-brief-disclosure {
+  margin: 3px 0 10px;
+  font-size: 12px;
+}
+.feature-brief-disclosure > summary {
+  cursor: pointer;
+  padding: 3px 0;
+  color: var(--muted);
+}
+.feature-page .session-heading-actions {
+  gap: 5px;
+  flex-shrink: 0;
+}
+.feature-page .feature-heading .feature-jump-to-work {
+  margin: 0;
+}
+@media (min-width: 1000px) {
+  .feature-page .feature-heading {
+    flex-wrap: nowrap;
+  }
+  .feature-page .feature-heading > div:first-child {
+    min-width: 0;
+  }
+  .feature-page .session-heading-actions {
+    max-width: 300px;
+  }
 }
 .feature-toolbar {
   display: flex;
@@ -126,4 +167,88 @@
   .feature-toolbar .feature-tools {
     width: 100%;
   }
+}
+.feature-step-detail .workbench-heading {
+  padding: 7px 14px 5px;
+  gap: 10px;
+}
+.feature-step-detail .workbench-heading > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 3px 9px;
+  min-width: 0;
+}
+.feature-step-detail .workbench-heading h2 {
+  font-size: 17px;
+  margin: 0;
+  line-height: 1.4;
+}
+.feature-step-detail .workbench-heading p {
+  grid-column: 1 / -1;
+  margin: 0;
+  max-width: none;
+  line-height: 1.45;
+}
+.feature-step-detail .workbench-heading > .badge {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+.feature-step-detail .agent-settings,
+.feature-step-detail .work-details {
+  margin: 0;
+  padding: 0 14px;
+}
+.feature-step-detail .agent-settings > summary,
+.feature-step-detail .work-details > summary {
+  min-height: 28px;
+  padding: 4px 0;
+  line-height: 20px;
+}
+.feature-step-detail .agent-settings .agent-strip {
+  margin: 4px 0 10px;
+  padding: 8px;
+}
+.feature-step-detail .workbench-tabs {
+  padding-inline: 14px;
+  gap: 14px;
+}
+.feature-step-detail .workbench-tabs > button {
+  padding: 8px 2px;
+  min-height: 36px;
+}
+.feature-step-detail .artifact-toolbar {
+  padding: 4px 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px 12px;
+}
+.feature-step-detail .artifact-toolbar > span {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.feature-step-detail .artifact-toolbar select {
+  width: 110px;
+  flex: 0 0 110px;
+  min-height: 28px;
+  padding: 4px 8px;
+}
+.feature-step-detail .artifact-toolbar .text-button {
+  min-height: 28px;
+  font-size: 11px;
+}
+.feature-step-detail .report-correction-button {
+  margin: 2px 14px 0;
+  min-height: 28px;
+}
+.feature-step-detail .workbench-content > article.markdown {
+  padding: 8px 16px 24px;
+}
+.feature-step-detail .workbench-content > article.markdown > h1:first-child {
+  margin-bottom: 12px;
+  font-size: 21px;
+}
+.page.feature-page {
+  padding-top: 18px;
 }

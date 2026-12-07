@@ -189,15 +189,16 @@ export function approvalBlockers(
         `Rapport qualité ${kind === 'visual' ? 'visuel' : 'contre-exemples'} réussi, courant et lié à cette tentative requis. Une commande ordinaire ne suffit pas.`,
       );
   }
-  if (
-    evidence.some(
-      (proof) =>
-        proof.error || proof.exitCode !== 0 || (proof.quality && proof.quality.status !== 'passed'),
-    )
-  )
-    blockers.push('Une preuve de tests hôte est en échec ou incomplète.');
-  if (evidence.some((proof) => !evidenceIsCurrent(attempt, proof)))
-    blockers.push('Une preuve de tests est obsolète après modification des fichiers.');
+  for (const proof of evidence) {
+    if (proof.error || proof.exitCode !== 0 || (proof.quality && proof.quality.status !== 'passed'))
+      blockers.push(
+        `Test « ${proof.name} » : ${proof.exitCode == null ? 'preuve incomplète, code de retour absent' : 'échec ou rapport incomplet'}${proof.exitCode != null ? ` (code ${proof.exitCode})` : ''}. Corrige le problème puis relance ce test ; son nouveau résultat remplacera le précédent pour la validation.`,
+      );
+    if (!evidenceIsCurrent(attempt, proof))
+      blockers.push(
+        `Test « ${proof.name} » : preuve obsolète après modification des fichiers. Relance ce test sur la version actuelle.`,
+      );
+  }
   if (
     actor === 'autopilot' &&
     step.policy === 'tests' &&

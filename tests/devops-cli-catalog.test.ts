@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { devOpsQuerySchema, devOpsQueryToolSchema } from '../src/core/devopsKitSchemas';
@@ -9,15 +9,16 @@ import { CopilotLaunch } from '../src/host/CopilotLaunch';
 import { verifyMcpCatalog } from '../src/host/McpRuntime';
 
 // Explicit real-runtime regression. No send, tool execution, account or Azure API.
-// CI pins the external CLI to 1.0.102 on both Linux and Windows.
+// CI pins the external CLI to 1.0.122 on both Linux and Windows.
 const cliPath = process.env.FEATURE_STUDIO_CATALOG_CLI;
 it.skipIf(!cliPath)(
-  'CLI 1.0.102 retains the DevOps tool and enforces the empty Discussion tool catalogue',
+  'CLI 1.0.122 retains the DevOps tool and enforces the empty Discussion tool catalogue',
   async () => {
     const root = await mkdtemp(join(tmpdir(), 'studio-devops-catalog-'));
     const launch = await CopilotLaunch.create(cliPath!, root);
     const client = new CopilotClient({
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: resolve('scripts/copilot-launcher.js'),
         args: [
           launch.configPath,
@@ -25,15 +26,15 @@ it.skipIf(!cliPath)(
           '--no-custom-instructions',
           '--disable-builtin-mcps',
         ],
+        workingDirectory: root,
+        baseDirectory: root,
       }),
-      workingDirectory: root,
-      baseDirectory: root,
-      useLoggedInUser: false,
-      logLevel: 'none',
+      github: { useLoggedInUser: false },
+      observability: { logLevel: 'none' },
     });
     try {
       await client.start();
-      expect((await client.getStatus()).version).toBe('1.0.102');
+      expect((await client.getStatus()).version).toBe('1.0.122');
       for (const [schema, included, discussion] of [
         [devOpsQuerySchema, false, false],
         [devOpsQueryToolSchema, true, false],
@@ -42,34 +43,45 @@ it.skipIf(!cliPath)(
         const names = discussion ? [] : ['studio_read_file', 'studio_devops_inspect'];
         const session = await client.createSession({
           model: 'gpt-5-mini',
-          provider: { type: 'openai', baseUrl: 'http://127.0.0.1:1', apiKey: 'unused-local-probe' },
+          github: { capi: { enabled: false } },
+          inference: {
+            defaultProvider: 'fixture',
+            providers: [
+              {
+                name: 'fixture',
+                ...{ type: 'openai', baseUrl: 'http://127.0.0.1:1', apiKey: 'unused-local-probe' },
+              },
+            ],
+          },
           workingDirectory: root,
-          tools: names.map((name) => ({
-            name,
-            description: 'Catalog inspection only. Never executed.',
-            parameters: z.toJSONSchema(name === 'studio_devops_inspect' ? schema : z.object({})),
-            skipPermission: true,
-            defer: 'never' as const,
-            handler: () => {
-              throw new Error('Tool execution is forbidden in this probe.');
-            },
-          })),
-          availableTools: names,
           enableConfigDiscovery: false,
-          enableFileHooks: false,
-          skipCustomInstructions: true,
-          enableSkills: false,
-          skillDirectories: [],
-          pluginDirectories: [],
-          mcpServers: {},
-          memory: { enabled: false },
-          remoteSession: 'off',
-          customAgentsLocalOnly: true,
-          onPermissionRequest: () => ({ kind: 'reject' }),
-          customAgents: [
-            { name: 'feature-studio', prompt: 'Catalog probe only.', tools: names, infer: false },
-          ],
-          agent: 'feature-studio',
+          tools: {
+            definitions: names.map((name) => ({
+              name,
+              description: 'Catalog inspection only. Never executed.',
+              parameters: z.toJSONSchema(name === 'studio_devops_inspect' ? schema : z.object({})),
+              skipPermission: true,
+              defer: 'never' as const,
+              handler: () => {
+                throw new Error('Tool execution is forbidden in this probe.');
+              },
+            })),
+            availableTools: names,
+          },
+          hooks: { enableRepositoryHooks: false },
+          instructions: { skipCustomInstructions: true },
+          skills: { enabled: false, directories: [] },
+          plugins: { directories: [] },
+          mcp: { servers: {} },
+          state: { memory: { enabled: false } },
+          agents: {
+            localDiscoveryOnly: true,
+            definitions: [
+              { name: 'feature-studio', prompt: 'Catalog probe only.', tools: names, infer: false },
+            ],
+            selected: 'feature-studio',
+          },
+          permissions: { onRequest: () => ({ kind: 'reject' }) },
         });
         try {
           await session.rpc.tools.initializeAndValidate();

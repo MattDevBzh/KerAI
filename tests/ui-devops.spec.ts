@@ -228,8 +228,15 @@ test('tickets lisibles et inertes, critères/commentaires, liens feature et PR',
   await expect(page.getByText('Prêt pour revue', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => Reflect.get(window, 'injected'))).toBeUndefined();
   await page.getByRole('button', { name: /Ouvrir la feature/ }).click();
-  await expect(page.getByRole('link', { name: 'Ticket #42', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'PR #7 · active', exact: true })).toBeVisible();
+  await expect(page.locator('.feature-page')).toBeVisible({ timeout: 15000 });
+  const links = page.getByLabel('Liens Azure DevOps', { exact: true });
+  await expect(links.getByRole('link', { name: 'Ticket #42', exact: true })).toBeVisible();
+  await expect(links.getByRole('link', { name: 'PR #7 · active', exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Du ticket à la PR', exact: true })
+      .getByRole('link', { name: 'Ticket #42', exact: true }),
+  ).toHaveAttribute('href', state.tickets[0].url);
 });
 
 test('une PR externe brouillon peut être liée sans ticket, modifiée ou dissociée depuis sa carte', async ({

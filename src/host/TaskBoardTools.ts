@@ -1,4 +1,4 @@
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { taskBoardUpdateSchema } from '../core/taskBoard';
 import type { RunCallbacks } from '../shared/types';
 

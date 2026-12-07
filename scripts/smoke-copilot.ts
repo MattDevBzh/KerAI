@@ -26,6 +26,6 @@ try {
   if (!result.content.includes(marker)) throw new Error('Response did not match fixture marker.');
   if (!(await readFile(path.join(root, 'README.md'), 'utf8')).includes(marker)) throw new Error('Fixture modified unexpectedly.');
   engine.finishRun(feature.id, step.id, result); engine.approveStep(feature.id, step.id);
-  const proof = { checkedAt: new Date().toISOString(), cliVersion: status.version, sdkVersion: '1.0.20', status: 'passed', readOnly: true, toolCallObserved: events.some(e => e.message.includes('studio_read_file')), featureStatus: feature.status, usage: result.usage, model: result.model, sessionId: result.sessionId };
+  const proof = { checkedAt: new Date().toISOString(), cliVersion: status.version, sdkVersion: '2.0.9', status: 'passed', readOnly: true, toolCallObserved: events.some(e => e.message.includes('studio_read_file')), featureStatus: feature.status, usage: result.usage, model: result.model, sessionId: result.sessionId };
   await writeFile(path.join(process.cwd(), 'docs/live-smoke.json'), JSON.stringify(proof, null, 2) + '\n'); console.log(JSON.stringify(proof));
 } finally { await adapter.dispose(); }

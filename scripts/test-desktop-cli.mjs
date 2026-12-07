@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 
 assert.ok(process.versions.electron, 'Run this probe with the packaged KerAI executable.');
 const cli = process.argv[2];
@@ -18,7 +18,7 @@ const app =
 const build = JSON.parse(await readFile(path.join(app, 'build-info.json'), 'utf8'));
 const packagePath = path.resolve(
   import.meta.dirname,
-  '../node_modules/@github/copilot-sdk/package.json',
+  '../node_modules/@microsoft/copilot-sdk/package.json',
 );
 assert.equal(build.copilotSdk, JSON.parse(await readFile(packagePath, 'utf8')).version);
 const launcher = path.join(app, 'dist', 'copilot-launcher.js');
@@ -64,16 +64,16 @@ try {
     DO_NOT_TRACK: '1',
   });
   client = new CopilotClient({
-    connection: RuntimeConnection.forStdio({
+    mode: 'coding-agent',
+    runtime: RuntimeConnection.forSpawnedStdio({
       path: launcher,
       args: [config, '--no-remote', '--no-custom-instructions', '--disable-builtin-mcps'],
+      baseDirectory: root,
+      workingDirectory: root,
+      env: env,
     }),
-    baseDirectory: root,
-    workingDirectory: root,
-    useLoggedInUser: false,
-    enableRemoteSessions: false,
-    logLevel: 'none',
-    env,
+    github: { useLoggedInUser: false },
+    observability: { logLevel: 'none' },
   });
   const result = await Promise.race([
     (async () => {
@@ -81,7 +81,7 @@ try {
       const pong = await client.ping('kerai-desktop-local-probe');
       assert.ok(pong.timestamp);
       const status = await client.getStatus();
-      assert.ok(status.protocolVersion >= 3);
+      assert.ok(status.protocolVersion >= 4);
       assert.equal(
         (await client.getAuthStatus()).isAuthenticated,
         false,

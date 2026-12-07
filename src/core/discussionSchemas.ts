@@ -1,4 +1,6 @@
 import { imagesSchema } from './imageSchemas';
+import { nativeCitationSchema } from './sdkSchemas';
+import { usageSchema } from './observationSchemas';
 import { z } from 'zod';
 import { ROAST_LEVELS } from '../shared/roast';
 
@@ -121,6 +123,7 @@ export const discussionStoreSchema = z
                 id,
                 requestId: id.optional(),
                 role: z.enum(['user', 'assistant']),
+                citations: z.array(nativeCitationSchema).max(1000).optional(),
                 content: z.string(),
                 images: imagesSchema.optional(),
                 createdAt: z.string().datetime(),
@@ -136,18 +139,7 @@ export const discussionStoreSchema = z
                 model,
                 reasoning,
                 error: z.string().optional(),
-                usage: z
-                  .object({
-                    inputTokens: z.number().optional(),
-                    outputTokens: z.number().optional(),
-                    model,
-                    cost: z.number().optional(),
-                    unit: z.string().optional(),
-                    source: z.literal('measured'),
-                    incompleteTokens: z.boolean().optional(),
-                    incompleteCost: z.boolean().optional(),
-                  })
-                  .optional(),
+                usage: usageSchema.optional(),
               })
               .strict(),
           ),

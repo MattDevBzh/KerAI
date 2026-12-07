@@ -44,6 +44,7 @@ import { attentionCount, hasActiveRun } from '../src/shared/sessionAttention';
 import { deferred } from './DeferredScreen';
 import { HumanRequestProvider } from './HumanRequests';
 import { StudioNavigation, navigationGroup, navigationScreens, type View } from './Navigation';
+import { InsightsNavigation } from './InsightsNavigation';
 import { ProjectSwitcher } from './ProjectUI';
 import { RewardTitle, RewardUnlockNotice } from './RewardsUI';
 import './session-compact.css';
@@ -1020,6 +1021,9 @@ export default function App() {
                 />
               </div>
             ))}
+          {(view === 'stats' || view === 'usage') && (
+            <InsightsNavigation selected={view} onSelect={chooseView} />
+          )}
           {view === 'stats' && (
             <Statistics
               state={state}
@@ -1050,6 +1054,7 @@ export default function App() {
             <ValidationCenter
               state={state}
               dispatch={dispatch}
+              onDirtyChange={updateDraftDirty}
               onOpen={(id, step) => {
                 setView('sessions');
                 setFeatureId(id);

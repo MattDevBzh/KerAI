@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CopilotClient, type CopilotSession } from '@github/copilot-sdk';
+import { CopilotClient, type CopilotSession } from '@microsoft/copilot-sdk';
 import { CopilotCliAdapter } from '../src/host/CopilotCliAdapter';
 import { WorkflowEngine } from '../src/core/workflow';
 import { defaultSettings } from '../src/core/store';
@@ -21,7 +21,7 @@ const proof: Record<string, unknown> = {
   root,
   cliPath,
   live,
-  sdk: '1.0.20',
+  sdk: '2.0.9',
   checkedAt: new Date().toISOString(),
   scenarios: [],
 };

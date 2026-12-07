@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runProcess } from '../src/host/process';
 import { readHeadFile } from '../src/host/GitFileContent';
+import { inlineFileDiff } from '../src/host/InlineDiff';
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -22,6 +23,21 @@ async function fixture() {
   return root;
 }
 describe('complete Git HEAD diff content', () => {
+  it('compares edited and deleted files inline while rejecting absent and sensitive paths', async () => {
+    const root = await fixture(),
+      file = join(root, 'code.ts');
+    await writeFile(file, 'before\n');
+    await git(root, 'add', 'code.ts');
+    await git(root, 'commit', '-m', 'Initial');
+    await writeFile(file, 'after\n');
+    expect(await inlineFileDiff(root, 'code.ts')).toEqual({ before: 'before\n', after: 'after\n' });
+    await rm(file);
+    expect(await inlineFileDiff(root, 'code.ts')).toEqual({ before: 'before\n', after: '' });
+    await expect(inlineFileDiff(root, 'missing.ts')).rejects.toThrow(/absent/);
+    await writeFile(join(root, '.env'), 'secret');
+    await expect(inlineFileDiff(root, '.env')).rejects.toThrow();
+    await expect(inlineFileDiff(root, '../outside.ts')).rejects.toThrow();
+  });
   it('reads all 330 kB from a nested workspace with spaces and colon filenames', async () => {
     const root = await fixture();
     const workspace = join(root, 'nested workspace');

@@ -13,7 +13,16 @@ export interface ProofClaim {
 export interface ProofEntry {
   navigationCaptureId?: string;
   id: string;
-  kind: 'image' | 'test' | 'file' | 'web' | 'context' | 'activity' | 'report' | 'approval';
+  kind:
+    | 'image'
+    | 'test'
+    | 'file'
+    | 'web'
+    | 'context'
+    | 'activity'
+    | 'report'
+    | 'approval'
+    | 'citation';
   title: string;
   at: string;
   origin: 'human' | 'runtime' | 'agent';
@@ -88,6 +97,23 @@ export function proofDossier(feature: Feature): ProofDossier {
               }
             : {}),
         });
+      for (const message of [
+        { id: 'result', at: attempt.finishedAt ?? attempt.startedAt, citations: attempt.citations },
+        ...(attempt.pair?.messages ?? []),
+      ])
+        for (const [index, citation] of (message.citations ?? []).entries())
+          add({
+            id: `citation:${attempt.id}:${message.id}:${index}`,
+            kind: 'citation',
+            title: citation.title || citation.path || citation.url || citation.sourceId,
+            at: message.at,
+            origin: 'agent',
+            state: 'pending',
+            content: citation.citedText || 'Source référencée par Copilot.',
+            url: citation.url && /^https?:\/\//i.test(citation.url) ? citation.url : undefined,
+            reason:
+              'Citation native du modèle. La source et son rapport avec la conclusion restent à vérifier ; ce n’est pas une preuve de test.',
+          });
       for (const message of attempt.pair?.messages ?? [])
         for (const image of message.images ?? [])
           add({

@@ -4,30 +4,38 @@ KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows 
 
 ## Installation
 
-| Système                     | Windows v1.43.0 / macOS v1.42.6-desktop.1                                                                                                          |
+| Système                     | Version v1.44.0                                                                                                          |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.43.0/KerAI-1.43.0-win-x64.exe)    |
-| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-arm64.dmg) |
-| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-1.42.6-desktop.1-mac-x64.dmg)           |
+| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-win-x64.exe)    |
+| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-mac-arm64.dmg) |
+| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
 Sur Windows, lance l’installateur pour ton compte, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau. Sur Mac, ouvre le DMG qui correspond à ta machine, glisse **KerAI.app** dans **Applications**, puis ouvre-la depuis le Finder. Tu peux vérifier le type de Mac dans ** → À propos de ce Mac**.
 
-Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers Windows 1.43.0](https://github.com/MattDevBzh/KerAI/releases/tag/v1.43.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
+Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 1.44.0](https://github.com/MattDevBzh/KerAI/releases/tag/v1.44.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
 
-Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/SHA256SUMS)
+Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/SHA256SUMS)
 
-[SHA256SUMS Windows 1.43.0](https://github.com/MattDevBzh/KerAI/releases/download/v1.43.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
+[SHA256SUMS 1.44.0](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
 
 ### Outils requis
 
 - **Git** pour les dépôts, les branches, les worktrees et les opérations de livraison. Vérifie que `git --version` fonctionne depuis un terminal de ton compte.
-- **GitHub Copilot CLI** avec un compte habilité pour exécuter des agents. Utilise `copilot login` pour connecter le compte. La détection automatique recherche notamment les installations WinGet, Homebrew et npm. Sur Windows, tu peux aussi choisir un chemin complet vers `copilot.exe`, `copilot.cmd` ou `copilot.bat`. [Installer Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) · [Connecter le compte](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli)
+- **GitHub Copilot CLI 1.0.122 ou plus récent** (protocole 4) avec un compte habilité pour exécuter des agents. Utilise `copilot login` pour connecter le compte. La détection automatique recherche notamment les installations WinGet, Homebrew et npm. Sur Windows, tu peux aussi choisir un chemin complet vers `copilot.exe`, `copilot.cmd` ou `copilot.bat`. [Installer Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli) · [Connecter le compte](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli)
 - **GitHub CLI (`gh`)** pour les opérations qui consultent GitHub, comme la relecture d’une PR GitHub. Utilise `gh auth status` pour vérifier la connexion.
 - **Node.js** si ton installation npm de Copilot ou tes projets en ont besoin. KerAI embarque le runtime de son propre moteur. La navigation automatisée utilise un navigateur Chromium séparé, que tu peux sélectionner dans le profil **Applications**.
 
 Dans les réglages natifs, clique sur **Vérifier les outils et le compte** pour contrôler les chemins trouvés et l’état du compte Copilot. Pour autoriser ce diagnostic à démarrer le CLI, utilise **Confiance → Autoriser**. Si le CLI démarre sans retrouver le compte, connecte-toi puis relance le diagnostic. Le **Journal de KerAI** est accessible dans le menu **Fenêtre** et indique les erreurs du lanceur.
+
+## Passer à la version 1.44.0
+
+Ferme KerAI, installe la nouvelle version, puis mets Copilot CLI à jour avec son gestionnaire habituel. Pour une installation npm : `npm install -g @github/copilot@latest`. Vérifie `copilot --version`, puis utilise **Vérifier les outils et le compte** dans KerAI. Le SDK intégré est `@microsoft/copilot-sdk` 2.0.9 ; le CLI reste un outil installé sur ta machine.
+
+Les sessions, modèles Canvas et catalogues existants sont conservés. Une ancienne tentative dont le mode de contexte n’était pas explicite repart avec l’aperçu actuel au lieu de réinjecter son ancien contexte implicite. Les nouvelles « petites modifications » commencent par un mini-plan à approuver. Les anciennes sessions libres gardent leur fonctionnement.
+
+Quand KerAI reste ouvert en arrière-plan, une notification système signale les nouvelles questions, résultats à valider et fins de session. Cliquer ouvre la session concernée ; aucune décision n’est prise par la notification. Les réglages de notifications du système s’appliquent.
 
 ## Importer depuis Feature Studio
 

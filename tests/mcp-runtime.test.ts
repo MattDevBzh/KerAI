@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 import { expect, it } from 'vitest';
 import { CopilotLaunch } from '../src/host/CopilotLaunch';
 import { resolveMcpPlan, verifyMcpCatalog } from '../src/host/McpRuntime';
@@ -33,7 +33,8 @@ it.skipIf(!cliPath)(
       () => toolName,
     );
     const client = new CopilotClient({
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: resolve('scripts/copilot-launcher.js'),
         args: [
           launch.configPath,
@@ -41,36 +42,46 @@ it.skipIf(!cliPath)(
           '--no-custom-instructions',
           '--disable-builtin-mcps',
         ],
+        workingDirectory: root,
+        baseDirectory: join(root, 'runtime'),
       }),
-      workingDirectory: root,
-      baseDirectory: join(root, 'runtime'),
-      useLoggedInUser: false,
-      logLevel: 'none',
+      github: { useLoggedInUser: false },
+      observability: { logLevel: 'none' },
     });
     try {
       await client.start();
       const session = await client.createSession({
         model: 'fixture-model',
-        provider: { type: 'openai', baseUrl: 'http://127.0.0.1:1', apiKey: 'unused-local-probe' },
+        github: { capi: { enabled: false } },
+        inference: {
+          defaultProvider: 'fixture',
+          providers: [
+            {
+              name: 'fixture',
+              ...{ type: 'openai', baseUrl: 'http://127.0.0.1:1', apiKey: 'unused-local-probe' },
+            },
+          ],
+        },
         workingDirectory: root,
-        availableTools: [...plan.grants.keys()],
-        mcpServers: plan.servers,
         enableConfigDiscovery: false,
-        skipCustomInstructions: true,
-        enableFileHooks: false,
-        enableSkills: false,
-        memory: { enabled: false },
-        remoteSession: 'off',
-        onPermissionRequest: () => ({ kind: 'reject' }),
-        customAgents: [
-          {
-            name: 'probe',
-            description: 'Local catalog probe',
-            prompt: 'No inference',
-            tools: [runtimeName, `${serverId}/${toolName}`],
-          },
-        ],
-        agent: 'probe',
+        tools: { availableTools: [...plan.grants.keys()] },
+        mcp: { servers: plan.servers },
+        instructions: { skipCustomInstructions: true },
+        hooks: { enableRepositoryHooks: false },
+        skills: { enabled: false },
+        state: { memory: { enabled: false } },
+        permissions: { onRequest: () => ({ kind: 'reject' }) },
+        agents: {
+          definitions: [
+            {
+              name: 'probe',
+              description: 'Local catalog probe',
+              prompt: 'No inference',
+              tools: [runtimeName, `${serverId}/${toolName}`],
+            },
+          ],
+          selected: 'probe',
+        },
       });
       await session.rpc.tools.initializeAndValidate();
       const { tools } = await session.rpc.tools.getCurrentMetadata();

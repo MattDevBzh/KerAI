@@ -27,6 +27,7 @@ export interface PairPlan {
   acceptedAt?: string;
 }
 export interface PairMessage {
+  citations?: import('./sdk').NativeCitation[];
   images?: import('./images').ImageAttachment[];
   id: string;
   role: 'user' | 'assistant' | 'system';

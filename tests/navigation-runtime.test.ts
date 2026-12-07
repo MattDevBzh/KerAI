@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CopilotClient,
-  SessionConfig,
+  CreateSessionOptions,
   SessionEvent,
   Tool,
-  ModelInfo,
-} from '@github/copilot-sdk';
+  Model,
+} from '@microsoft/copilot-sdk';
 import { CopilotCliAdapter } from '../src/host/CopilotCliAdapter';
 import { NATIVE_READ_TOOLS } from '../src/host/NativeCopilot';
 import { navigationTools } from '../src/host/NavigationTools';
@@ -98,7 +98,7 @@ function runInput(): RunInput {
 }
 /** Models the SDK transport boundary only. No CLI, browser or model inference is invoked. */
 function mockRuntime() {
-  let config: SessionConfig | undefined;
+  let config: CreateSessionOptions | undefined;
   let listener: ((event: SessionEvent) => void) | undefined;
   let mode = 'manual';
   let extraTool: string | undefined;
@@ -120,7 +120,7 @@ function mockRuntime() {
         initializeAndValidate: vi.fn(async () => ({})),
         getCurrentMetadata: vi.fn(async () => ({
           tools: [
-            ...(Array.isArray(config?.availableTools) ? config.availableTools : []),
+            ...(Array.isArray(config?.tools?.availableTools) ? config.tools?.availableTools : []),
             ...(extraTool ? [extraTool] : []),
           ].map((name) => ({ name, description: name })),
         })),
@@ -155,12 +155,12 @@ function mockRuntime() {
     stop: vi.fn(async () => []),
     forceStop: vi.fn(async () => undefined),
     getAuthStatus: vi.fn(async () => ({ isAuthenticated: true })),
-    listModels: vi.fn(async (): Promise<ModelInfo[]> => []),
-    createSession: vi.fn(async (value: SessionConfig) => {
+    listModels: vi.fn(async (): Promise<Model[]> => []),
+    createSession: vi.fn(async (value: CreateSessionOptions) => {
       config = value;
       return session;
     }),
-    resumeSession: vi.fn(async (_id: string, value: SessionConfig) => {
+    resumeSession: vi.fn(async (_id: string, value: CreateSessionOptions) => {
       config = value;
       return session;
     }),
@@ -280,7 +280,7 @@ describe('navigation model-facing catalog with simulated SDK transport', () => {
     const configured = runtime.config!;
     expect(getTools).toHaveBeenCalledOnce();
     expect(runtime.session.rpc.tools.getCurrentMetadata).toHaveBeenCalledOnce();
-    const names = configured.availableTools as string[];
+    const names = configured.tools?.availableTools as string[];
     for (const name of NATIVE_READ_TOOLS) expect(names).toContain(name);
     for (const name of [
       'studio_navigation_search',
@@ -306,7 +306,7 @@ describe('navigation model-facing catalog with simulated SDK transport', () => {
       'studio_write_review_report',
     ])
       expect(names).not.toContain(name);
-    expect(configured.mcpServers ?? {}).toEqual({});
+    expect(configured.mcp?.servers ?? {}).toEqual({});
     expect(names.some((name) => name.includes('*'))).toBe(false);
     expect(runtime.session.send).toHaveBeenCalledOnce();
   });
@@ -315,7 +315,7 @@ describe('navigation model-facing catalog with simulated SDK transport', () => {
     input.nativeReadOnly = true;
     await adapter.run(input, callbacks, new AbortController().signal);
     expect(getTools).toHaveBeenCalledOnce();
-    expect(runtime.config!.availableTools).toEqual(
+    expect(runtime.config!.tools?.availableTools).toEqual(
       expect.arrayContaining([
         'studio_navigation_search',
         'studio_navigation_context',
@@ -328,8 +328,8 @@ describe('navigation model-facing catalog with simulated SDK transport', () => {
       'studio_navigation_commit',
       'studio_navigation_propose',
     ])
-      expect(runtime.config!.availableTools).not.toContain(name);
-    expect(runtime.config!.mcpServers ?? {}).toEqual({});
+      expect(runtime.config!.tools?.availableTools).not.toContain(name);
+    expect(runtime.config!.mcp?.servers ?? {}).toEqual({});
   });
   it('fails before any prompt if the runtime returns an unexpected editor despite the allowlist', async () => {
     runtime.injectUnexpectedTool('edit');
@@ -352,7 +352,7 @@ function visionModel(
   vision: boolean,
   media = ['image/png'],
   maxBytes = 2 * 1024 * 1024,
-): ModelInfo {
+): Model {
   return {
     id,
     name: id,
@@ -366,7 +366,7 @@ function visionModel(
         },
       },
     },
-  } as ModelInfo;
+  } as Model;
 }
 function captureService(input: RunInput): NavigationService {
   const bytes = Buffer.from(screenshot.data, 'base64');
@@ -439,7 +439,7 @@ describe('explicit navigation image request through simulated SDK callbacks', ()
     );
     let result: { resultType?: string; binaryResultsForLlm?: unknown[] } | undefined;
     runtime.setOnSend(async () => {
-      const tool = runtime.config!.tools!.find(
+      const tool = runtime.config!.tools?.definitions!.find(
         (item) => item.name === 'studio_browser_view_capture',
       )!;
       result = (await tool.handler!({ captureId: screenshot.id }, {} as never)) as typeof result;
@@ -461,7 +461,7 @@ describe('explicit navigation image request through simulated SDK callbacks', ()
     );
     const results: { resultType: string; binaryResultsForLlm?: unknown[] }[] = [];
     runtime.setOnSend(async () => {
-      const tool = runtime.config!.tools!.find(
+      const tool = runtime.config!.tools?.definitions!.find(
         (item) => item.name === 'studio_browser_view_capture',
       )!;
       for (let index = 0; index < 5; index++)
@@ -494,7 +494,7 @@ describe('navigation intervention lifecycle through simulated SDK', () => {
         'studio_navigation_search',
         'ask_user',
       ]) {
-        decisions[toolName] = await runtime.config!.hooks!.onPreToolUse!(
+        decisions[toolName] = await runtime.config!.hooks?.handlers!.onPreToolUse!(
           { toolName, toolArgs: {} } as never,
           {} as never,
         );
@@ -533,7 +533,9 @@ describe('navigation intervention lifecycle through simulated SDK', () => {
       },
     ]);
     runtime.setOnSend(async () => {
-      const tool = runtime.config!.tools!.find((item) => item.name === 'studio_browser_act')!;
+      const tool = runtime.config!.tools?.definitions!.find(
+        (item) => item.name === 'studio_browser_act',
+      )!;
       await tool.handler!({}, {} as never);
     });
     const active = adapter.run(

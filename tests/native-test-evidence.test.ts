@@ -125,6 +125,33 @@ it('retains a failing native command for the correction loop', async () => {
   expect(proof.error).toBeUndefined();
 });
 
+it.each([0, 1])(
+  'does not reexecute a test when structured exit metadata is present (%s)',
+  async (exitCode) => {
+    const f = await fixture();
+    let rechecks = 0;
+    const collector = new NativeTestEvidence(f.input, {
+      recheckMissingExit: true,
+      onRecheck: () => {
+        rechecks++;
+      },
+    });
+    await collector.before('bash', { command: 'node test.js' });
+    collector.receive(f.activity);
+    collector.receive({
+      ...f.activity,
+      status: exitCode ? 'failed' : 'completed',
+      exitCode,
+      output: 'structured native result',
+    });
+    const [proof] = await collector.finish();
+    expect(rechecks).toBe(0);
+    expect(proof).toMatchObject({ exitCode, native: { verification: 'runtime' } });
+    expect(proof.error).toBeUndefined();
+    expect(proof.native?.snapshot).toBe((await nativeTestSnapshot(f.root)).digest);
+  },
+);
+
 it('does not infer quoting or accept a shell compound as a configured command', () => {
   expect(nativeTestCommand({ command: 'npm', args: ['test'] })).toBe('npm test');
   expect(nativeTestCommand({ command: 'node', args: ['-e', 'process.exit(0)'] })).toBeUndefined();

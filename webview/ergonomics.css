@@ -816,3 +816,74 @@ summary {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+.insights-navigation {
+  margin: 18px 28px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.insights-navigation > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.native-citations {
+  margin: 8px 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.native-citations > summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.native-citations li {
+  margin-bottom: 8px;
+}
+.native-citations code {
+  display: block;
+}
+.native-citations blockquote {
+  margin: 4px 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--border);
+}
+.session-delivery-journey {
+  margin: 8px 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.session-delivery-journey .journey-scope {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--muted);
+}
+.session-delivery-journey ol {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  gap: 9px;
+  padding: 0;
+  margin: 6px 0;
+  align-items: center;
+}
+.session-delivery-journey li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.session-delivery-journey li + li::before {
+  content: '→';
+  color: var(--muted);
+}
+.session-delivery-journey li[aria-current='step'] {
+  font-weight: 700;
+}
+.session-delivery-journey p {
+  margin: 4px 0 0;
+  font-size: 12px;
+}

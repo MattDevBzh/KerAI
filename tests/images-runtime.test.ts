@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
-import { CopilotClient } from '@github/copilot-sdk';
+import { CopilotClient } from '@microsoft/copilot-sdk';
 import { expect, it } from 'vitest';
 import { CopilotCliAdapter } from '../src/host/CopilotCliAdapter';
 import { WorkflowEngine } from '../src/core/workflow';
@@ -118,8 +118,15 @@ it.skipIf(!cliPath)(
       clientFactory: (options) => {
         const client = new CopilotClient({
           ...options,
-          useLoggedInUser: false,
-          env: { ...options.env, COPILOT_HOME: join(root, 'home') },
+          runtime: {
+            ...(options.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection),
+            env: {
+              ...(options.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection)
+                .env,
+              COPILOT_HOME: join(root, 'home'),
+            },
+          },
+          github: { useLoggedInUser: false },
         });
         client.getAuthStatus = async () => ({ isAuthenticated: true });
         client.listModels = async () => [
@@ -136,7 +143,17 @@ it.skipIf(!cliPath)(
         client.createSession = async (config) => {
           const session = await original({
             ...config,
-            provider: { type: 'openai', baseUrl: `http://127.0.0.1:${port}`, apiKey: 'fixture' },
+            github: { capi: { enabled: false } },
+            inference: {
+              ...config?.inference,
+              defaultProvider: 'fixture',
+              providers: [
+                {
+                  name: 'fixture',
+                  ...{ type: 'openai', baseUrl: `http://127.0.0.1:${port}`, apiKey: 'fixture' },
+                },
+              ],
+            },
           });
           await session.rpc.tools.initializeAndValidate();
           catalog = (await session.rpc.tools.getCurrentMetadata()).tools?.map((t) => t.name) ?? [];

@@ -4,7 +4,7 @@ import { validateImages, imageAttachments, assertVision } from '../src/host/Imag
 import { parseMessage } from '../src/host/messages';
 import { exportDocument } from '../src/host/DocumentExport';
 import { screenshot } from './image-fixture';
-import type { ModelInfo } from '@github/copilot-sdk';
+import type { Model } from '@microsoft/copilot-sdk';
 import { AgentRegistry } from '../src/core/registry';
 import { KitService } from '../src/host/KitService';
 import { WorkflowEngine } from '../src/core/workflow';
@@ -35,7 +35,7 @@ describe('explicit images and documentation', () => {
     ).toMatchObject({ images: [screenshot] });
     expect(() => assertVision(undefined, [screenshot])).toThrow('compatible');
     expect(() =>
-      assertVision({ capabilities: { supports: { vision: false } } } as ModelInfo, [screenshot]),
+      assertVision({ capabilities: { supports: { vision: false } } } as Model, [screenshot]),
     ).toThrow('compatible');
   });
   it('bundles four roles, separate from old kits, with human gates and no write/execute capability', async () => {

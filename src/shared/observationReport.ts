@@ -16,6 +16,16 @@ export function sumUsage(values: (Usage | undefined)[]): Usage | undefined {
       result.inputTokens = (result.inputTokens ?? 0) + value.inputTokens;
     if (known(value.outputTokens))
       result.outputTokens = (result.outputTokens ?? 0) + value.outputTokens;
+    for (const key of [
+      'cacheReadTokens',
+      'cacheWriteTokens',
+      'durationMs',
+      'waitingForHumanMs',
+    ] as const)
+      if (known(value[key])) result[key] = (result[key] ?? 0) + value[key];
+    // Occupancy is an instantaneous measurement, never a sum across turns/sessions.
+    if (value.context && (!result.context || value.context.updatedAt >= result.context.updatedAt))
+      result.context = { ...value.context };
     if (value.incompleteTokens || !known(value.inputTokens) || !known(value.outputTokens))
       result.incompleteTokens = true;
     if (value.unit === 'nano-AIU' && known(value.cost)) {

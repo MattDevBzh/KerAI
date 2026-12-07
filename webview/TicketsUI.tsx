@@ -25,6 +25,7 @@ import { devOpsPlainText } from '../src/shared/devopsText';
 import { devOpsDate, type DevOpsUIProps } from './DevOpsUI';
 import { StudioDialog } from './ExecutionUI';
 import './tickets.css';
+import { SessionDeliveryJourney } from './SessionDeliveryJourney';
 
 type Props = {
   active: boolean;
@@ -522,6 +523,20 @@ export function TicketsUI({
           ) : modal.kind === 'detail' ? (
             <>
               <TicketDetail ticket={detail} />
+              {(() => {
+                const linked = features.find((feature) =>
+                  linksFor(detail.id).some((link) => link.featureId === feature.id),
+                );
+                return linked ? (
+                  <SessionDeliveryJourney
+                    feature={linked}
+                    state={state}
+                    active="ticket"
+                    disabled={state.busy}
+                    onOpenSession={() => prepare(detail.id)}
+                  />
+                ) : null;
+              })()}
               <div className="ticket-dialog-footer">
                 <a href={detail.url} target="_blank" rel="noreferrer">
                   Ouvrir dans Azure DevOps <ArrowUpRight size={14} />

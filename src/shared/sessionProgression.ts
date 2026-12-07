@@ -18,7 +18,11 @@ export function progressionCheckpoints(feature: Feature, mode: SessionProgressio
   if (feature.steps.length) explicit.push(feature.steps.at(-1)!.id);
   return [...new Set(explicit)];
 }
-export function sessionLaunch(feature: Feature, stepId: string, pair = false): RunLaunchOptions {
+export function sessionLaunch(
+  feature: Feature,
+  stepId: string,
+  pair = feature.smallChange === true,
+): RunLaunchOptions {
   const step = feature.steps.find((s) => s.id === stepId)!;
   return {
     initialContext: step.initialContext ?? '',

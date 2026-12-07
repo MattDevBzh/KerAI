@@ -12,13 +12,19 @@ export async function navigate(page: Page, name: string) {
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
   if (!(await nav.isVisible()))
     await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click();
-  const group = ['Mes équipes', 'Agents', 'Skills', 'Kits', 'Consommation'].includes(name)
-    ? 'Atelier'
+  const group = ['Mes équipes', 'Agents', 'Skills', 'Kits', 'Canvas', 'Mémoire', 'Quêtes'].includes(
+    name,
+  )
+    ? 'Bibliothèque'
     : ['Azure DevOps', 'Tickets', 'PR', 'Livraison'].includes(name)
-      ? 'DevOps'
-      : undefined;
+      ? 'Livraison'
+      : ['Stats', 'Consommation', 'Validation'].includes(name)
+        ? 'Décisions'
+        : ['Applications', 'Automatisations'].includes(name)
+          ? 'Applications'
+          : 'Travail';
   if (group && !(await nav.getByRole('button', { name, exact: true }).isVisible()))
-    await nav.getByRole('button', { name: group, exact: true }).click();
+    await nav.getByRole('button', { name: `${group}, navigation`, exact: true }).click();
   await nav.getByRole('button', { name, exact: true }).click();
 }
 

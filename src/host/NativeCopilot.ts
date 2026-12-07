@@ -3,9 +3,9 @@ import type {
   CopilotSession,
   PermissionRequest,
   PermissionRequestResult,
-  SessionConfig,
+  CreateSessionOptions,
   SessionEvent,
-} from '@github/copilot-sdk';
+} from '@microsoft/copilot-sdk';
 import { realpath } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import {
@@ -40,11 +40,13 @@ export const NATIVE_TOOLS = [
   'ask_user',
 ];
 export const NATIVE_READ_TOOLS = ['view', 'glob', 'grep', 'rg', 'ask_user'];
-export const nativeGates: Partial<SessionConfig> = {
-  enableManagedSettings: true,
-  enableExperimentalMode: true,
-  onUserInputRequest: async () => {
-    throw new Error('Aucune question humaine pendant le diagnostic.');
+export const nativeGates: Partial<CreateSessionOptions> = {
+  github: { fetchManagedSettings: true },
+  experiments: { enableExperimentalMode: true },
+  interaction: {
+    onUserInputRequest: async () => {
+      throw new Error('Aucune question humaine pendant le diagnostic.');
+    },
   },
 };
 
@@ -120,16 +122,16 @@ export async function probeNativeCapabilities(
     session = await client.createSession({
       ...nativeGates,
       workingDirectory: directory,
-      availableTools: NATIVE_TOOLS,
       enableConfigDiscovery: false,
-      enableFileHooks: false,
-      skipCustomInstructions: true,
-      enableSkills: false,
-      pluginDirectories: [],
-      skillDirectories: [],
-      memory: { enabled: false },
-      remoteSession: 'off',
-      onPermissionRequest: () => ({ kind: 'reject', feedback: 'Diagnostic sans exécution.' }),
+      tools: { availableTools: NATIVE_TOOLS },
+      hooks: { enableRepositoryHooks: false },
+      instructions: { skipCustomInstructions: true },
+      skills: { enabled: false, directories: [] },
+      plugins: { directories: [] },
+      state: { memory: { enabled: false } },
+      permissions: {
+        onRequest: () => ({ kind: 'reject', feedback: 'Diagnostic sans exécution.' }),
+      },
     });
     await session.rpc.tools.initializeAndValidate();
     tools = ((await session.rpc.tools.getCurrentMetadata()).tools ?? []).map((tool) => tool.name);
@@ -152,7 +154,7 @@ export async function probeNativeCapabilities(
       available: false,
       tools,
       permissionModes: [],
-      error: `Copilot natif indisponible : ${(error as Error).message} Couple de référence : CLI 1.0.102, SDK 1.0.20.`,
+      error: `Copilot natif indisponible : ${(error as Error).message} Couple de référence : CLI 1.0.122, SDK 2.0.9.`,
     };
   } finally {
     if (session) {

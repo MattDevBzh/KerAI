@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { ProjectCatalog } from '../src/host/ProjectCatalog';
 import { DedicatedWindow, windowsShortcutScript } from '../src/host/DedicatedWindow';
 import { StudioHub } from '../src/host/StudioHub';
@@ -534,11 +534,13 @@ describe('explicit multi-project execution', () => {
     const states: import('../src/shared/types').StudioState[] = [];
     hub.on('state', (state) => states.push(state));
     a.service.publish();
-    expect(activeSnapshots).toHaveBeenCalledOnce();
+    expect(activeSnapshots).not.toHaveBeenCalled();
     expect(inactiveSnapshots).not.toHaveBeenCalled();
     expect(inactiveNavigation).not.toHaveBeenCalled();
     expect(states.at(-1)!.features.map((feature) => feature.id)).toEqual([first.id, second.id]);
-    states.at(-1)!.features[1].title = 'Changed snapshot';
+    expect(() => {
+      states.at(-1)!.features[1].title = 'Changed snapshot';
+    }).toThrow();
     expect(second.title).toBe('Web');
     activeSnapshots.mockClear();
     let originalState: import('../src/shared/types').StudioState | undefined;
@@ -546,9 +548,11 @@ describe('explicit multi-project execution', () => {
       originalState = state;
     });
     second.title = 'Latest web title';
+    const unchanged = states.at(-1)!.features[0];
     b.service.publish();
-    expect(activeSnapshots).toHaveBeenCalledOnce();
-    expect(inactiveSnapshots).toHaveBeenCalledOnce();
+    expect(activeSnapshots).not.toHaveBeenCalled();
+    expect(inactiveSnapshots).not.toHaveBeenCalled();
+    expect(states.at(-1)!.features[0]).toBe(unchanged);
     expect(states.at(-1)!.features[1].title).toBe('Latest web title');
     expect(originalState!.features).toHaveLength(1);
     expect(originalState!.features[0].id).toBe(second.id);

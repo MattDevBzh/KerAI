@@ -14,6 +14,7 @@ const kinds: Record<ProofEntry['kind'], string> = {
   activity: 'Action observée',
   report: 'Livrable',
   approval: 'Validation',
+  citation: 'Source citée',
 };
 const states: Record<ProofEntry['state'], string> = {
   observed: 'Observation conservée',
@@ -22,8 +23,8 @@ const states: Record<ProofEntry['state'], string> = {
   recheck: 'À revérifier',
 };
 const verdicts: Record<ProofClaim['verdict'], string> = {
-  supported: 'Confirmé',
-  contradicted: 'Contredit',
+  supported: 'Étayé par les sources',
+  contradicted: 'Contredit par les sources',
   unverified: 'Non vérifié',
 };
 export function ProofDossierPanel({
@@ -146,12 +147,21 @@ export function ProofDossierPanel({
           peux aussi en ajouter après son intervention.
         </p>
       )}
+      {dossier.claims.some((claim) => !claim.stale && claim.verdict === 'contradicted') && (
+        <p className="proof-caution">
+          Une conclusion est contestée par ses sources. Lis ces sources, puis corrige le résultat ou
+          révise l’appréciation si elle est erronée. Une validation avec réserve reste une décision
+          humaine explicite ; elle ne transforme pas un test en échec en réussite.
+        </p>
+      )}
       {dossier.claims.map((claim) => (
         <article className={`proof-claim ${claim.stale ? 'stale' : ''}`} key={claim.id}>
           <strong>{claim.text}</strong>
           <p>
-            {claim.stale ? 'À revérifier' : verdicts[claim.verdict]} ·{' '}
-            {claim.author === 'human' ? 'Appréciation humaine' : 'Appréciation de l’agent'} ·
+            {claim.stale
+              ? 'Historique · ne bloque pas la validation actuelle'
+              : verdicts[claim.verdict]}{' '}
+            · {claim.author === 'human' ? 'Appréciation humaine' : 'Appréciation de l’agent'} ·
             livrable v{claim.reportRevision + 1} · {new Date(claim.at).toLocaleString('fr-FR')}
           </p>
           <div className="proof-links">
@@ -180,7 +190,7 @@ export function ProofDossierPanel({
                 setVerdict(claim.verdict);
               }}
             >
-              Réviser cette conclusion
+              Réviser l’appréciation
             </button>
           )}
         </article>

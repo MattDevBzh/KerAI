@@ -140,7 +140,7 @@ export function Sessions({
           (filters.status === 'attention' && feature.status === 'awaiting_final_validation')) &&
         (!query ||
           searchText(
-            `${feature.title} ${feature.description} ${feature.branch} ${feature.workflowName} ${(feature.canvases ?? []).map((canvas) => canvas.title).join(' ')} ${projects.map((p) => `${p.name} ${p.path}`).join(' ')}`,
+            `${feature.title} ${feature.description} ${reviewSessionBranchLabel(feature)} ${feature.workflowName} ${(feature.canvases ?? []).map((canvas) => canvas.title).join(' ')} ${projects.map((p) => `${p.name} ${p.path}`).join(' ')}`,
           ).includes(query)),
     )
     .sort((a, b) =>
@@ -582,11 +582,12 @@ export function Sessions({
                       </button>
                     </h3>
                     <div
-                      title={`${feature.workflowName} · ${feature.branch || 'Branche courante'}`}
+                      title={`${feature.workflowName} · ${reviewSessionBranchLabel(feature) || 'Branche courante'}`}
                     >
                       <span>{feature.workflowName}</span>
                       <span>
-                        <GitBranch size={12} /> {feature.branch || 'Branche courante'}
+                        <GitBranch size={12} />{' '}
+                        {reviewSessionBranchLabel(feature) || 'Branche courante'}
                       </span>
                       {!!feature.canvases?.length && (
                         <span title={feature.canvases.map((canvas) => canvas.title).join(' · ')}>
@@ -749,3 +750,4 @@ export function Sessions({
     </div>
   );
 }
+import { reviewSessionBranchLabel } from '../src/shared/reviews';

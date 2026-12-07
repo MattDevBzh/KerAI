@@ -485,7 +485,12 @@ test('conclusion contredite : accès aux preuves et validation humaine explicite
   ];
   await open(page, state);
   await expect(page.getByText('Validation bloquée', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Voir les conclusions et leurs preuves' }).click();
+  await expect(
+    page.getByText('La progression automatique attend ton avis.', { exact: false }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Examiner les sources et réviser l’appréciation' })
+    .click();
   await expect(page.getByRole('tab', { name: 'Preuves', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',

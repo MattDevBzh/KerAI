@@ -7,6 +7,7 @@ import { StudioService } from '../src/host/StudioService';
 import { Store } from '../src/core/store';
 import { runProcess } from '../src/host/process';
 import { emptyLaunch } from '../src/core/context';
+import { addPairUsage } from '../src/core/pair';
 import { defaultPairPreferences, nextPairBlock, type PairAction } from '../src/shared/pair';
 import { approvalBlockers } from '../src/core/validation';
 import { usageTotals } from '../src/core/budgets';
@@ -39,6 +40,38 @@ const result = (content: string): RunResult => ({
   changedFiles: [],
   usage: { source: 'measured', inputTokens: 10, outputTokens: 5, cost: 100, unit: 'nano-AIU' },
   model: 'test-model',
+});
+
+it('keeps current context occupancy separate from cumulative pair usage', () => {
+  const context = {
+    currentTokens: 100,
+    tokenLimit: 8192,
+    messagesLength: 4,
+    updatedAt: '2026-12-07T10:00:00Z',
+  };
+  const before = {
+    source: 'measured' as const,
+    inputTokens: 20,
+    outputTokens: 10,
+    waitingForHumanMs: 200,
+    context,
+  };
+  const turn = {
+    source: 'measured' as const,
+    inputTokens: 5,
+    outputTokens: 2,
+    waitingForHumanMs: 50,
+    context: { ...context, currentTokens: 80, updatedAt: '2026-12-07T10:01:00Z' },
+  };
+  const total = addPairUsage(before, turn)!;
+  expect(total).toMatchObject({
+    inputTokens: 25,
+    outputTokens: 12,
+    waitingForHumanMs: 250,
+    context: { currentTokens: 80 },
+  });
+  total.context!.currentTokens = 0;
+  expect(turn.context.currentTokens).toBe(80);
 });
 
 async function fixture(count = 2) {

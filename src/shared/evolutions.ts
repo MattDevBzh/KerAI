@@ -32,7 +32,7 @@ export interface RunLaunchOptions {
   memoryIds: string[];
   useProjectMemory: boolean;
   /** Omitted: follow the agent's default. Only optional context blocks are affected. */
-  contextMode?: 'all' | 'empty';
+  contextMode?: 'relevant' | 'all' | 'empty';
   contextBlocks?: Record<string, { enabled?: boolean; content?: string }>;
   editableExistingFiles?: string[];
 }
@@ -46,6 +46,7 @@ export interface PromptSection {
   editable?: boolean;
   originalContent?: string;
   unavailable?: boolean;
+  selectionReason?: string;
 }
 export interface RunPreview {
   compaction?: { characters: number; calls: number };
@@ -79,6 +80,8 @@ export interface HumanRequest {
 }
 export type ModelProfile = 'current' | 'economy' | 'balanced' | 'quality';
 export interface FeatureBudget {
+  /** Maximum model/tool iterations per request; defaults to 60. */
+  maxToolTurns?: number;
   /** 0 means no call limit. Autopilot has its own finite limit. */
   maxRuns: number;
   maxTokens?: number;

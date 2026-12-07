@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import type { SessionEvent, SkillProvider } from '@github/copilot-sdk';
+import type { SessionEvent, SkillProvider } from '@microsoft/copilot-sdk';
 import type { RunInput } from '../shared/types';
 import type { NativeContextLoad } from '../shared/native';
 import { promptSections } from '../core/context';

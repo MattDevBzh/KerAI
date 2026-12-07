@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import Markdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { useMemo, useState } from 'react';
+import { ConversationMarkdown } from './ConversationMarkdown';
+import { NativeCitations } from './NativeCitations';
 import type { Feature } from '../src/shared/types';
 /** A visual index across attempts; native conversations and permissions remain separate. */
 export function TaskConversationHistory({
@@ -17,15 +17,20 @@ export function TaskConversationHistory({
   const [search, setSearch] = useState('');
   const [expanded, setExpanded] = useState<string[]>([]);
   const [limit, setLimit] = useState(100);
-  const groups = feature.steps.flatMap((step) =>
-    step.attempts
-      .filter((attempt) => attempt.id !== currentAttemptId)
-      .map((attempt) => ({
-        step,
-        attempt,
-        messages:
-          attempt.pair?.messages.filter((m) => m.kind !== 'reasoning' && m.content.trim()) ?? [],
-      })),
+  const groups = useMemo(
+    () =>
+      feature.steps.flatMap((step) =>
+        step.attempts
+          .filter((attempt) => attempt.id !== currentAttemptId)
+          .map((attempt) => ({
+            step,
+            attempt,
+            messages:
+              attempt.pair?.messages.filter((m) => m.kind !== 'reasoning' && m.content.trim()) ??
+              [],
+          })),
+      ),
+    [feature.steps, currentAttemptId],
   );
   if (!groups.length) return null;
   const query = search.trim().toLocaleLowerCase('fr');
@@ -78,13 +83,14 @@ export function TaskConversationHistory({
                           : (attempt.agentName ?? step.agentId)}
                     </strong>
                     <div className="markdown">
-                      <Markdown remarkPlugins={[remarkGfm]}>
+                      <ConversationMarkdown>
                         {m.content.replace(
                           /```feature-studio-pair-(?:plan|result)[\s\S]*?(?:```|$)/g,
                           '',
                         )}
-                      </Markdown>
+                      </ConversationMarkdown>
                     </div>
+                    <NativeCitations citations={m.citations} />
                     <button
                       type="button"
                       className="text-button"

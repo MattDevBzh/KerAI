@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'vitest';
 import { StateEncoder, StateReceiver, type StateTransfer } from '../src/shared/stateTransfer';
 import { demoState } from '../webview/demo';
+import { StateSnapshots } from '../src/shared/stateSnapshots';
 
 const wire = (message: StateTransfer): StateTransfer => JSON.parse(JSON.stringify(message));
 const fixture = () => structuredClone(demoState);
 
 describe('versioned webview state transport', () => {
+  it('captures dirty roots without stale history and keeps immutable references between surfaces', () => {
+    const source = fixture(),
+      snapshots = new StateSnapshots();
+    const first = snapshots.capture(source);
+    source.features[0].steps[0].description = 'Streaming without timestamp changes';
+    const second = snapshots.capture(source, new Set([source.features[0].id]));
+    expect(second.features[0]).not.toBe(first.features[0]);
+    expect(second.features[1]).toBe(first.features[1]);
+    expect(first.features[0].steps[0].description).not.toBe('Streaming without timestamp changes');
+    expect(() => {
+      second.features[1].title = 'Mutate detached publication';
+    }).toThrow();
+    source.features[1].title = 'Ordinary edit';
+    const third = snapshots.capture(source);
+    expect(third.features[1].title).toBe('Ordinary edit');
+    const encoder = new StateEncoder(),
+      receiver = new StateReceiver();
+    receiver.receive(wire(encoder.encode(first)));
+    const delta = encoder.encode(second);
+    expect(delta.type === 'stateDelta' && delta.upsert.map((feature) => feature.id)).toEqual([
+      source.features[0].id,
+    ]);
+    expect(receiver.receive(wire(delta))).toEqual(JSON.parse(JSON.stringify(second)));
+    source.features.splice(1, 1);
+    expect(snapshots.capture(source, new Set()).features.map((feature) => feature.id)).toEqual(
+      source.features.map((feature) => feature.id),
+    );
+  });
   it('preserves edits, deletion, insertion, ordering and removed optional fields across the wire', () => {
     const encoder = new StateEncoder(),
       receiver = new StateReceiver();

@@ -14,9 +14,9 @@ connection.onRequest((method) => {
   switch (method) {
     case 'connect':
     case 'ping':
-      return { protocolVersion: 3 };
+      return { protocolVersion: 4 };
     case 'status.get':
-      return { version: 'desktop-smoke', protocolVersion: 3 };
+      return { version: 'desktop-smoke', protocolVersion: 4 };
     case 'auth.getStatus':
       return { isAuthenticated: false };
     default:

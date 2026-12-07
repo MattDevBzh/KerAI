@@ -27,7 +27,7 @@ if (previousCopilotDirectory === undefined) delete process.env.COPILOT_HOME;
 else process.env.COPILOT_HOME = previousCopilotDirectory;
 const proof: Record<string, unknown> = {
   checkedAt: new Date().toISOString(),
-  runtime: 'Copilot CLI 1.0.102 / SDK 1.0.20',
+  runtime: 'Copilot CLI 1.0.122 / SDK 2.0.9',
   passed: false,
 };
 const proofPath = resolve(

@@ -174,7 +174,9 @@ export function LaunchDialog({
     ...(feature.execution ? { permissionMode: feature.execution.permissionMode } : {}),
     ...(initialNavigation ? { navigation: initialNavigation } : {}),
     ...(previous?.omitNavigation ? { omitNavigation: true } : {}),
-    ...(pairMode ? { pair: previous?.pair ?? { ...defaultPairPreferences } } : {}),
+    ...(pairMode || (feature.smallChange && !step.attempts.length)
+      ? { pair: previous?.pair ?? { ...defaultPairPreferences } }
+      : {}),
     ...(previous?.devopsTest
       ? { devopsTest: { ...previous.devopsTest, isolationConfirmed: false } }
       : {}),
@@ -274,12 +276,12 @@ export function LaunchDialog({
       launch,
     });
   };
-  const contextMode = launch.contextMode ?? (agent?.emptyContextByDefault ? 'empty' : 'all');
+  const contextMode = launch.contextMode ?? (agent?.emptyContextByDefault ? 'empty' : 'relevant');
   const changeBlock = (id: string, patch: { enabled?: boolean; content?: string }) =>
     update({
       contextBlocks: { ...launch.contextBlocks, [id]: { ...launch.contextBlocks?.[id], ...patch } },
     });
-  const selectAll = (mode: 'all' | 'empty') =>
+  const selectAll = (mode: 'all' | 'empty' | 'relevant') =>
     update({
       contextMode: mode,
       contextBlocks: Object.fromEntries(
@@ -291,7 +293,10 @@ export function LaunchDialog({
     });
   const resetBlock = (id: string) => {
     const block = launch.contextBlocks?.[id];
-    changeBlock(id, { content: undefined, enabled: block?.enabled ?? contextMode === 'all' });
+    changeBlock(id, {
+      content: undefined,
+      enabled: block?.enabled ?? preview?.sections.find((s) => s.id === id)?.enabled,
+    });
   };
   const blockers = launchReadiness(state, feature, step, launch);
   const eligible = blockers.length === 0;
@@ -575,6 +580,13 @@ export function LaunchDialog({
                 </div>
               ))}
               <div className="context-selection-actions">
+                <button
+                  className="button secondary"
+                  aria-pressed={contextMode === 'relevant'}
+                  onClick={() => selectAll('relevant')}
+                >
+                  Adapté à l’étape
+                </button>
                 <button className="button secondary" onClick={() => selectAll('all')}>
                   Tout cocher
                 </button>
@@ -610,7 +622,7 @@ export function LaunchDialog({
                   .filter((s) => s.source !== 'system')
                   .map((s) => {
                     const block = launch.contextBlocks?.[s.id];
-                    const enabled = s.compacted ? false : (block?.enabled ?? contextMode === 'all');
+                    const enabled = s.compacted ? false : (block?.enabled ?? s.enabled);
                     const original = s.originalContent ?? s.content;
                     const content = block?.content ?? original;
                     return (
@@ -618,6 +630,9 @@ export function LaunchDialog({
                         key={s.id}
                         className={`context-block ${enabled ? '' : 'context-block-excluded'}`}
                       >
+                        {s.selectionReason && (
+                          <small className="field-help">{s.selectionReason}</small>
+                        )}
                         <label className="context-block-toggle">
                           <input
                             type="checkbox"

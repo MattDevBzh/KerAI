@@ -45,7 +45,7 @@ try {
   assert.ok(result.content.includes('SKILL_NATIVE_OK') && result.content.includes('INSTRUCTIONS_NATIVE_OK'));
   engine.finishRun(feature.id, step.id, result);
   assert.equal(step.status, 'awaiting_review');
-  const proof = { checkedAt: new Date().toISOString(), cliVersion: status.version, sdkVersion: '1.0.20', status: 'passed', realInference: true, model: result.model, usage: result.usage, readOnly: true, validation: step.status, loads: loads.map(({ kind, trigger, digest }) => ({ kind, trigger, digest })) };
+  const proof = { checkedAt: new Date().toISOString(), cliVersion: status.version, sdkVersion: '2.0.9', status: 'passed', realInference: true, model: result.model, usage: result.usage, readOnly: true, validation: step.status, loads: loads.map(({ kind, trigger, digest }) => ({ kind, trigger, digest })) };
   await writeFile(resolve('docs/native-context-live-proof.json'), JSON.stringify(proof, null, 2) + '\n');
   console.log(JSON.stringify(proof));
 } finally { await adapter.dispose(); }

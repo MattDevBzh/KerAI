@@ -5,7 +5,7 @@ import { taskBoardTools } from '../src/host/TaskBoardTools';
 import { updateTaskBoard } from '../src/core/taskBoard';
 
 const require = createRequire(import.meta.url);
-const sdkRequire = createRequire(require.resolve('@github/copilot-sdk'));
+const sdkRequire = createRequire(require.resolve('@microsoft/copilot-sdk'));
 
 describe('patched schema validation shared with Copilot', () => {
   it('resolves the same patched Zod from the application and SDK', () => {

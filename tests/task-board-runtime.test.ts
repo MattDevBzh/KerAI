@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { expect, it } from 'vitest';
@@ -17,7 +17,8 @@ it.skipIf(!cliPath)(
     const root = await mkdtemp(join(tmpdir(), 'kerai-board-runtime-'));
     const launch = await CopilotLaunch.create(cliPath!, root);
     const client = new CopilotClient({
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: resolve('scripts/copilot-launcher.js'),
         args: [
           launch.configPath,
@@ -25,12 +26,12 @@ it.skipIf(!cliPath)(
           '--no-custom-instructions',
           '--disable-builtin-mcps',
         ],
+        workingDirectory: root,
+        baseDirectory: join(root, 'runtime'),
+        env: { ...process.env, COPILOT_HOME: join(root, 'home') },
       }),
-      workingDirectory: root,
-      baseDirectory: join(root, 'runtime'),
-      useLoggedInUser: false,
-      env: { ...process.env, COPILOT_HOME: join(root, 'home') },
-      logLevel: 'none',
+      github: { useLoggedInUser: false },
+      observability: { logLevel: 'none' },
     });
     let board: TaskBoard | undefined;
     let permissions = 0;
@@ -86,35 +87,46 @@ it.skipIf(!cliPath)(
       await client.start();
       const session = await client.createSession({
         model: 'fixture-model',
-        provider: {
-          type: 'openai',
-          baseUrl: `http://127.0.0.1:${port}`,
-          apiKey: 'unused-no-inference',
+        github: { capi: { enabled: false } },
+        inference: {
+          defaultProvider: 'fixture',
+          providers: [
+            {
+              name: 'fixture',
+              ...{
+                type: 'openai',
+                baseUrl: `http://127.0.0.1:${port}`,
+                apiKey: 'unused-no-inference',
+              },
+            },
+          ],
         },
         workingDirectory: root,
-        availableTools: ['studio_update_task_board'],
-        tools: taskBoardTools(
-          {
-            onEvent() {},
-            onSession() {},
-            onTaskBoard: async (update) => {
-              board = updateTaskBoard(board, update);
-              return board;
-            },
-          },
-          controller.signal,
-        ),
         enableConfigDiscovery: false,
-        enableFileHooks: false,
-        skipCustomInstructions: true,
-        enableSkills: false,
-        skillDirectories: [],
-        pluginDirectories: [],
-        memory: { enabled: false },
-        remoteSession: 'off',
-        onPermissionRequest: () => {
-          permissions++;
-          return { kind: 'denied-no-approval-rule-and-could-not-request-from-user' };
+        tools: {
+          availableTools: ['studio_update_task_board'],
+          definitions: taskBoardTools(
+            {
+              onEvent() {},
+              onSession() {},
+              onTaskBoard: async (update) => {
+                board = updateTaskBoard(board, update);
+                return board;
+              },
+            },
+            controller.signal,
+          ),
+        },
+        hooks: { enableRepositoryHooks: false },
+        instructions: { skipCustomInstructions: true },
+        skills: { enabled: false, directories: [] },
+        plugins: { directories: [] },
+        state: { memory: { enabled: false } },
+        permissions: {
+          onRequest: () => {
+            permissions++;
+            return { kind: 'denied-no-approval-rule-and-could-not-request-from-user' };
+          },
         },
       });
       await session.rpc.tools.initializeAndValidate();

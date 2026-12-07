@@ -75,7 +75,7 @@ await writeFile(
     {
       version: pkg.version,
       electron: pkg.devDependencies.electron,
-      copilotSdk: pkg.dependencies['@github/copilot-sdk'],
+      copilotSdk: pkg.dependencies['@microsoft/copilot-sdk'],
       sourceCommit: spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(),
       builtAt: new Date().toISOString(),
     },

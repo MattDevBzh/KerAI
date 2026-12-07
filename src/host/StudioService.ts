@@ -1,4 +1,5 @@
 import { requiresEditorialApproval } from '../shared/documentation';
+import { StateSnapshots } from '../shared/stateSnapshots';
 import { startupDiagnostics } from './StartupDiagnostics';
 import { selectionContext } from './CodeSelection';
 import { instructionCommand } from '../core/instructions';
@@ -326,6 +327,10 @@ export class StudioService extends EventEmitter {
   };
   private saveTimer?: NodeJS.Timeout;
   private publishTimer?: NodeJS.Timeout;
+  private readonly publications = new StateSnapshots();
+  private publicationChanges = new Set<string>();
+  private saveChanges = new Set<string>();
+  private scheduledSave?: Promise<void>;
   private disposed = false;
   private toolHosts = new Map<string, ToolHost | MultiProjectTools>();
   private automation?: { featureId: string; done: Promise<void> };
@@ -441,8 +446,13 @@ export class StudioService extends EventEmitter {
     this.state.navigation = this.navigation.snapshot();
     return structuredClone(this.state);
   }
-  publish(): void {
-    if (!this.disposed) this.emit('state', this.snapshot());
+  private publicationSnapshot(changedFeatureIds?: ReadonlySet<string>): StudioState {
+    this.state.workspace.trusted = this.isTrusted();
+    this.state.navigation = this.navigation.snapshot();
+    return this.publications.capture(this.state, changedFeatureIds);
+  }
+  publish(changedFeatureIds?: ReadonlySet<string>): void {
+    if (!this.disposed) this.emit('state', this.publicationSnapshot(changedFeatureIds));
   }
   error(error: unknown): void {
     this.emit('errorNotice', redact(error instanceof Error ? error.message : String(error)));
@@ -469,25 +479,59 @@ export class StudioService extends EventEmitter {
           : 'Approuve cet espace de travail avant cette action.',
       );
   }
-  async persist(): Promise<void> {
+  async persist(changedFeatureIds?: Set<string>): Promise<void> {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = undefined;
+    if (!changedFeatureIds) this.saveChanges.clear();
+    // Reconciliation can update parent syntheses outside the running leaf.
+    if (changedFeatureIds)
+      for (const root of this.engine.features)
+        if (allFeatures([root]).some((feature) => feature.steps.some((step) => step.subplanState)))
+          changedFeatureIds.add(root.id);
     syncSubplans(this.engine);
-    const persisted = this.listenerCount('persisted') ? this.snapshot() : undefined;
-    await this.store.save(this.engine.features, this.state.settings, this.state.memory ?? []);
+    const persisted = this.listenerCount('persisted')
+      ? this.publicationSnapshot(changedFeatureIds)
+      : undefined;
+    await this.store.save(
+      this.engine.features,
+      this.state.settings,
+      this.state.memory ?? [],
+      changedFeatureIds,
+    );
     if (persisted) this.emit('persisted', persisted);
-    this.publish();
+    this.publish(
+      changedFeatureIds ? new Set([...changedFeatureIds, ...this.publicationChanges]) : undefined,
+    );
   }
-  private schedule(): void {
+  private schedule(featureId: string): void {
+    const rootId = this.engine.features.some((feature) => feature.id === featureId)
+      ? featureId
+      : (treePath(this.engine.features, featureId)[0]?.id ?? featureId);
+    this.publicationChanges.add(rootId);
+    this.saveChanges.add(rootId);
     if (!this.publishTimer)
       this.publishTimer = setTimeout(() => {
         this.publishTimer = undefined;
-        this.publish();
+        const changes = this.publicationChanges;
+        this.publicationChanges = new Set();
+        this.publish(changes);
       }, 100);
-    if (!this.saveTimer)
+    this.scheduleSave();
+  }
+  private scheduleSave(): void {
+    if (!this.saveTimer && !this.scheduledSave && !this.disposed)
       this.saveTimer = setTimeout(() => {
         this.saveTimer = undefined;
-        void this.persist().catch((error) => this.error(error));
+        const changes = this.saveChanges;
+        this.saveChanges = new Set();
+        const work = this.persist(changes);
+        this.scheduledSave = work;
+        void work
+          .catch((error) => this.error(error))
+          .finally(() => {
+            if (this.scheduledSave === work) this.scheduledSave = undefined;
+            if (this.saveChanges.size) this.scheduleSave();
+          });
       }, 500);
   }
   async refresh(): Promise<void> {
@@ -674,6 +718,7 @@ export class StudioService extends EventEmitter {
     }
   }
   async createFeature(input: {
+    smallChange?: boolean;
     gitChoice?: import('../shared/gitPreparation').SessionGitChoice;
     reviewTarget?: import('../shared/reviews').ReviewTarget;
     images?: import('../shared/images').ImageAttachment[];
@@ -795,6 +840,8 @@ export class StudioService extends EventEmitter {
         },
       );
       feature.reviewTarget = reviewTarget;
+      feature.smallChange =
+        input.smallChange === true && feature.workflowId === 'single' && !reviewTarget;
       if (reviewTarget) feature.title = `Relecture · ${reviewTargetLabel(reviewTarget)}`;
       feature.steps = inheritTeamProfiles(feature.steps, this.state.agents);
       feature.execution = {
@@ -1305,7 +1352,25 @@ export class StudioService extends EventEmitter {
           parsePullRequestUrl(target.url).provider === 'azure'
             ? this.reviewReader?.(target.url, signal)
             : undefined;
-        return [new PullRequestReview(target.url, input.workspacePath, signal, azure).tool()];
+        return [
+          new PullRequestReview(
+            target.url,
+            input.workspacePath,
+            signal,
+            azure,
+            undefined,
+            async (sourceBranch) => {
+              const feature = this.engine.getFeature(input.feature.id);
+              if (
+                feature.reviewTarget?.kind === 'pull-request' &&
+                feature.reviewTarget.url === target.url
+              ) {
+                feature.reviewTarget.sourceBranch = sourceBranch;
+                await this.persist();
+              }
+            },
+          ).tool(),
+        ];
       }
       const host = new ToolHost(
         {
@@ -1446,6 +1511,7 @@ export class StudioService extends EventEmitter {
         mcpServerIds: step.mcpServerIds ?? [],
       },
     );
+    selected.contextMode ??= agent.emptyContextByDefault ? 'empty' : 'relevant';
     selected.navigation = selected.omitNavigation
       ? undefined
       : (selected.navigation ??
@@ -1486,7 +1552,7 @@ export class StudioService extends EventEmitter {
           .filter(Boolean)
           .join('\n\n');
     }
-    if (step.subplan)
+    if (step.subplan || (feature.smallChange && !step.attempts.length))
       selected.pair ??= { pace: 'blocks', explanation: 'detailed', instructions: '' };
     if (feature.execution) selected.permissionMode ??= feature.execution.permissionMode;
     if (!configurationOnly && needsDevOpsEvidence(step) && !selected.devopsTest?.isolationConfirmed)
@@ -1502,8 +1568,7 @@ export class StudioService extends EventEmitter {
     const selectedMemory = selectMemory(this.state.memory ?? [], selected, agent.id);
     const memory = selectedMemory.filter(
       (entry) =>
-        selected.contextBlocks?.[`memory:${entry.id}`]?.enabled ??
-        (selected.contextMode ?? (agent.emptyContextByDefault ? 'empty' : 'all')) === 'all',
+        selected.contextBlocks?.[`memory:${entry.id}`]?.enabled ?? selected.contextMode !== 'empty',
     );
     if (
       selected.useProjectMemory &&
@@ -1647,7 +1712,7 @@ export class StudioService extends EventEmitter {
         (previous?.descriptionRevision ?? 0) === (feature.descriptionRevision ?? 0) &&
         normalizeRoastLevel(previous?.roastLevel) === normalizeRoastLevel(agent.roastLevel) &&
         !agent.emptyContextByDefault &&
-        selected.contextMode === undefined &&
+        previous?.launch?.contextMode === selected.contextMode &&
         !Object.keys(selected.contextBlocks ?? {}).length
           ? previous?.sessionId
           : undefined,
@@ -1930,7 +1995,7 @@ export class StudioService extends EventEmitter {
           ['pending', 'sent'].includes(message.delivery ?? '')
         )
           message.delivery = 'received';
-      this.schedule();
+      this.schedule(featureId);
     };
     if (pair && turn && reply) {
       pair.busy = true;
@@ -2113,7 +2178,7 @@ export class StudioService extends EventEmitter {
           for (const message of pair.messages)
             if (includedMessages.includes(message.id) && message.delivery === 'pending')
               message.delivery = 'sent';
-        this.schedule();
+        this.schedule(featureId);
       },
       onPromptSent: () => {
         progress('running', 'Copilot travaille sur cette étape.');
@@ -2132,7 +2197,7 @@ export class StudioService extends EventEmitter {
           message.delivery = 'received';
           pair.pendingMessages = pair.pendingMessages.filter((pending) => pending !== message.id);
         }
-        this.schedule();
+        this.schedule(featureId);
       },
       onNativeMessage: (message) => {
         if (!pair?.nativeConversation) return;
@@ -2152,9 +2217,12 @@ export class StudioService extends EventEmitter {
           pair.messages.push(current);
         }
         current.content = message.content;
+        current.citations = message.citations
+          ? structuredClone(message.citations)
+          : current.citations;
         current.status = message.complete ? 'complete' : 'streaming';
         if (message.kind === 'text') reply = current;
-        this.schedule();
+        this.schedule(featureId);
       },
       onNativeActivity: (activity) => {
         nativeTests.receive(activity);
@@ -2164,7 +2232,7 @@ export class StudioService extends EventEmitter {
         else attempt.nativeActivity.push(structuredClone(activity));
         if (attempt.nativeActivity.length > 1000)
           attempt.nativeActivity.splice(0, attempt.nativeActivity.length - 1000);
-        this.schedule();
+        this.schedule(featureId);
       },
       onNativeContextLoad: (load) => {
         attempt.nativeContextLoads ??= [];
@@ -2174,7 +2242,7 @@ export class StudioService extends EventEmitter {
               'Historique des compétences et instructions plein. Crée une nouvelle tentative.',
             );
           attempt.nativeContextLoads.push(structuredClone(load));
-          this.schedule();
+          this.schedule(featureId);
         }
       },
       onNativePermission: async (request) => {
@@ -2246,13 +2314,13 @@ export class StudioService extends EventEmitter {
         usageReported = true;
         attempt.usage = pair ? addPairUsage(usageBefore, usage) : structuredClone(usage);
         if (usage.model) attempt.model = usage.model;
-        this.schedule();
+        this.schedule(featureId);
       },
       onEvidence: (evidence) => {
         attempt.evidence ??= [];
         attempt.evidence.push(structuredClone(evidence));
         attempt.revision = (attempt.revision ?? 0) + 1;
-        this.schedule();
+        this.schedule(featureId);
       },
       onQuestion: async (question) => {
         this.assertTrusted();
@@ -2264,11 +2332,13 @@ export class StudioService extends EventEmitter {
           ...(question.choices ? { choices: question.choices } : {}),
         });
         if (pair) pairMessage(pair, 'system', `Question de l’agent : ${question.question}`);
-        const automatic = this.chooseRecommendedAnswer(feature, stepId, attempt, {
-          id,
-          text: question.question,
-          choices: question.choices,
-        });
+        const automatic = question.requiresHuman
+          ? undefined
+          : this.chooseRecommendedAnswer(feature, stepId, attempt, {
+              id,
+              text: question.question,
+              choices: question.choices,
+            });
         if (automatic !== undefined) {
           attempt.answers[id] = automatic;
           attempt.answerBindings = boundAnswers(attempt, stepId);
@@ -2319,12 +2389,12 @@ export class StudioService extends EventEmitter {
           });
         }
         if (attempt.logs.length > 500) attempt.logs.splice(0, attempt.logs.length - 500);
-        this.schedule();
+        this.schedule(featureId);
       },
       onSession: (id) => {
         this.engine.setSession(featureId, stepId, id);
         if (pair && !pair.sessionIds.includes(id)) pair.sessionIds.push(id);
-        this.schedule();
+        this.schedule(featureId);
       },
     };
     let nativeBefore: Map<string, string> | undefined;
@@ -2508,6 +2578,7 @@ export class StudioService extends EventEmitter {
         attempt.changedFiles = result.changedFiles;
         attempt.fileHashes = result.fileHashes;
         completePairTurn(pair, turn, result, reply);
+        if (result.citations?.length) reply.citations = structuredClone(result.citations);
         if (step.subplan && pairPlan(pair) && pair.approvedRevision !== pairPlan(pair)!.revision) {
           validateSubplanProposal(step);
           if (step.subplan.mode === 'automatic' && !pair.pauseRequested)
@@ -3821,7 +3892,7 @@ export class StudioService extends EventEmitter {
         this.active?.featureId === featureId ? this.active.stepId : feature.activeStepId,
       );
       feature.autopilot.updatedAt = new Date().toISOString();
-      this.schedule();
+      this.schedule(featureId);
     }
   }
   async resolveOptionalStep(

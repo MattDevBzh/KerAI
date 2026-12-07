@@ -152,7 +152,7 @@ test('a prior custom starter is retained after existing sessions and an explicit
   await page.getByRole('button', { name: 'Nouvelle session', exact: true }).click();
   let dialog = page.getByRole('dialog', { name: 'Nouvelle session' });
   await expect(dialog.getByRole('radio', { name: /Composer mon équipe/ })).toBeChecked();
-  await dialog.getByRole('radio', { name: /Relire des changements/ }).check();
+  await dialog.getByLabel('Autre parcours', { exact: true }).selectOption('code-review');
   await dialog.getByRole('button', { name: 'Garder en brouillon', exact: true }).click();
   await page.getByRole('button', { name: 'Nouvelle session', exact: true }).click();
   dialog = page.getByRole('dialog', { name: 'Nouvelle session' });

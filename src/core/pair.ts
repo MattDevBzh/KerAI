@@ -240,6 +240,8 @@ export function addPairUsage(
     cacheReadTokens: sum(before.cacheReadTokens, turn.cacheReadTokens),
     cacheWriteTokens: sum(before.cacheWriteTokens, turn.cacheWriteTokens),
     durationMs: sum(before.durationMs, turn.durationMs),
+    waitingForHumanMs: sum(before.waitingForHumanMs, turn.waitingForHumanMs),
+    context: structuredClone(turn.context ?? before.context),
     outputTokens: sum(before.outputTokens, turn.outputTokens),
     incompleteTokens: Boolean(
       before.incompleteTokens ||

@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import { freezeNavigationContext } from '../src/host/NavigationContext';
 import { NavigationService } from '../src/host/NavigationService';
 import { navigationTools } from '../src/host/NavigationTools';

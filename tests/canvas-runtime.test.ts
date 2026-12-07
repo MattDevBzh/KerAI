@@ -1,4 +1,8 @@
-import { CopilotClient, RuntimeConnection, type SessionConfig } from '@github/copilot-sdk';
+import {
+  CopilotClient,
+  RuntimeConnection,
+  type CreateSessionOptions,
+} from '@microsoft/copilot-sdk';
 import { expect, it } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -17,15 +21,16 @@ it.skipIf(!cli)(
     const root = await mkdtemp(join(tmpdir(), 'kerai-native-canvas-'));
     const launch = await CopilotLaunch.create(cli!, root);
     const client = new CopilotClient({
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: resolve('scripts/copilot-launcher.js'),
         args: [launch.configPath, '--no-remote', '--disable-builtin-mcps'],
         env: { ...process.env, COPILOT_HOME: join(root, 'profile') },
+        workingDirectory: root,
+        baseDirectory: join(root, 'runtime'),
       }),
-      workingDirectory: root,
-      baseDirectory: join(root, 'runtime'),
-      useLoggedInUser: false,
-      logLevel: 'none',
+      github: { useLoggedInUser: false },
+      observability: { logLevel: 'none' },
     });
     let documents: SessionCanvas[] = [];
     const controller = new AbortController();
@@ -68,26 +73,36 @@ it.skipIf(!cli)(
         controller.signal,
         (text) => text,
       );
-    const config: SessionConfig = {
+    const config: CreateSessionOptions = {
       model: 'fixture',
-      provider: {
-        type: 'openai',
-        baseUrl: `http://127.0.0.1:${port}`,
-        apiKey: 'unused-no-inference',
+      github: { capi: { enabled: false } },
+      inference: {
+        defaultProvider: 'fixture',
+        providers: [
+          {
+            name: 'fixture',
+            ...{
+              type: 'openai',
+              baseUrl: `http://127.0.0.1:${port}`,
+              apiKey: 'unused-no-inference',
+            },
+          },
+        ],
       },
       workingDirectory: root,
       enableConfigDiscovery: false,
-      enableFileHooks: false,
-      enableSkills: false,
-      pluginDirectories: [],
-      memory: { enabled: false },
-      remoteSession: 'off',
-      requestExtensions: false,
-      requestCanvasRenderer: true,
-      canvasProvider: { id: 'kerai', name: 'KerAI' },
-      canvases: [provider()],
-      availableTools: CANVAS_TOOLS,
-      onPermissionRequest: () => ({ kind: 'denied-interactively-by-user' }),
+      hooks: { enableRepositoryHooks: false },
+      skills: { enabled: false },
+      plugins: { directories: [] },
+      state: { memory: { enabled: false } },
+      extensions: { enabled: false },
+      canvases: {
+        requestRenderer: true,
+        provider: { id: 'kerai', name: 'KerAI' },
+        definitions: [provider()],
+      },
+      tools: { availableTools: CANVAS_TOOLS },
+      permissions: { onRequest: () => ({ kind: 'denied-interactively-by-user' }) },
     };
     try {
       await client.start();
@@ -146,7 +161,7 @@ it.skipIf(!cli)(
       await session.disconnect();
       const resumed = await client.resumeSession(session.sessionId, {
         ...config,
-        canvases: [provider()],
+        canvases: { ...config.canvases, definitions: [provider()] },
         allowTranscriptRecovery: false,
       });
       await resumed.rpc.canvas.open({

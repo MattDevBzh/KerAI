@@ -1,5 +1,8 @@
 import { z } from 'zod';
+import { runtimeContextUsageSchema } from './sdkSchemas';
 export const usageSchema = z.object({
+  context: runtimeContextUsageSchema.optional(),
+  waitingForHumanMs: z.number().finite().nonnegative().optional(),
   cacheReadTokens: z.number().finite().nonnegative().optional(),
   cacheWriteTokens: z.number().finite().nonnegative().optional(),
   durationMs: z.number().finite().nonnegative().optional(),

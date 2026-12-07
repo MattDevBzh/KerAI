@@ -3,7 +3,7 @@ import type {
   MCPServerConfig as SdkMcpConfig,
   PermissionRequest,
   PermissionRequestResult,
-} from '@github/copilot-sdk';
+} from '@microsoft/copilot-sdk';
 import type { McpServerConfig, PolicyProfile, RunCallbacks } from '../shared/types';
 
 export type McpSecretResolver = (

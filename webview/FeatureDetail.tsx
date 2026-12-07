@@ -1,6 +1,6 @@
 import { PinnedInstructions } from './PinnedInstructions';
 import { SessionCanvasPanel } from './CanvasUI';
-import { reviewTargetLabel } from '../src/shared/reviews';
+import { reviewTargetLabel, reviewSessionBranchLabel } from '../src/shared/reviews';
 import './work-focus.css';
 import {
   Archive,
@@ -41,6 +41,7 @@ import { AutopilotBar, BudgetMeter } from './StudioUI';
 import { FeatureBrief, SubplanCardVisual, SubplanNavigation, SubplanOverview } from './SubplanUI';
 import { TeamComposer } from './TeamComposer';
 import { TicketSourceCard } from './TicketsUI';
+import { SessionDeliveryJourney } from './SessionDeliveryJourney';
 
 import { Badge, Modal, date, featureStatus, statuses } from './SessionPrimitives';
 import { StepPanel } from './StepPanel';
@@ -310,26 +311,20 @@ export function FeatureDetail({
       </div>
       <div className="feature-heading">
         <div>
-          <Badge {...featureStatus[feature.status]} />
-          <h1>{feature.title}</h1>
+          <div className="feature-title-row">
+            <h1>{feature.title}</h1>
+            <Badge {...featureStatus[feature.status]} />
+          </div>
           {feature.reviewTarget && (
             <p className="review-target">
               {reviewTargetLabel(feature.reviewTarget)}
               {feature.reviewTarget.kind === 'pull-request' && <> · {feature.reviewTarget.url}</>}
             </p>
           )}
-          <details className="feature-brief-disclosure">
-            <summary>
-              {feature.reviewTarget
-                ? 'Contexte complémentaire de la relecture'
-                : 'Objectif et contexte de la session'}
-            </summary>
-            <FeatureBrief feature={feature} state={state} />
-          </details>
           <div className="feature-meta">
             <span>
               <GitBranch size={14} />
-              {feature.branch || 'Branche courante'}
+              {reviewSessionBranchLabel(feature) || 'Branche courante'}
             </span>
             <span>
               <Clock3 size={13} />
@@ -352,10 +347,12 @@ export function FeatureDetail({
           </button>
           <button
             className="button secondary small"
+            aria-label="Personnaliser l’affichage"
+            title="Personnaliser l’affichage"
             disabled={detailDirty}
             onClick={() => setLayoutOpen(true)}
           >
-            <LayoutDashboard size={15} /> Personnaliser l’affichage
+            <LayoutDashboard size={15} />
           </button>
           {step && (
             <button
@@ -369,6 +366,33 @@ export function FeatureDetail({
           )}
         </div>
       </div>
+      <details className="feature-brief-disclosure">
+        <summary>
+          {feature.reviewTarget
+            ? 'Contexte complémentaire de la relecture'
+            : 'Objectif et contexte de la session'}
+        </summary>
+        <FeatureBrief feature={feature} state={state} />
+      </details>
+      {!feature.reviewTarget &&
+        (feature.ticketSource || devops.links.some((link) => link.featureId === feature.id)) && (
+          <SessionDeliveryJourney
+            feature={feature}
+            state={devops}
+            active="session"
+            disabled={busy || detailDirty}
+            onOpenSession={() => step && selectCard(step.id)}
+            onInspectChanges={() => showModule('workspace')}
+            onPrepareDelivery={
+              feature.status === 'completed'
+                ? () =>
+                    (feature.projects?.length ?? 0) > 1
+                      ? showModule('summary')
+                      : dispatch({ type: 'openSessionDelivery', featureId: feature.id })
+                : undefined
+            }
+          />
+        )}
       {questionStepId && isHidden('work') && (
         <div className="session-layout-attention" role="status">
           <span>Une réponse est attendue.</span>
@@ -483,7 +507,6 @@ export function FeatureDetail({
             className={`session-workspace ${canvasOpen ? 'has-canvas' : ''} ${canvasOpen && canvasExpanded ? 'canvas-expanded' : ''}`}
           >
             <div className="session-workspace-main" hidden={canvasOpen && canvasExpanded}>
-              <PinnedInstructions feature={feature} state={state} dispatch={dispatch} />
               {step ? (
                 <section
                   ref={workbench}
@@ -540,6 +563,7 @@ export function FeatureDetail({
                   </button>
                 </section>
               )}
+              <PinnedInstructions feature={feature} state={state} dispatch={dispatch} />
             </div>
             {canvasOpen && (
               <SessionCanvasPanel

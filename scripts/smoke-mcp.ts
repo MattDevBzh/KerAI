@@ -1,5 +1,5 @@
 /** Local MCP integration only: never sends a model prompt, never accesses Azure DevOps. */
-import { CopilotClient, RuntimeConnection, type CopilotSession } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection, type CopilotSession } from '@microsoft/copilot-sdk';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -19,7 +19,7 @@ const cliPath =
   process.env.COPILOT_CLI_PATH ||
   '/opt/homebrew/bin/copilot';
 const bundledRuntime =
-  cliPath.includes('@github/copilot-sdk-') && cliPath.endsWith('/copilot-runtime');
+  cliPath.includes('@microsoft/copilot-sdk-') && cliPath.endsWith('/copilot-runtime');
 const fixture = path.resolve('tests/fixtures/mcp-server.mjs');
 const baseServer: McpServerConfig = {
   id: 'fixture',
@@ -109,18 +109,23 @@ async function scenario(
       // Session restrictions and exact preflight remain unchanged in this fixture-only probe.
       const client = new CopilotClient(
           bundledRuntime
-            ? { ...options, connection: RuntimeConnection.forStdio({ path: cliPath }) }
+            ? {
+                ...options,
+                runtime: RuntimeConnection.forSpawnedStdio({ path: cliPath }),
+              }
             : options,
         ),
         create = client.createSession.bind(client);
       client.createSession = async (config) => {
-        const onPermissionRequest = config?.onPermissionRequest;
+        const onPermissionRequest = config?.permissions?.onRequest;
         if (config && onPermissionRequest)
           config = {
             ...config,
-            onPermissionRequest: (request, invocation) => {
-              nativePermissionRequests.push(request);
-              return onPermissionRequest(request, invocation);
+            permissions: {
+              onRequest: (request, invocation) => {
+                nativePermissionRequests.push(request);
+                return onPermissionRequest(request, invocation);
+              },
             },
           };
         const session = await create(config);
@@ -193,7 +198,10 @@ const discovery = new CopilotCliAdapter({
   cliPath,
   clientFactory: bundledRuntime
     ? (options) =>
-        new CopilotClient({ ...options, connection: RuntimeConnection.forStdio({ path: cliPath }) })
+        new CopilotClient({
+          ...options,
+          runtime: RuntimeConnection.forSpawnedStdio({ path: cliPath }),
+        })
     : undefined,
   storagePath: path.join(root, 'discovery'),
   getTools: async () => [],
@@ -261,7 +269,7 @@ if (!executionUnavailable) {
 const proof = {
   checkedAt: new Date().toISOString(),
   cliVersion: status.version,
-  sdkVersion: '1.0.20',
+  sdkVersion: '2.0.9',
   authentication: { state: status.state, authenticated: status.authenticated },
   fixtureOnly: true,
   modelPromptsSent,
@@ -292,13 +300,10 @@ const proof = {
   ],
   sources: [
     'https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks',
-    'https://github.com/github/copilot-sdk/blob/main/nodejs/README.md',
+    'https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/README.md',
   ],
   catalog,
   evidence,
 };
-await writeFile(
-  path.resolve(bundledRuntime ? 'docs/mcp-smoke-bundled.json' : 'docs/mcp-smoke.json'),
-  JSON.stringify(proof, null, 2) + '\n',
-);
+await writeFile(path.resolve('docs/mcp-smoke-sdk2.json'), JSON.stringify(proof, null, 2) + '\n');
 console.log(JSON.stringify(proof));

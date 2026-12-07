@@ -1,7 +1,7 @@
 .session-starters {
   border: 0;
   padding: 0;
-  margin: 20px 0;
+  margin: 12px 0;
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -11,12 +11,13 @@
   margin-bottom: 10px;
 }
 .starter-preview,
+.starter-other,
 .session-starters > [role='alert'] {
   grid-column: 1 / -1;
 }
 @media (min-width: 650px) {
   .session-starters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 .session-creation .modal-actions {
@@ -30,7 +31,7 @@
   display: flex;
   align-items: start;
   gap: 10px;
-  padding: 12px;
+  padding: 9px;
   border: 1px solid var(--border);
   border-radius: 8px;
   cursor: pointer;
@@ -65,7 +66,7 @@
   cursor: default;
 }
 .creation-options {
-  margin-top: 20px;
+  margin-top: 12px;
   border-top: 1px solid var(--border);
   padding-top: 12px;
 }
@@ -76,6 +77,42 @@
 .creation-summary {
   font-size: 0.85rem;
   color: var(--muted);
+}
+.creation-attachments {
+  margin: 8px 0;
+}
+.creation-attachments > summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+.session-creation .field {
+  margin-bottom: 10px;
+}
+.session-creation .starter-preview {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.session-creation .starter-other {
+  margin: 0;
+}
+.session-creation .starter-other > span {
+  font-size: 12px;
+}
+.session-creation .starter-other select {
+  padding: 7px;
+}
+.session-creation .modal-actions {
+  padding-top: 10px;
+  margin-top: 14px;
+}
+.session-creation .modal-actions .creation-summary {
+  flex: 0 0 100%;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+  color: var(--fg);
 }
 .first-session-guide {
   padding: 20px;

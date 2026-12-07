@@ -1,6 +1,12 @@
 /** Routes to the actual project catalogue; selecting one never starts an agent. */
 export const sessionStarters = [
   {
+    id: 'single',
+    label: 'Petite modification',
+    description:
+      'Un agent, un mini-plan à approuver, la modification et ses tests, puis votre validation.',
+  },
+  {
     id: 'bugfix',
     label: 'Corriger un problème',
     description: 'Diagnostiquer, corriger, tester et relire.',

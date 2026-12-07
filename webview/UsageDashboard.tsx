@@ -12,6 +12,7 @@ import type { Feature } from '../src/shared/types';
 import type { Discussion } from '../src/shared/discussions';
 import { discussionUsage } from '../src/core/discussionUsage';
 import './UsageDashboard.css';
+import { RuntimeDiagnostics } from './RuntimeDiagnostics';
 
 const number = formatCredits;
 const creditMetric = (metric: UsageMetric): UsageMetric => ({
@@ -389,6 +390,7 @@ export function UsageDashboard({
               d’un modèle.
             </small>
           </section>
+          <RuntimeDiagnostics entries={analytics.entries} onOpen={onOpenFeature} />
           <GroupTable title="Par modèle effectif" groups={analytics.models} />
           <GroupTable title="Par parcours" groups={analytics.workflows} />
           <GroupTable title="Par session" groups={analytics.sessions} openSession={onOpenFeature} />

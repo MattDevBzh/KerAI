@@ -6,7 +6,7 @@ import { performance } from 'node:perf_hooks';
 import { deepStrictEqual } from 'node:assert';
 import { resolve } from 'node:path';
 
-const baseline = process.argv[2] ?? '78d1f97';
+const baseline = process.argv[2] ?? 'ab4b2f2';
 const previousSource = execFileSync('git', ['show', `${baseline}:src/host/StudioHub.ts`], {
   encoding: 'utf8',
 });
@@ -81,7 +81,13 @@ for (const total of [100, 1000]) {
     ['active', 0],
     ['inactive', 1],
   ]) {
-    deepStrictEqual(after.publish(index), before.publish(index));
+    const expected = before.publish(index),
+      actual = after.publish(index);
+    // Older indexes predate project loading diagnostics. Compare every shared field;
+    // those additive status fields do not change the aggregate session payload.
+    for (const key of ['loading', 'partial'])
+      if (!(key in expected.projectCatalog)) delete actual.projectCatalog[key];
+    deepStrictEqual(actual, expected);
     for (let i = 0; i < 10; i++) {
       before.publish(index);
       after.publish(index);

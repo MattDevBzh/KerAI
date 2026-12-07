@@ -215,6 +215,82 @@ test('centre de décision : résultat et déclarations visibles, échecs priorit
   ).toBeVisible();
 });
 
+test('centre de décision : lire tout le résultat, comparer le code et valider sur place', async ({
+  page,
+}) => {
+  const { state, devops } = scenario();
+  state.features[0].steps[0].attempts[0].artifact!.content =
+    '# Résultat complet\n\n' + 'Détail utile. '.repeat(60) + '\n\nFIN_DU_RESULTAT';
+  await open(page, state, devops);
+  await navigate(page, 'Validation');
+  await page.getByRole('button', { name: 'Relire et décider', exact: true }).click();
+  const inspector = page.getByRole('region', {
+    name: `Relecture intégrée · ${state.features[0].title}`,
+  });
+  await expect(inspector.getByText('FIN_DU_RESULTAT')).toBeVisible();
+  await inspector.getByRole('tab', { name: /Modifications/ }).click();
+  await inspector.getByRole('button', { name: 'Lire le diff ici' }).click();
+  const request = await page.evaluate(() =>
+    (Reflect.get(window, 'deliveryMessages') as ClientMessage[]).find(
+      (m) => m.type === 'readInlineDiff',
+    ),
+  );
+  expect(request).toMatchObject({
+    type: 'readInlineDiff',
+    featureId: state.features[0].id,
+    path: 'src/menu.ts',
+  });
+  await page.evaluate(
+    (requestId) =>
+      window.postMessage(
+        { type: 'inlineDiffResult', requestId, before: 'ancien code', after: 'nouveau code' },
+        '*',
+      ),
+    (request as { requestId: string }).requestId,
+  );
+  await expect(inspector.getByText('ancien code', { exact: true })).toBeVisible();
+  await expect(inspector.getByText('nouveau code', { exact: true })).toBeVisible();
+  await inspector.getByRole('button', { name: 'Valider cette étape', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Valider cette étape ?' })
+    .getByRole('button', { name: 'Confirmer', exact: true })
+    .click();
+  const approvals = await page.evaluate(() =>
+    (Reflect.get(window, 'deliveryMessages') as ClientMessage[]).filter(
+      (m) => m.type === 'approveStep',
+    ),
+  );
+  expect(approvals).toEqual([
+    expect.objectContaining({
+      type: 'approveStep',
+      featureId: state.features[0].id,
+      stepId: state.features[0].steps[0].id,
+      expectedAttemptId: 'attempt',
+      expectedRevision: 0,
+    }),
+  ]);
+  await expect(page.getByRole('heading', { name: 'Votre regard, au bon moment.' })).toBeVisible();
+});
+
+test('centre de décision : conserve un brouillon de correction avant de changer de décision', async ({
+  page,
+}) => {
+  const { state, devops } = scenario();
+  await open(page, state, devops);
+  await navigate(page, 'Validation');
+  await page.getByRole('button', { name: 'Relire et décider', exact: true }).click();
+  const inspector = page.getByRole('region', {
+    name: `Relecture intégrée · ${state.features[0].title}`,
+  });
+  await inspector.getByRole('button', { name: 'Demander une correction', exact: true }).click();
+  await inspector.getByLabel('Correction attendue').fill('Corriger seulement le menu clavier.');
+  await expect(page.getByRole('button', { name: 'Fermer la relecture' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Relire et décider', exact: true })).toBeDisabled();
+  await expect(inspector.getByLabel('Correction attendue')).toHaveValue(
+    'Corriger seulement le menu clavier.',
+  );
+});
+
 test('changer de session actualise le texte généré mais conserve une relecture manuelle avec son avertissement', async ({
   page,
 }) => {

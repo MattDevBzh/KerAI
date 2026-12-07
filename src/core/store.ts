@@ -1,4 +1,5 @@
 import { instructionSchema } from './instructions';
+import { nativeCitationSchema } from './sdkSchemas';
 import { reviewDefaultsSchema, reviewTargetSchema } from './reviewSchemas';
 import {
   navigationContextSnapshotSchema,
@@ -15,7 +16,7 @@ import { reconcileTeam } from './teamComposition';
 import { createPairStateSchema } from './pairSchemas';
 import { migrateLegacyPairs } from './pairMigration';
 import { ticketSourceSnapshotSchema } from './devopsTicketSchemas';
-import { mkdir, readFile, rename, open, unlink, readdir } from 'node:fs/promises';
+import { mkdir, readFile, rename, open, unlink, readdir, lstat } from 'node:fs/promises';
 import {
   nativeActivitySchema,
   nativeExecutionSchema,
@@ -31,7 +32,7 @@ import {
 } from '../host/SessionFiles';
 import { observationSchema, traceInfoSchema, usageSchema } from './observationSchemas';
 import { pendingDeletions } from '../host/SessionCleanup';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { Feature, StudioSettings, MemoryEntry } from '../shared/types';
@@ -142,6 +143,7 @@ const attempt = z.object({
   navigationRuns: z.array(navigationRunSchema).max(200).optional(),
   navigationCaptures: z.array(navigationCaptureSchema).max(200).optional(),
   nativeActivity: z.array(nativeActivitySchema).max(1000).optional(),
+  citations: z.array(nativeCitationSchema).max(1000).optional(),
   nativeContextLoads: z.array(nativeContextLoadSchema).max(1000).optional(),
   proofClaims: z.array(proofClaimSchema).max(300).optional(),
   pair: z.lazy(() => pairStateSchema).optional(),
@@ -231,6 +233,7 @@ const attempt = z.object({
 });
 const feature: z.ZodType<Feature> = z
   .object({
+    smallChange: z.boolean().optional(),
     canvases: z.array(sessionCanvasSchema).max(CANVAS_LIMITS.documents).optional(),
     reviewTarget: reviewTargetSchema.optional(),
     navigation: navigationSelectionSchema.optional(),
@@ -577,15 +580,25 @@ const indexSchema = z
   })
   .strict();
 const queues = new Map<string, Promise<unknown>>();
+type SessionVersion = { id: string; hash: string; encoded: string; input: string };
+type VerifiedVersion = { path: string; signature: string };
+const fileSignature = (stat: Awaited<ReturnType<typeof lstat>>) =>
+  `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.nlink}:${stat.mode}`;
 
 /** One process serializes all writes to the same file. Snapshots are captured when save is called. */
 export class Store {
   readonly path: string;
+  private versions = new Map<string, SessionVersion>();
+  private verified = new Map<string, VerifiedVersion>();
+  private committed = new Map<string, string>();
   constructor(readonly rootPath: string) {
     this.path = join(resolve(rootPath), 'state.json');
   }
   async load(): Promise<PersistedStudio> {
     await queues.get(this.path)?.catch(() => undefined);
+    this.versions.clear();
+    this.verified.clear();
+    this.committed.clear();
     let raw: unknown;
     try {
       raw = JSON.parse(await readFile(this.path, 'utf8'));
@@ -743,32 +756,69 @@ export class Store {
     if (migration || recovered) await this.save(state.features, state.settings, state.memory);
     return state;
   }
-  save(features: Feature[], settings: StudioSettings, memory: MemoryEntry[] = []): Promise<void> {
+  save(
+    features: Feature[],
+    settings: StudioSettings,
+    memory: MemoryEntry[] = [],
+    changedFeatureIds?: ReadonlySet<string>,
+  ): Promise<void> {
     validateFeatureTree(features);
-    const snapshot = persistedSchema.parse({
-      schemaVersion: 17,
-      features: structuredClone(features),
-      settings: structuredClone(settings),
-      memory: structuredClone(memory),
+    if (new Set(features.map((item) => item.id)).size !== features.length)
+      throw new Error('Sessions dupliquées.');
+    // Streaming callers supply dirty root IDs. Ordinary callers remain safe with mutable
+    // objects: compare their contents, never updatedAt or object identity.
+    const versions = features.map((item) => {
+      const previous = this.versions.get(item.id);
+      if (previous && changedFeatureIds && !changedFeatureIds.has(item.id)) return previous;
+      const input = JSON.stringify(item);
+      if (previous?.input === input) return previous;
+      const encoded = JSON.stringify(feature.parse(item)) + '\n';
+      return { id: item.id, input, encoded, hash: digest(encoded) };
     });
+    const snapshot = {
+      settings: settingsSchema.parse(settings),
+      memory: persistedSchema.shape.memory.parse(memory),
+    };
+    // Capture before asynchronous IO; each queued save owns these immutable strings.
+    this.versions = new Map(versions.map((version) => [version.id, version]));
     const previous = queues.get(this.path) ?? Promise.resolve();
     const work = previous
       .catch(() => undefined)
       .then(async () => {
-        const entries: { id: string; hash: string }[] = [];
-        for (const item of snapshot.features) {
-          const encoded = JSON.stringify(item) + '\n',
-            hash = digest(encoded);
-          const fragment = `${sessionDirectory(item.id)}/state-${hash}.json`;
-          try {
-            if (digest(await readPrivate(this.rootPath, fragment)) !== hash)
-              throw new Error('État de session altéré.');
-          } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-            await writePrivate(this.rootPath, fragment, encoded);
-          }
-          entries.push({ id: item.id, hash });
-        }
+        const entries = versions.map(({ id, hash }) => ({ id, hash }));
+        const pending = [...versions];
+        if (versions.length) await privateFile(this.rootPath, 'sessions/placeholder', true);
+        // Check metadata for cached immutable versions, rehash any changed file. Loading
+        // always verifies every hash. Bounded workers keep large archives off the UI loop.
+        const writes = await Promise.allSettled(
+          Array.from({ length: Math.min(16, pending.length) }, async () => {
+            for (let version; (version = pending.shift()); ) {
+              const { id, hash, encoded } = version;
+              const fragment = `${sessionDirectory(id)}/state-${hash}.json`;
+              const verified = this.verified.get(fragment);
+              try {
+                if (verified) {
+                  const [file, directory] = await Promise.all([
+                    lstat(verified.path),
+                    lstat(dirname(verified.path)),
+                  ]);
+                  if (directory.isSymbolicLink() || !directory.isDirectory())
+                    throw new Error('Dossier privé invalide.');
+                  if (fileSignature(file) === verified.signature) continue;
+                }
+                if (digest(await readPrivate(this.rootPath, fragment)) !== hash)
+                  throw new Error('État de session altéré.');
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+                await writePrivate(this.rootPath, fragment, encoded);
+              }
+              const path = await privateFile(this.rootPath, fragment);
+              this.verified.set(fragment, { path, signature: fileSignature(await lstat(path)) });
+            }
+          }),
+        );
+        const failed = writes.find((result) => result.status === 'rejected');
+        if (failed?.status === 'rejected') throw failed.reason;
         // Commit the index only after every immutable session version is durable.
         await writePrivate(
           this.rootPath,
@@ -781,17 +831,26 @@ export class Store {
           }) + '\n',
         );
         for (const entry of entries) {
+          if (this.committed.get(entry.id) === entry.hash) continue;
           const directory = await privateFile(
             this.rootPath,
             `${sessionDirectory(entry.id)}/placeholder`,
           );
           for (const name of await readdir(join(directory, '..'))) {
-            if (/^state-[a-f0-9]{64}\.json$/.test(name) && name !== `state-${entry.hash}.json`)
+            if (/^state-[a-f0-9]{64}\.json$/.test(name) && name !== `state-${entry.hash}.json`) {
+              this.verified.delete(`${sessionDirectory(entry.id)}/${name}`);
               await removePrivate(this.rootPath, `${sessionDirectory(entry.id)}/${name}`).catch(
                 () => undefined,
               );
+            }
           }
         }
+        this.committed = new Map(entries.map(({ id, hash }) => [id, hash]));
+        const currentFiles = new Set(
+          entries.map(({ id, hash }) => `${sessionDirectory(id)}/state-${hash}.json`),
+        );
+        for (const fragment of this.verified.keys())
+          if (!currentFiles.has(fragment)) this.verified.delete(fragment);
       });
     queues.set(this.path, work);
     void work

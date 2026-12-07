@@ -4,6 +4,7 @@ import { PrAdministration } from './PrAdministration';
 import { DevOpsActionError } from './DevOpsActionError';
 import { DeliveryFeedback } from './DeliveryFeedback';
 import { DeliveryStages } from './DeliveryStages';
+import { SessionDeliveryJourney } from './SessionDeliveryJourney';
 import { PullRequestPreparation } from './PullRequestPreparation';
 import type { AgentProfile } from '../src/shared/types';
 import { useEffect, useState, useRef } from 'react';
@@ -893,6 +894,26 @@ function DevOpsContent({
       ) : (
         <>
           <section className="devops-card delivery-session-context">
+            {state.deliverySession && (
+              <SessionDeliveryJourney
+                feature={
+                  features.find((feature) => feature.id === state.deliverySession!.featureId) ?? {
+                    id: state.deliverySession.featureId,
+                    title: state.deliverySession.title,
+                    branch: state.deliverySession.branch,
+                  }
+                }
+                state={state}
+                active="delivery"
+                disabled={busy}
+                onOpenSession={() => onOpenFeature(state.deliverySession!.featureId)}
+                onInspectChanges={() => {
+                  const target = document.getElementById('delivery-commit');
+                  if (target instanceof HTMLDetailsElement) target.open = true;
+                  target?.scrollIntoView({ block: 'start' });
+                }}
+              />
+            )}
             <span className="delivery-eyebrow">Du code à la revue</span>
             <h2>Ta livraison, une étape à la fois</h2>
             {state.deliverySession && (
@@ -1105,8 +1126,8 @@ function DevOpsContent({
             )}
             <p>
               {selected.length} fichier(s) sélectionné(s). Le titre peut être modifié ou saisi
-              directement. La validation crée un commit local après confirmation {hostName} ; le push
-              reste séparé. La génération du titre est locale, sans consommation de crédits.
+              directement. La validation crée un commit local après confirmation {hostName} ; le
+              push reste séparé. La génération du titre est locale, sans consommation de crédits.
             </p>
             {state.preview?.kind === 'commit' && deliveryPreview}
           </details>

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { CopilotClient, RuntimeConnection } from '@github/copilot-sdk';
+import { CopilotClient, RuntimeConnection } from '@microsoft/copilot-sdk';
 import { expect, it } from 'vitest';
 import { CopilotLaunch } from '../src/host/CopilotLaunch';
 import { NativeActivityCollector } from '../src/host/NativeCopilot';
@@ -22,7 +22,8 @@ it.skipIf(!cliPath)(
     await writeFile(join(workspace, 'test.js'), 'console.log("native receipt verified");');
     const launch = await CopilotLaunch.create(cliPath!, root);
     const client = new CopilotClient({
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: resolve('scripts/copilot-launcher.js'),
         args: [
           launch.configPath,
@@ -30,12 +31,12 @@ it.skipIf(!cliPath)(
           '--no-custom-instructions',
           '--disable-builtin-mcps',
         ],
+        workingDirectory: workspace,
+        baseDirectory: join(root, 'runtime'),
+        env: { ...process.env, COPILOT_HOME: join(root, 'home') },
       }),
-      workingDirectory: workspace,
-      baseDirectory: join(root, 'runtime'),
-      useLoggedInUser: false,
-      env: { ...process.env, COPILOT_HOME: join(root, 'home') },
-      logLevel: 'none',
+      github: { useLoggedInUser: false },
+      observability: { logLevel: 'none' },
     });
     const shell = process.platform === 'win32' ? 'powershell' : 'bash';
     let turn = 0;
@@ -98,32 +99,41 @@ it.skipIf(!cliPath)(
       await client.start();
       const session = await client.createSession({
         model: 'fixture-model',
-        provider: {
-          type: 'openai',
-          baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
-          apiKey: 'unused-local-fixture',
+        github: { capi: { enabled: false } },
+        inference: {
+          defaultProvider: 'fixture',
+          providers: [
+            {
+              name: 'fixture',
+              ...{
+                type: 'openai',
+                baseUrl: `http://127.0.0.1:${(server.address() as { port: number }).port}`,
+                apiKey: 'unused-local-fixture',
+              },
+            },
+          ],
         },
         workingDirectory: workspace,
-        availableTools: [shell],
         enableConfigDiscovery: false,
-        enableFileHooks: false,
-        skipCustomInstructions: true,
-        enableSkills: false,
-        skillDirectories: [],
-        pluginDirectories: [],
-        memory: { enabled: false },
-        remoteSession: 'off',
-        onPermissionRequest: () => ({ kind: 'approve-once' }),
+        tools: { availableTools: [shell] },
         hooks: {
-          onPostToolUse: (input) => {
-            observed.push({ post: input.toolResult });
-          },
-          onPreToolUse: async (input) => {
-            observed.push({ hook: input.toolName, args: input.toolArgs });
-            await proofs.before(input.toolName, input.toolArgs);
-            return {};
+          enableRepositoryHooks: false,
+          handlers: {
+            onPostToolUse: (input) => {
+              observed.push({ post: input.toolResult });
+            },
+            onPreToolUse: async (input) => {
+              observed.push({ hook: input.toolName, args: input.toolArgs });
+              await proofs.before(input.toolName, input.toolArgs);
+              return {};
+            },
           },
         },
+        instructions: { skipCustomInstructions: true },
+        skills: { enabled: false, directories: [] },
+        plugins: { directories: [] },
+        state: { memory: { enabled: false } },
+        permissions: { onRequest: () => ({ kind: 'approve-once' }) },
       });
       const activities = new NativeActivityCollector(
         session.sessionId,

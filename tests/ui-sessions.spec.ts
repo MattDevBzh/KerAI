@@ -248,3 +248,24 @@ test('the active work stays in view at 1280 by 720 before secondary session cont
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('active-work-1280x720.png') });
 });
+
+test('the report title and first paragraph are visible at 1280 by 720', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto('/?demo=1');
+  await page
+    .locator('.session-row')
+    .filter({ hasText: 'Une palette de commandes, enfin fluide' })
+    .first()
+    .getByRole('button', { name: /^Ouvrir / })
+    .click();
+  const report = page.locator('.workbench-content > article.markdown');
+  await expect(report).toBeVisible();
+  const heading = report.getByRole('heading', { name: 'Une recherche qui suit votre rythme' });
+  await page.screenshot({ path: info.outputPath('report-visible-1280x720.png') });
+  expect((await heading.boundingBox())!.y).toBeLessThan(540);
+  await expect(
+    report.getByText(
+      'Permettre de retrouver une commande en quelques secondes, sans quitter le contexte de travail.',
+    ),
+  ).toBeInViewport();
+});

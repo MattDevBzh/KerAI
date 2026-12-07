@@ -91,6 +91,8 @@ export interface RunEvent {
   message: string;
 }
 export interface Usage {
+  context?: import('./sdk').RuntimeContextUsage;
+  waitingForHumanMs?: number;
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
   durationMs?: number;
@@ -133,6 +135,7 @@ export interface Attempt {
   navigationRuns?: import('./navigation').NavigationRun[];
   navigationCaptures?: import('./navigation').NavigationCapture[];
   proofClaims?: import('./proofs').ProofClaim[];
+  citations?: import('./sdk').NativeCitation[];
   nativeActivity?: import('./native').NativeActivity[];
   nativeContextLoads?: import('./native').NativeContextLoad[];
   pair?: import('./pair').PairState;
@@ -195,6 +198,7 @@ export interface Feature {
   canvases?: import('./canvas').SessionCanvas[];
   instructions?: import('./instructions').PinnedInstruction[];
   reviewTarget?: import('./reviews').ReviewTarget;
+  smallChange?: boolean;
   navigation?: import('./navigation').NavigationSelection;
   navigationInitialCapture?: import('./navigation').NavigationCapture;
   proofChecks?: Record<string, import('./proofs').ProofCheck>;
@@ -435,6 +439,7 @@ export type ClientMessage =
     }
   | {
       type: 'createFeature';
+      smallChange?: boolean;
       gitChoice?: import('./gitPreparation').SessionGitChoice;
       start?: { pair: boolean; progression: import('./sessionProgression').SessionProgression };
       reviewTarget?: import('./reviews').ReviewTarget;
@@ -535,6 +540,7 @@ export type ClientMessage =
       featureIds: string[];
     }
   | { type: 'openDiff'; path: string; featureId?: string }
+  | { type: 'readInlineDiff'; path: string; featureId: string; requestId: string }
   | { type: 'openFile'; path: string; featureId?: string }
   | { type: 'openPersonalReviewReport'; sessionId: string }
   | { type: 'openFeatureWorkspace'; featureId: string; projectId?: string }
@@ -761,6 +767,7 @@ export type HostMessage =
       error?: string;
     }
   | { type: 'checkpointComparison'; requestId: string; comparison: CheckpointComparison }
+  | { type: 'inlineDiffResult'; requestId: string; before?: string; after?: string; error?: string }
   | {
       type: 'navigate';
       view:
@@ -804,6 +811,7 @@ export interface RunInput {
   automation?: { reviewStepId?: string; correctionStepId?: string };
 }
 export interface RunResult {
+  citations?: import('./sdk').NativeCitation[];
   content: string;
   sessionId?: string;
   model?: string;
@@ -838,6 +846,7 @@ export interface RunCallbacks {
   onPromptSending?(): void;
   onPromptSent?(): void;
   onNativeMessage?(message: {
+    citations?: import('./sdk').NativeCitation[];
     id: string;
     kind: 'text' | 'reasoning';
     content: string;
@@ -862,6 +871,8 @@ export interface RunCallbacks {
     question: string;
     choices?: string[];
     allowFreeform: boolean;
+    /** Consent decisions such as switching models must bypass automatic answers. */
+    requiresHuman?: boolean;
   }): Promise<string>;
   onMcpPermission?(request: {
     serverId: string;

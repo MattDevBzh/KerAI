@@ -1,9 +1,26 @@
-import type { Workflow } from './types';
+import type { Feature, Workflow } from './types';
 
 export type ReviewTarget =
   | { kind: 'working-tree' }
   | { kind: 'branches'; source: string; destination: string }
-  | { kind: 'pull-request'; url: string };
+  | { kind: 'pull-request'; url: string; sourceBranch?: string };
+
+/** Display the reviewed branch without changing the execution checkout. */
+export function reviewSessionBranchLabel(
+  feature: Pick<Feature, 'branch' | 'reviewTarget'>,
+): string {
+  const target = feature.reviewTarget;
+  const ref =
+    target?.kind === 'branches'
+      ? target.source
+      : target?.kind === 'pull-request'
+        ? target.sourceBranch
+        : feature.branch;
+  return (
+    ref?.replace(/^refs\/(heads|remotes)\//, '') ||
+    (target?.kind === 'pull-request' ? reviewTargetLabel(target) : 'Branche non renseignée')
+  );
+}
 
 export function parsePullRequestUrl(value: string) {
   const url = new URL(value);

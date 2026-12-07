@@ -98,6 +98,33 @@ async function open(page: Page, state = fixture()) {
 const messages = (page: Page): Promise<ClientMessage[]> =>
   page.evaluate(() => Reflect.get(window, 'firstSessionMessages'));
 
+test('petite modification montre ses validations et lance un seul agent après le mini-plan', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await open(page);
+  await page.getByRole('button', { name: 'Préparer ma première session' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nouvelle session' });
+  await dialog.getByLabel('Qu’allons-nous faire ?').fill('Corriger le libellé du bouton');
+  await dialog.getByRole('radio', { name: 'Petite modification', exact: false }).check();
+  await expect(dialog.locator('.creation-options')).not.toHaveAttribute('open');
+  await expect(dialog.locator('.creation-summary')).toContainText(
+    'Mini-plan à approuver avant le travail',
+  );
+  await expect(dialog.locator('.creation-summary')).toContainText(
+    'Autorisations demandées au besoin',
+  );
+  await expect(dialog.locator('.creation-summary')).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('button', { name: 'Créer et démarrer' })).toBeInViewport();
+  await dialog.getByRole('button', { name: 'Créer et démarrer' }).click();
+  expect((await messages(page)).find((m) => m.type === 'createFeature')).toMatchObject({
+    workflowId: 'single',
+    smallChange: true,
+    permissionMode: 'manual',
+    start: { pair: true, progression: 'guided' },
+  });
+});
+
 test('first session explains the path and prepares an actual team without connecting or running an agent', async ({
   page,
 }, info) => {
@@ -141,7 +168,7 @@ test('review uses the current changes and a changed intent preserves the human b
   await expect(dialog.locator('.starter-preview')).toContainText(
     'Conception → Développement → Tests → Relecture',
   );
-  await dialog.getByRole('radio', { name: 'Relire des changements', exact: false }).check();
+  await dialog.getByLabel('Autre parcours', { exact: true }).selectOption('code-review');
   await expect(dialog.getByLabel('Le contexte et le résultat souhaité')).toHaveValue(
     'Vérifier la gestion des erreurs.',
   );
@@ -166,7 +193,7 @@ test('an unavailable member blocks its preset and an explicit custom team remain
   await dialog.getByLabel('Qu’allons-nous faire ?').fill('Mon besoin');
   await expect(dialog.getByRole('alert')).toContainText('n’est plus disponible');
   await expect(dialog.getByRole('button', { name: 'Créer la session' })).toBeDisabled();
-  await dialog.getByRole('radio', { name: 'Composer mon équipe', exact: false }).check();
+  await dialog.getByLabel('Autre parcours', { exact: true }).selectOption('custom');
   await dialog.getByRole('button', { name: 'Créer la session' }).click();
   const request = (await messages(page)).find((m) => m.type === 'createFeature');
   expect(request).toBeTruthy();
@@ -211,6 +238,7 @@ test('keeps a task draft while another task runs and restores its pair and progr
   await page.getByRole('button', { name: 'Nouvelle session', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Nouvelle session' });
   await dialog.getByLabel('Qu’allons-nous faire ?').fill('Préparer sans interrompre');
+  await dialog.locator('.creation-options > summary').click();
   await dialog
     .getByRole('combobox')
     .filter({ has: page.locator('option[value="pair"]') })
@@ -226,6 +254,7 @@ test('keeps a task draft while another task runs and restores its pair and progr
   await expect(dialog.getByLabel('Qu’allons-nous faire ?')).toHaveValue(
     'Préparer sans interrompre',
   );
+  await dialog.locator('.creation-options > summary').click();
   await expect(
     dialog.getByRole('combobox').filter({ has: page.locator('option[value="pair"]') }),
   ).toHaveValue('pair');
@@ -240,6 +269,7 @@ test('create and start sends one concrete launch choice', async ({ page }) => {
   await page.getByRole('button', { name: 'Nouvelle session', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Nouvelle session' });
   await dialog.getByLabel('Qu’allons-nous faire ?').fill('Une tâche guidée');
+  await dialog.locator('.creation-options > summary').click();
   await dialog
     .getByRole('combobox')
     .filter({ has: page.locator('option[value="pair"]') })
@@ -289,6 +319,7 @@ test('Git preparation requires cached consent, preserves the branch name on retr
   await page.getByRole('button', { name: 'Préparer ma première session' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Qu’allons-nous faire ?').fill('Nouvelle recherche');
+  await dialog.getByRole('button', { name: 'Voir la préparation Git' }).click();
   await dialog.getByLabel('Nouvelle branche', { exact: true }).fill('feature/recherche');
   await expect(
     dialog.getByRole('button', { name: 'Créer la session', exact: true }),
@@ -320,6 +351,7 @@ test('current-folder branch creation blocks local changes and continues after re
   await page.getByRole('button', { name: 'Préparer ma première session' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Qu’allons-nous faire ?').fill('Correction');
+  await dialog.locator('.creation-options > summary').click();
   await dialog.getByRole('radio', { name: 'Dossier courant' }).check();
   await dialog.getByLabel('Travail dans le dossier courant').selectOption('new');
   await dialog

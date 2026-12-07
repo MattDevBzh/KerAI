@@ -1,6 +1,14 @@
 # Changelog
 
-## À venir
+## 1.44.0 — 2026-12-07
+
+- Migration vers `@microsoft/copilot-sdk` 2.0.9 et le protocole 4, avec Copilot CLI 1.0.122 minimum. Processus isolé réutilisé entre les exécutions compatibles, nettoyage et permissions conservés.
+- Stockage incrémental et sauvegardes regroupées ; snapshots et transfert d’état réutilisent les sessions inchangées. Contexte adapté aux dépendances de chaque étape et rendu Markdown mémorisé.
+- Recherche d’outils à la demande dans le catalogue autorisé, réponses structurées, limites runtime de crédits/tours d’outils, occupation du contexte, reprise Auto proposée explicitement et citations natives présentées comme sources à vérifier.
+- Navigation en cinq groupes, création simplifiée, détail de session centré sur le résultat, relecture et décisions dans le centre de validation, comparaison de code intégrée, parcours ticket→session→PR et statistiques/consommation reliées.
+- Parcours « Petite modification » avec mini-plan humain, tests pertinents et validation du résultat ; notifications système ouvrant la bonne session quand KerAI est en arrière-plan.
+- Relecture : affichage de la branche relue. Contradictions : sources, révision de l’appréciation, correction et validation avec réserve clairement séparées des tests en échec.
+
 
 - Ajout de « Tout sélectionner / Tout désélectionner » aux sélections de fichiers, projets, skills, connexions et outils MCP, mémoire, kits, preuves et contexte de correction.
 - PR : sélection globale des interventions et des sources de contexte, sur tous les résultats filtrés, dans les limites de 40 sources et 80 000 caractères. Les propositions protégées ou déjà publiées restent exclues.

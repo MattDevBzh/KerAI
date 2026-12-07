@@ -154,6 +154,26 @@ test('reprise passe par le host et ne prépare pas une nouvelle création', asyn
   );
 });
 
+test('le détail lié conserve le projet et reprend la même session depuis le parcours de livraison', async ({
+  page,
+}) => {
+  await installTicketsHost(page);
+  await panel(page).getByRole('button', { name: 'Voir le détail du ticket 1024' }).click();
+  const journey = page.getByRole('region', { name: 'Du ticket à la PR', exact: true });
+  await expect(journey).toContainText('Studio');
+  await expect(journey).toContainText('Ticket #1024');
+  await expect(journey).toContainText('Prochaine action');
+  await journey.getByRole('button', { name: 'Session', exact: true }).click();
+  expect(await messages(page)).toContainEqual({
+    type: 'devopsPrepareTicket',
+    ticketId: 1024,
+    sourceProjectKey: 'atelier/studio',
+  });
+  expect((await messages(page)).some((message) => message.type === 'devopsCreateFeature')).toBe(
+    false,
+  );
+});
+
 test('erreur de détail et commentaires indisponibles ne ressemblent pas à des données absentes', async ({
   page,
 }) => {

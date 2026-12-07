@@ -4,6 +4,7 @@ import {
   dialog,
   ipcMain,
   Menu,
+  Notification,
   powerMonitor,
   protocol,
   safeStorage,
@@ -192,7 +193,23 @@ async function startDesktop() {
   }
 
   const surfaceKind = (surface: Surface) => (surface === 'cockpit' ? 'cockpit' : 'dashboard');
+  const attentionNotifications = new Set<Notification>();
   const host: HostServices = {
+    isForeground: () => Boolean(BrowserWindow.getFocusedWindow()),
+    notifyAttention: ({ title, body, onActivate }) => {
+      if (!Notification.isSupported()) return;
+      const notification = new Notification({ title: `KerAI · ${title}`, body });
+      attentionNotifications.add(notification);
+      notification.once('click', onActivate);
+      notification.once('close', () => attentionNotifications.delete(notification));
+      notification.once('failed', () => attentionNotifications.delete(notification));
+      if (attentionNotifications.size > 10) {
+        const oldest = attentionNotifications.values().next().value!;
+        oldest.close();
+        attentionNotifications.delete(oldest);
+      }
+      notification.show();
+    },
     canvasPreview: (key, html) => canvasPreviews.create(key, html),
     appPath,
     storagePath: dataDirectory,

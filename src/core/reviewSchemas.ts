@@ -20,6 +20,7 @@ export const reviewTargetSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('pull-request'),
+      sourceBranch: z.string().min(1).max(512).optional(),
       url: z
         .string()
         .trim()

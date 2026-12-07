@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PullRequestReview } from '../src/host/PullRequestReview';
 import { reviewTargetSchema } from '../src/core/reviewSchemas';
+import { reviewSessionBranchLabel } from '../src/shared/reviews';
 import { parseMessage } from '../src/host/messages';
 import { promptSections } from '../src/core/context';
 import type { RunInput } from '../src/shared/types';
@@ -17,6 +18,34 @@ const metadata = {
 const signal = () => new AbortController().signal;
 
 describe('review targets', () => {
+  it('shows the reviewed source for existing sessions without changing their execution branch', () => {
+    const feature = {
+      branch: 'main',
+      reviewTarget: {
+        kind: 'branches' as const,
+        source: 'refs/remotes/origin/fix',
+        destination: 'refs/heads/main',
+      },
+    };
+    expect(reviewSessionBranchLabel(feature)).toBe('origin/fix');
+    expect(feature.branch).toBe('main');
+    expect(
+      reviewSessionBranchLabel({
+        branch: 'main',
+        reviewTarget: { kind: 'pull-request', url: 'https://github.com/a/b/pull/42' },
+      }),
+    ).toBe('b · PR #42');
+    expect(
+      reviewSessionBranchLabel({
+        branch: 'main',
+        reviewTarget: {
+          kind: 'pull-request',
+          url: 'https://github.com/a/b/pull/42',
+          sourceBranch: 'refs/heads/fix',
+        },
+      }),
+    ).toBe('fix');
+  });
   it('validates message boundaries and rejects credentials, other hosts and identical branches', () => {
     expect(
       parseMessage({

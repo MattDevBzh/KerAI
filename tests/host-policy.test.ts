@@ -13,7 +13,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import type { RunInput, TestEvidence } from '../src/shared/types';
 import { PolicyEngine, sha256, isSensitivePath } from '../src/host/PolicyEngine';
 import { ToolHost, gitInfo } from '../src/host/ToolHost';

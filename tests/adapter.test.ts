@@ -8,10 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   CopilotClient,
   CopilotClientOptions,
-  SessionConfig,
+  CreateSessionOptions,
   SessionEvent,
   CurrentToolMetadata,
-} from '@github/copilot-sdk';
+} from '@microsoft/copilot-sdk';
 import {
   buildPrompt,
   CopilotCliAdapter,
@@ -78,7 +78,7 @@ function input(): RunInput {
   };
 }
 function transport() {
-  let config: SessionConfig | undefined;
+  let config: CreateSessionOptions | undefined;
   let listener: ((event: SessionEvent) => void) | undefined;
   let onSend: () => void = () => {
     emit('assistant.message_delta', { messageId: 'answer', deltaContent: 'Bonjour ' });
@@ -87,7 +87,20 @@ function transport() {
     emit('assistant.message', { messageId: 'answer', content: '# Livrable\nBonjour Matt' });
     emit('session.idle', {});
   };
+  let structured = false;
+  let structuredReview = false;
   function emit(type: string, data: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+    if (structured && type === 'assistant.message' && typeof data.content === 'string')
+      data = {
+        ...data,
+        content: JSON.stringify({
+          content: data.content,
+          questions: [],
+          review: structuredReview
+            ? { verdict: 'pass', summary: 'Fixture review', findings: [] }
+            : null,
+        }),
+      };
     listener?.({
       id: randomUUID(),
       timestamp: new Date().toISOString(),
@@ -99,6 +112,7 @@ function transport() {
   }
   const session = {
     sessionId: 'persistent-session',
+    capabilities: { ui: { autoModeRecovery: true } },
     rpc: {
       instructions: { getSources: vi.fn(async () => ({ sources: [] })) },
       managedSettings: {
@@ -106,7 +120,7 @@ function transport() {
           failClosed: false,
           clientManaged: true,
           bypassPermissionsDisabled: true,
-          settings: config?.managedSettings,
+          settings: config?.policy?.managedSettings,
         })),
       },
       permissions: { configure: vi.fn(async () => ({ success: true })) },
@@ -137,7 +151,14 @@ function transport() {
         listener = undefined;
       };
     }),
-    send: vi.fn(async () => {
+    send: vi.fn(async (options?: { responseSchema?: unknown }) => {
+      structured = Boolean(options?.responseSchema);
+      structuredReview = Boolean(
+        options?.responseSchema &&
+          !(
+            options.responseSchema as { shape: { review: { isNullable(): boolean } } }
+          ).shape.review.isNullable(),
+      );
       onSend();
       return 'user-message';
     }),
@@ -169,7 +190,7 @@ function transport() {
     },
     start: vi.fn(async () => {}),
     deleteSession: vi.fn(async () => {}),
-    getStatus: vi.fn(async () => ({ version: '1.0.96', protocolVersion: 3 })),
+    getStatus: vi.fn(async () => ({ version: '1.0.122', protocolVersion: 4 })),
     getAuthStatus: vi.fn(async () => ({ isAuthenticated: true, login: 'matt' })),
     listModels: vi.fn(async () => [
       { id: 'auto', name: 'Auto', capabilities: { supports: { reasoningEffort: false } } },
@@ -180,11 +201,11 @@ function transport() {
         supportedReasoningEfforts: ['high'],
       },
     ]),
-    createSession: vi.fn(async (c: SessionConfig) => {
+    createSession: vi.fn(async (c: CreateSessionOptions) => {
       config = c;
       return session;
     }),
-    resumeSession: vi.fn(async (_id: string, c: SessionConfig) => {
+    resumeSession: vi.fn(async (_id: string, c: CreateSessionOptions) => {
       config = c;
       return session;
     }),
@@ -222,9 +243,10 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       getMode: vi.fn(async () => ({ mode })),
     });
     fake.session.rpc.tools.getCurrentMetadata.mockImplementation(async () => ({
-      tools: (Array.isArray(fake.config?.availableTools) ? fake.config.availableTools : []).map(
-        (name) => ({ name, description: name }),
-      ),
+      tools: (Array.isArray(fake.config?.tools?.availableTools)
+        ? fake.config.tools?.availableTools
+        : []
+      ).map((name) => ({ name, description: name })),
     }));
     return run;
   }
@@ -233,16 +255,16 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     callbacks.getCanvases = () => [];
     callbacks.onCanvas = vi.fn();
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.canvasProvider).toEqual({ id: 'kerai', name: 'KerAI' });
-    expect(fake.config?.requestCanvasRenderer).toBe(true);
-    expect(fake.config?.requestExtensions).toBe(false);
-    expect(fake.config?.availableTools).toEqual(
+    expect(fake.config?.canvases?.provider).toEqual({ id: 'kerai', name: 'KerAI' });
+    expect(fake.config?.canvases?.requestRenderer).toBe(true);
+    expect(fake.config?.extensions?.enabled).toBe(false);
+    expect(fake.config?.tools?.availableTools).toEqual(
       expect.arrayContaining(['list_canvas_capabilities', 'open_canvas', 'invoke_canvas_action']),
     );
     run.nativeReadOnly = true;
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.canvases).toBeUndefined();
-    expect(fake.config?.availableTools).not.toContain('open_canvas');
+    expect(fake.config?.canvases?.definitions).toBeUndefined();
+    expect(fake.config?.tools?.availableTools).not.toContain('open_canvas');
   });
   it.each(['start', 'catalog'] as const)(
     'bounds a stalled %s connection before sending any prompt',
@@ -295,7 +317,9 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     run.nativeReadOnly = true;
     callbacks.onTaskBoard = vi.fn(async (update) => updateTaskBoard(undefined, update));
     fake.setOnSend(() => {
-      const tool = fake.config!.tools!.find((t) => t.name === 'studio_update_task_board')!;
+      const tool = fake.config!.tools?.definitions!.find(
+        (t) => t.name === 'studio_update_task_board',
+      )!;
       void Promise.resolve(
         tool.handler!(
           {
@@ -314,8 +338,8 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       );
     });
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.availableTools).toContain('studio_update_task_board');
-    expect(fake.config?.availableTools).not.toContain('edit');
+    expect(fake.config?.tools?.availableTools).toContain('studio_update_task_board');
+    expect(fake.config?.tools?.availableTools).not.toContain('edit');
     expect(callbacks.onTaskBoard).toHaveBeenCalledOnce();
     expect(fake.session.rpc.tools.getCurrentMetadata).toHaveBeenCalledBefore(fake.session.send);
   });
@@ -355,9 +379,9 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     const run = nativeTransport();
     run.feature.reviewTarget = { kind: 'working-tree' };
     const result = await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.availableTools).toContain('studio_read_file');
+    expect(fake.config?.tools?.availableTools).toContain('studio_read_file');
     for (const denied of ['bash', 'powershell', 'create', 'edit', 'apply_patch', 'task'])
-      expect(fake.config?.availableTools).not.toContain(denied);
+      expect(fake.config?.tools?.availableTools).not.toContain(denied);
     expect(fake.config?.systemMessage).toMatchObject({
       content: expect.stringContaining('compte rendu Markdown'),
     });
@@ -367,12 +391,12 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     const run = nativeTransport();
     run.agent.tools = ['read', 'search', 'documentation', 'web'];
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.availableTools).toContain('web_fetch');
+    expect(fake.config?.tools?.availableTools).toContain('web_fetch');
     for (const denied of ['bash', 'powershell', 'create', 'edit', 'apply_patch', 'task'])
-      expect(fake.config?.availableTools).not.toContain(denied);
+      expect(fake.config?.tools?.availableTools).not.toContain(denied);
     run.agent.tools = ['read'];
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.excludedTools).toContain('web_search');
+    expect(fake.config?.tools?.excludedTools).toContain('web_search');
   });
   it('loads only selected native skills, keeps file hooks disabled and persists confirmed instruction receipts', async () => {
     const run = nativeTransport();
@@ -408,20 +432,18 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     });
     await adapter.run(run, callbacks, new AbortController().signal);
     expect(fake.config).toMatchObject({
-      enableSkills: true,
-      skipCustomInstructions: false,
-      enableOnDemandInstructionDiscovery: true,
-      enableFileHooks: false,
       enableConfigDiscovery: false,
-      includedBuiltinSkills: [],
+      skills: { enabled: true, includedBuiltinSkills: [] },
+      instructions: { skipCustomInstructions: false, onDemandDiscovery: true },
+      hooks: { enableRepositoryHooks: false },
     });
-    expect(fake.config!.availableTools).toContain('skill');
-    expect(fake.config!.availableTools).not.toContain('bash');
+    expect(fake.config!.tools?.availableTools).toContain('skill');
+    expect(fake.config!.tools?.availableTools).not.toContain('bash');
     expect(callbacks.onNativeContextLoad).toHaveBeenCalledTimes(2);
     expect(callbacks.onNativeContextLoad).toHaveBeenCalledWith(
       expect.objectContaining({ kind: 'instruction', content: 'Actual targeted instructions' }),
     );
-    const hook = fake.config!.hooks!.onPreToolUse!;
+    const hook = fake.config!.hooks?.handlers!.onPreToolUse!;
     expect(
       await hook(
         {
@@ -459,18 +481,21 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       ];
       // Mirror the real runtime, which omits skill when every skill is manual-only.
       fake.session.rpc.tools.getCurrentMetadata.mockImplementation(async () => ({
-        tools: (Array.isArray(fake.config?.availableTools) ? fake.config.availableTools : [])
+        tools: (Array.isArray(fake.config?.tools?.availableTools)
+          ? fake.config.tools?.availableTools
+          : []
+        )
           .filter((name) => name !== 'skill')
           .map((name) => ({ name, description: name })),
       }));
       callbacks.onNativeContextLoad = vi.fn();
       await adapter.run(run, callbacks, new AbortController().signal);
       expect(fake.session.send).toHaveBeenCalledOnce();
-      expect(fake.config?.enableSkills).toBe(true);
-      expect(fake.config?.skillProvider).toBeDefined();
-      expect(fake.config?.customAgents?.[0].skills).toEqual([nativeSkillName('manual')]);
-      expect(fake.config?.availableTools).not.toContain('skill');
-      expect(fake.config?.customAgents?.[0].tools).not.toContain('skill');
+      expect(fake.config?.skills?.enabled).toBe(true);
+      expect(fake.config?.skills?.provider).toBeDefined();
+      expect(fake.config?.agents?.definitions?.[0].skills).toEqual([nativeSkillName('manual')]);
+      expect(fake.config?.tools?.availableTools).not.toContain('skill');
+      expect(fake.config?.agents?.definitions?.[0].tools).not.toContain('skill');
       expect(callbacks.onNativeContextLoad).not.toHaveBeenCalled();
       if (resume) expect(fake.client.resumeSession).toHaveBeenCalledOnce();
       else expect(fake.client.createSession).toHaveBeenCalledOnce();
@@ -500,7 +525,10 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
           content: '---\nname: manual\ndisable-model-invocation: true\n---\nMANUAL_BODY',
         });
       fake.session.rpc.tools.getCurrentMetadata.mockImplementation(async () => ({
-        tools: (Array.isArray(fake.config?.availableTools) ? fake.config.availableTools : [])
+        tools: (Array.isArray(fake.config?.tools?.availableTools)
+          ? fake.config.tools?.availableTools
+          : []
+        )
           .filter((name) => name !== 'skill')
           .map((name) => ({ name, description: name })),
       }));
@@ -533,7 +561,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     // Exercise the hook while the attempt is active; completed attempts must deny every tool.
     fake.setOnSend(() => {
       void (async () => {
-        const hook = fake.config!.hooks!.onPreToolUse!;
+        const hook = fake.config!.hooks?.handlers!.onPreToolUse!;
         expect(
           await hook(
             { toolName: 'skill', toolArgs: { skill: nativeSkillName('manual') } } as never,
@@ -555,8 +583,8 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       );
     });
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.availableTools).toContain('skill');
-    expect(fake.config?.customAgents?.[0].skills).toEqual([nativeSkillName('manual')]);
+    expect(fake.config?.tools?.availableTools).toContain('skill');
+    expect(fake.config?.agents?.definitions?.[0].skills).toEqual([nativeSkillName('manual')]);
   });
 
   beforeEach(async () => {
@@ -604,18 +632,17 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     request.preparedPrompt = 'Historical conversation';
     const result = await adapter.run(request, callbacks, new AbortController().signal);
     expect(fake.config).toMatchObject({
-      availableTools: [],
-      tools: [],
-      reasoningEffort: 'high',
       model: 'gpt-test',
-      mcpServers: {},
-      enableSkills: false,
-      enableHostGitOperations: false,
+      tools: { availableTools: [], definitions: [] },
+      inference: { reasoningEffort: 'high' },
+      mcp: { servers: {} },
+      skills: { enabled: false },
+      git: { enableHostGitOperations: false },
     });
     expect(fake.config?.systemMessage).toMatchObject({
       content: expect.stringContaining('conversation Feature Studio'),
     });
-    expect(fake.config?.excludedTools).toContain('rg');
+    expect(fake.config?.tools?.excludedTools).toContain('rg');
     expect(fake.session.send).toHaveBeenCalledWith({ prompt: 'Historical conversation' });
     expect(result.content).toBe('# Livrable\nBonjour Matt');
     expect(result.questions).toEqual([]);
@@ -645,7 +672,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
         tools: names.map((name) => ({ name, description: name })),
       });
       await adapter.run(run, callbacks, new AbortController().signal);
-      expect(fake.config?.availableTools).toContain('rg');
+      expect(fake.config?.tools?.availableTools).toContain('rg');
       expect(fake.session.send).toHaveBeenCalledOnce();
     },
   );
@@ -654,13 +681,13 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     run.nativeReadOnly = true;
     run.resumeSessionId = 'persistent-session';
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.availableTools).toEqual(NATIVE_READ_TOOLS);
-    expect(fake.config?.tools).toEqual([]);
-    expect(fake.config?.customAgents?.[0].tools).toEqual(NATIVE_READ_TOOLS);
+    expect(fake.config?.tools?.availableTools).toEqual(NATIVE_READ_TOOLS);
+    expect(fake.config?.tools?.definitions).toEqual([]);
+    expect(fake.config?.agents?.definitions?.[0].tools).toEqual(NATIVE_READ_TOOLS);
     expect(fake.config?.systemMessage).toMatchObject({
       content: expect.stringContaining('Une question ne modifie pas le livrable'),
     });
-    const hook = fake.config!.hooks!.onPreToolUse!;
+    const hook = fake.config!.hooks?.handlers!.onPreToolUse!;
     expect(await hook({ toolName: 'edit', toolArgs: {} } as never, {} as never)).toMatchObject({
       permissionDecision: 'deny',
     });
@@ -669,7 +696,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     });
     run.nativeReadOnly = false;
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.config?.availableTools).toEqual(NATIVE_TOOLS);
+    expect(fake.config?.tools?.availableTools).toEqual(NATIVE_TOOLS);
     expect(fake.client.resumeSession).toHaveBeenCalledTimes(2);
   });
   it('fails before a prompt if a resumed read-only conversation exposes a write tool', async () => {
@@ -741,23 +768,169 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     await expect(active).resolves.toMatchObject({ content: 'Consigne prise en compte.' });
     expect(await adapter.sendMessage('persistent-session', 'Trop tard')).toBeUndefined();
   });
+  it('reuses only a healthy detached runtime and closes it on disposal', async () => {
+    await adapter.run(input(), callbacks, new AbortController().signal);
+    await adapter.run(input(), callbacks, new AbortController().signal);
+    expect(fake.client.stop).not.toHaveBeenCalled();
+    expect(fake.session.disconnect).toHaveBeenCalledTimes(2);
+    await adapter.dispose();
+    expect(fake.client.stop).toHaveBeenCalledOnce();
+  });
+  it.each(['bash', 'powershell', 'write_bash', 'task'])(
+    'closes successful runtime after native process-capable tool %s',
+    async (toolName) => {
+      const run = nativeTransport();
+      fake.setOnSend(() => {
+        fake.emit('tool.execution_start', {
+          toolName,
+          toolCallId: 'native-process',
+          arguments: { command: 'fixture', mode: 'async' },
+        });
+        fake.emit('tool.execution_complete', {
+          toolCallId: 'native-process',
+          success: true,
+          shellExecution: { exitCode: 0 },
+        });
+        fake.emit('assistant.message', { content: 'Terminé' });
+        fake.emit('session.idle', {});
+      });
+      await adapter.run(run, callbacks, new AbortController().signal);
+      expect(fake.client.stop).toHaveBeenCalledOnce();
+    },
+  );
+  it('closes runtime after ignored subagent activity as well', async () => {
+    const run = nativeTransport();
+    fake.setOnSend(() => {
+      fake.emit('assistant.message', { content: 'Subagent' }, { agentId: 'background-worker' });
+      fake.emit('assistant.message', { content: 'Root' });
+      fake.emit('session.idle', {});
+    });
+    await adapter.run(run, callbacks, new AbortController().signal);
+    expect(fake.client.stop).toHaveBeenCalledOnce();
+  });
+  it('keeps context occupancy separate from billed tokens and attaches native citations', async () => {
+    const run = nativeTransport();
+    callbacks.onNativeMessage = vi.fn();
+    fake.setOnSend(() => {
+      fake.emit('session.usage_info', {
+        currentTokens: 900,
+        tokenLimit: 1000,
+        messagesLength: 4,
+        systemTokens: 100,
+        conversationTokens: 600,
+        toolDefinitionsTokens: 200,
+      });
+      fake.emit('assistant.usage', { inputTokens: 10, outputTokens: 2 });
+      fake.emit('assistant.message', {
+        messageId: 'cited',
+        content: 'Source utile',
+        citations: {
+          sources: [{ id: 'src', title: 'Doc', url: 'https://example.test/doc', provider: 'web' }],
+          spans: [{ startIndex: 0, endIndex: 6, references: [{ sourceId: 'src' }] }],
+        },
+      });
+      fake.emit('session.idle', {});
+    });
+    const result = await adapter.run(run, callbacks, new AbortController().signal);
+    expect(result.usage).toMatchObject({
+      inputTokens: 10,
+      outputTokens: 2,
+      context: { currentTokens: 900, tokenLimit: 1000, toolDefinitionsTokens: 200 },
+    });
+    expect(result.citations).toHaveLength(1);
+    expect(callbacks.onNativeMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ citations: result.citations }),
+    );
+  });
+  it('stops during a run when the measured credit budget is reached', async () => {
+    const run = input();
+    run.feature.budget = {
+      maxRuns: 0,
+      maxPromptChars: 60000,
+      modelProfile: 'current',
+      maxToolTurns: 9,
+      maxNanoAiu: 1e9,
+    };
+    callbacks.onUsage = vi.fn();
+    fake.setOnSend(() =>
+      fake.emit('assistant.usage', {
+        inputTokens: 10,
+        outputTokens: 2,
+        copilotUsage: { totalNanoAiu: 1e9 },
+      }),
+    );
+    await expect(adapter.run(run, callbacks, new AbortController().signal)).rejects.toThrow(
+      'Budget atteint',
+    );
+    expect(fake.config?.execution).toMatchObject({ maxToolTurns: 9 });
+    expect(fake.config?.execution?.limits).toBeUndefined();
+    expect(callbacks.onUsage).toHaveBeenCalledWith(expect.objectContaining({ cost: 1e9 }));
+    expect(fake.session.abort).toHaveBeenCalled();
+    expect(fake.client.stop).toHaveBeenCalled();
+  });
+  it.each(['Continuer avec Auto', 'Arrêter'])(
+    'requires human consent for retained request recovery: %s',
+    async (choice) => {
+      callbacks.onQuestion = vi.fn(async () => choice);
+      let answer: unknown;
+      fake.setOnSend(() => {
+        void (async () => {
+          answer = await fake.config?.interaction?.onAutoModeSwitchRequest?.(
+            {
+              errorCode: 'model_overloaded',
+              autoModeRecovery: {
+                requestId: 'kept',
+                originalModel: 'gpt-test',
+                allowAlways: false,
+              },
+            },
+            { sessionId: 'persistent-session' },
+          );
+          fake.emit('assistant.message', { content: 'Reprise décidée' });
+          fake.emit('session.idle', {});
+        })();
+      });
+      await adapter.run(input(), callbacks, new AbortController().signal);
+      expect(answer).toBe(choice === 'Continuer avec Auto' ? 'yes' : 'no');
+      expect(callbacks.onQuestion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          allowFreeform: false,
+          requiresHuman: true,
+          choices: ['Continuer avec Auto', 'Arrêter'],
+        }),
+      );
+      expect(fake.session.send).toHaveBeenCalledOnce();
+    },
+  );
   it('checks metadata and probes a disposable native catalog without sending a prompt', async () => {
     const status = await adapter.check();
-    expect(status).toMatchObject({ state: 'ready', version: '1.0.96', authenticated: true });
+    expect(status).toMatchObject({ state: 'ready', version: '1.0.122', authenticated: true });
     expect(status).toMatchObject({ cliPath: process.execPath, cliSource: 'configured' });
     expect(status.models.map((m) => m.id)).toEqual(['auto', 'gpt-test']);
     expect(fake.client.createSession).toHaveBeenCalledOnce();
     expect(fake.client.deleteSession).toHaveBeenCalledWith('persistent-session');
     expect(fake.session.send).not.toHaveBeenCalled();
     expect(status.native?.available).toBe(false);
-    expect(options?.baseDirectory).toBe(join(storage, 'copilot-runtime'));
-    expect(options?.workingDirectory).toBe(options?.baseDirectory);
-    expect(options?.connection).toMatchObject({
-      kind: 'stdio',
+    expect(
+      (options?.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection)
+        ?.baseDirectory,
+    ).toBe(join(storage, 'copilot-runtime'));
+    expect(
+      (options?.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection)
+        ?.workingDirectory,
+    ).toBe(
+      (options?.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection)
+        ?.baseDirectory,
+    );
+    expect(options?.runtime).toMatchObject({
+      kind: 'spawned-stdio',
       path: resolve('scripts/copilot-launcher.js'),
     });
-    expect(options?.env?.ELECTRON_RUN_AS_NODE).toBe('1');
-    expect(options?.connection && 'args' in options.connection && options.connection.args).toEqual([
+    expect(
+      (options?.runtime as import('@microsoft/copilot-sdk').SpawnedStdioRuntimeConnection)?.env
+        ?.ELECTRON_RUN_AS_NODE,
+    ).toBe('1');
+    expect(options?.runtime && 'args' in options.runtime && options.runtime.args).toEqual([
       expect.stringContaining('config.json'),
       '--no-custom-instructions',
       '--disable-builtin-mcps',
@@ -795,8 +968,8 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     });
     expect(catalog.state).toBe('ready');
     expect(catalog.tools.map((t) => t.name)).toEqual(['read_story', 'write_story']);
-    expect(fake.config?.availableTools).toEqual([]);
-    expect(fake.config?.mcpServers?.fixture.tools).toEqual(['*']);
+    expect(fake.config?.tools?.availableTools).toEqual([]);
+    expect(fake.config?.mcp?.servers?.fixture.tools).toEqual(['*']);
     expect(fake.session.send).not.toHaveBeenCalled();
   });
   it('streams actual deltas and returns only final artifact, observed model and usage', async () => {
@@ -813,22 +986,24 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
         .mocked(callbacks.onEvent)
         .mock.calls.filter(([e]) => e.kind === 'message')
         .map(([e]) => e.message),
-    ).toEqual(['Bonjour ', 'Matt']);
+    ).toEqual([]); // Native structured JSON is not streamed as visible prose.
     expect(fake.session.rpc.tools.getCurrentMetadata).toHaveBeenCalledBefore(fake.session.send);
     expect(fake.session.disconnect).toHaveBeenCalled();
   });
   it('supplies exact allowlist, disables ambient settings and explicitly rejects native permissions', async () => {
     await adapter.run(input(), callbacks, new AbortController().signal);
     expect(fake.config).toMatchObject({
-      availableTools: ['studio_read_file', 'studio_ask_human'],
       enableConfigDiscovery: false,
-      enableFileHooks: false,
-      enableSkills: false,
-      skipCustomInstructions: true,
-      remoteSession: 'off',
+      tools: { availableTools: ['studio_read_file', 'studio_ask_human'] },
+      hooks: { enableRepositoryHooks: false },
+      skills: { enabled: false },
+      instructions: { skipCustomInstructions: true },
     });
-    expect(fake.config?.tools?.[0]).toMatchObject({ skipPermission: true, defer: 'never' });
-    const hook = fake.config?.hooks?.onPreToolUse;
+    expect(fake.config?.tools?.definitions?.[0]).toMatchObject({
+      skipPermission: true,
+      defer: 'never',
+    });
+    const hook = fake.config?.hooks?.handlers?.onPreToolUse;
     expect(
       await hook?.(
         {
@@ -841,11 +1016,11 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
         { sessionId: 's' },
       ),
     ).toMatchObject({ permissionDecision: 'deny' });
-    const permission = fake.config?.onPermissionRequest;
+    const permission = fake.config?.permissions?.onRequest;
     expect(
       await permission?.(
         { kind: 'shell', fullCommandText: 'rm -rf /' } as Parameters<
-          NonNullable<SessionConfig['onPermissionRequest']>
+          NonNullable<NonNullable<CreateSessionOptions['permissions']>['onRequest']>
         >[0],
         { sessionId: 's' },
       ),
@@ -878,6 +1053,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
         tools: [
           { name: 'studio_read_file', description: 'Read' },
           { name: 'studio_ask_human', description: 'Ask' },
+          { name: 'tool_search_tool', description: 'Search' },
           {
             name: runtimeName,
             description: 'Read story',
@@ -889,7 +1065,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       });
       let decision: unknown;
       fake.setOnSend(() => {
-        decision = fake.config!.hooks!.onPreToolUse!(
+        decision = fake.config!.hooks?.handlers!.onPreToolUse!(
           {
             sessionId: 's',
             timestamp: new Date(),
@@ -904,19 +1080,23 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       });
       await adapter.run(run, callbacks, new AbortController().signal);
       expect(await decision).toEqual({});
-      expect(fake.config?.availableTools).toEqual([
+      expect(fake.config?.tools?.availableTools).toEqual([
         'studio_read_file',
         'studio_ask_human',
+        'tool_search_tool',
         runtimeName,
       ]);
-      expect(fake.config?.customAgents?.[0].tools).toEqual([
+      expect(fake.config?.agents?.definitions?.[0].tools).toEqual([
         'studio_read_file',
         'studio_ask_human',
+        'tool_search_tool',
         runtimeName,
         namespacedName,
       ]);
-      expect(fake.config?.customAgents?.[0].prompt).not.toContain(run.agent.instructions);
-      expect(fake.config?.managedSettings?.permissions?.ask).toEqual([`Mcp(${namespacedName})`]);
+      expect(fake.config?.agents?.definitions?.[0].prompt).not.toContain(run.agent.instructions);
+      expect(fake.config?.policy?.managedSettings?.permissions?.ask).toEqual([
+        `Mcp(${namespacedName})`,
+      ]);
       expect(fake.session.rpc.permissions.configure).toHaveBeenCalledWith(
         expect.objectContaining({
           approveAllReadPermissionRequests: false,
@@ -960,7 +1140,12 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     const run = input();
     run.preparedPrompt = 'Exact reviewed prompt';
     await adapter.run(run, callbacks, new AbortController().signal);
-    expect(fake.session.send).toHaveBeenCalledWith({ prompt: 'Exact reviewed prompt' });
+    expect(fake.session.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        prompt: 'Exact reviewed prompt',
+        responseSchema: expect.anything(),
+      }),
+    );
   });
   it('waits for a real human answer inside the same run', async () => {
     let answer!: (value: string) => void;
@@ -972,7 +1157,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     );
     let toolResponse: unknown;
     fake.setOnSend(() => {
-      const tool = fake.config!.tools!.find((t) => t.name === 'studio_ask_human')!;
+      const tool = fake.config!.tools?.definitions!.find((t) => t.name === 'studio_ask_human')!;
       void Promise.resolve(
         tool.handler!(
           { question: 'Quel périmètre ?', choices: ['A', 'B'], allowFreeform: false },
@@ -1008,7 +1193,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
         }),
     );
     fake.setOnSend(() => {
-      const tool = fake.config!.tools!.find((t) => t.name === 'studio_ask_human')!;
+      const tool = fake.config!.tools?.definitions!.find((t) => t.name === 'studio_ask_human')!;
       void Promise.resolve(
         tool.handler!(
           { question: 'Ton choix ?' },
@@ -1030,7 +1215,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
   });
   it('rejects absent human dialogs instead of inventing a default answer', async () => {
     fake.setOnSend(() => {
-      const tool = fake.config!.tools!.find((t) => t.name === 'studio_ask_human')!;
+      const tool = fake.config!.tools?.definitions!.find((t) => t.name === 'studio_ask_human')!;
       void Promise.resolve(
         tool.handler!(
           { question: 'Question ?' },
@@ -1049,7 +1234,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     const controller = new AbortController();
     callbacks.onQuestion = vi.fn(() => new Promise<string>(() => {}));
     fake.setOnSend(() => {
-      const tool = fake.config!.tools!.find((t) => t.name === 'studio_ask_human')!;
+      const tool = fake.config!.tools?.definitions!.find((t) => t.name === 'studio_ask_human')!;
       void Promise.resolve(
         tool.handler!(
           { question: 'Question ?' },
@@ -1146,9 +1331,11 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     expect(fake.client.resumeSession).toHaveBeenCalledWith(
       'previous-session',
       expect.objectContaining({
-        availableTools: ['studio_read_file', 'studio_ask_human'],
         allowTranscriptRecovery: false,
-        agent: 'feature-studio',
+        tools: expect.objectContaining({
+          availableTools: ['studio_read_file', 'studio_ask_human'],
+        }),
+        agents: expect.objectContaining({ selected: 'feature-studio' }),
       }),
     );
     expect(fake.client.createSession).not.toHaveBeenCalled();
@@ -1264,6 +1451,7 @@ describe('human questions and canonical approved context', () => {
       artifact: { name: 'spec', content: 'OBSOLETE', updatedAt: '' },
     };
     const current = { ...old, artifact: { name: 'spec', content: 'CURRENT', updatedAt: '' } };
+    run.step.dependsOn = ['upstream'];
     run.feature.steps.push({
       ...run.step,
       id: 'upstream',

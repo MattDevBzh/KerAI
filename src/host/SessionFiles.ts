@@ -25,7 +25,11 @@ export async function privateFile(root: string, fragment: string, create = false
       throw error;
     });
     if (!stat && create && index < parts.length - 1) {
-      await mkdir(current, { mode: 0o700 });
+      await mkdir(current, { mode: 0o700 }).catch((error: NodeJS.ErrnoException) => {
+        // Independent immutable session writes can discover the same missing parent.
+        // Reinspect below, including link/type checks, before trusting a concurrent mkdir.
+        if (error.code !== 'EEXIST') throw error;
+      });
       stat = await lstat(current);
     }
     if (stat?.isSymbolicLink() || (stat?.isFile() && stat.nlink !== 1))

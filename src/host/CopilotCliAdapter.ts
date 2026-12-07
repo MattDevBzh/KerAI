@@ -4,8 +4,16 @@ import { taskBoardTools } from './TaskBoardTools';
 import { CANVAS_TOOLS, copilotCanvas } from './CopilotCanvas';
 import { imageAttachments, assertVision } from './Images';
 import type { ImageAttachment } from '../shared/images';
-import type { ModelInfo } from '@github/copilot-sdk';
-import { randomUUID } from 'node:crypto';
+import type { Model } from '@microsoft/copilot-sdk';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  responseContract,
+  decodeStructuredResponse,
+  nativeCitations,
+  runtimeBudget,
+  occasionalTool,
+} from './SdkCapabilities';
+import type { NativeCitation } from '../shared/sdk';
 import { accountCredits, type AccountCredits } from '../shared/credits';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -17,10 +25,10 @@ import {
   RuntimeConnection,
   type CopilotClientOptions,
   type CopilotSession,
-  type SessionConfig,
+  type CreateSessionOptions,
   type SessionEvent,
   type Tool,
-} from '@github/copilot-sdk';
+} from '@microsoft/copilot-sdk';
 import type {
   AgentAdapter,
   Question,
@@ -103,6 +111,8 @@ async function withSignal<T>(work: Promise<T>, signal: AbortSignal): Promise<T> 
 function numeric(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
+const mayLeaveNativeProcesses = (tool: string) =>
+  /^(?:bash|powershell|shell|task|(?:read|write|stop|list)_(?:bash|powershell))$/.test(tool);
 
 /** Only this explicit block is interpreted as questions; ordinary code JSON remains an artifact. */
 export function parseQuestions(content: string): { content: string; questions: Question[] } {
@@ -224,7 +234,7 @@ export class CopilotCliAdapter implements AgentAdapter {
       controller: AbortController;
       changing: boolean;
       accepting: boolean;
-      model?: ModelInfo;
+      model?: Model;
       sends: Set<Promise<string>>;
       secrets: Set<string>;
     }
@@ -235,6 +245,68 @@ export class CopilotCliAdapter implements AgentAdapter {
   private readonly runs = new Set<AbortController>();
   private disposed = false;
   private quotaClient: CopilotClient | undefined;
+  private idleRuntime?: {
+    client: CopilotClient;
+    key: string;
+    timer: ReturnType<typeof setTimeout>;
+  };
+  private readonly runtimeKeys = new Map<CopilotClient, string>();
+
+  private async acquireRuntime(
+    secrets: Set<string>,
+    instructions: boolean,
+  ): Promise<CopilotClient> {
+    const path =
+      typeof this.options.cliPath === 'function' ? this.options.cliPath() : this.options.cliPath;
+    // Credentials/environment are hashed, never persisted or logged. A changed launch profile
+    // retires the idle process; session tools, permissions and workspace are reapplied separately.
+    const key = createHash('sha256')
+      .update(JSON.stringify([path, instructions, [...secrets].sort(), process.env]))
+      .digest('hex');
+    const idle = this.idleRuntime;
+    this.idleRuntime = undefined;
+    if (idle) {
+      clearTimeout(idle.timer);
+      if (idle.key === key && !this.disposed) return idle.client;
+      await this.close(idle.client);
+    }
+    const client = await this.newClient(secrets, instructions);
+    this.runtimeKeys.set(client, key);
+    return client;
+  }
+
+  private async releaseRuntime(client: CopilotClient, session: CopilotSession): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await Promise.race([
+        session.disconnect(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Détachement Copilot trop lent.')), 1500);
+        }),
+      ]);
+    } catch {
+      await this.close(client);
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
+    const key = this.runtimeKeys.get(client);
+    if (!key || this.disposed) {
+      await this.close(client);
+      return;
+    }
+    const previous = this.idleRuntime;
+    if (previous) clearTimeout(previous.timer);
+    const expiry = setTimeout(() => {
+      if (this.idleRuntime?.client === client) this.idleRuntime = undefined;
+      void this.close(client);
+    }, 120_000);
+    expiry.unref?.();
+    this.idleRuntime = { client, key, timer: expiry };
+    // Publish the replacement before awaiting teardown so another run cannot acquire
+    // a process currently being closed by this release.
+    if (previous) await this.close(previous.client);
+  }
   constructor(private readonly options: CopilotCliAdapterOptions) {}
 
   /** Account metadata only: no session, prompt, model call or project tools. */
@@ -303,7 +375,8 @@ export class CopilotCliAdapter implements AgentAdapter {
     };
     delete (env as NodeJS.ProcessEnv).NODE_OPTIONS;
     const settings: CopilotClientOptions = {
-      connection: RuntimeConnection.forStdio({
+      mode: 'coding-agent',
+      runtime: RuntimeConnection.forSpawnedStdio({
         path: this.options.launcherPath ?? join(__dirname, 'copilot-launcher.js'),
         args: [
           launch.configPath,
@@ -311,13 +384,12 @@ export class CopilotCliAdapter implements AgentAdapter {
           '--disable-builtin-mcps',
           '--disallow-temp-dir',
         ],
+        workingDirectory: directory,
+        baseDirectory: directory,
+        env: env,
       }),
-      workingDirectory: directory,
-      baseDirectory: directory,
-      useLoggedInUser: true,
-      enableRemoteSessions: false,
-      logLevel: 'none',
-      env,
+      github: { useLoggedInUser: true },
+      observability: { logLevel: 'none' },
     };
     try {
       const client = this.options.clientFactory
@@ -377,6 +449,11 @@ export class CopilotCliAdapter implements AgentAdapter {
       await launch?.dispose();
       this.launches.delete(client);
       this.clients.delete(client);
+      this.runtimeKeys.delete(client);
+      if (this.idleRuntime?.client === client) {
+        clearTimeout(this.idleRuntime.timer);
+        this.idleRuntime = undefined;
+      }
     }
   }
 
@@ -395,8 +472,8 @@ export class CopilotCliAdapter implements AgentAdapter {
       executable = { cliPath: launch.executable, cliSource: launch.source };
       await withSignal(client.start(), controller.signal);
       const status = await withSignal(client.getStatus(), controller.signal);
-      if (status.protocolVersion < 3)
-        throw new Error(`Protocole ${status.protocolVersion} incompatible : JSON-RPC v3 requis.`);
+      if (status.protocolVersion < 4)
+        throw new Error(`Protocole ${status.protocolVersion} incompatible : JSON-RPC v4 requis.`);
       const auth = await withSignal(client.getAuthStatus(), controller.signal);
       if (!auth.isAuthenticated)
         return {
@@ -426,7 +503,7 @@ export class CopilotCliAdapter implements AgentAdapter {
             name: m.name,
             multiplier: m.billing?.multiplier,
             reasoningEfforts: m.supportedReasoningEfforts,
-            vision: m.capabilities?.supports.vision,
+            vision: m.capabilities?.supports?.vision,
           })),
       };
     } catch (error) {
@@ -465,26 +542,28 @@ export class CopilotCliAdapter implements AgentAdapter {
       session = await withSignal(
         client.createSession({
           sessionId: randomUUID(),
-          tools: [],
-          availableTools: [],
-          mcpServers: plan.servers,
           workingDirectory: join(this.options.storagePath, 'copilot-runtime'),
           enableConfigDiscovery: false,
-          skipCustomInstructions: true,
-          enableFileHooks: false,
-          enableSkills: false,
-          enableHostGitOperations: false,
-          enableSessionStore: false,
-          enableOnDemandInstructionDiscovery: false,
-          skipEmbeddingRetrieval: true,
-          memory: { enabled: false },
-          remoteSession: 'off',
-          mcpOAuthTokenStorage: 'in-memory',
-          onPermissionRequest: () => ({
-            kind: 'reject',
-            feedback: 'La découverte MCP ne permet aucune exécution d’outil.',
-          }),
-          hooks: { onPreToolUse: () => ({ permissionDecision: 'deny' }) },
+          tools: { definitions: [], availableTools: [] },
+          mcp: { servers: plan.servers, oauthTokenStorage: 'in-memory' },
+          instructions: { skipCustomInstructions: true, onDemandDiscovery: false },
+          hooks: {
+            enableRepositoryHooks: false,
+            handlers: { onPreToolUse: () => ({ permissionDecision: 'deny' }) },
+          },
+          skills: { enabled: false },
+          git: { enableHostGitOperations: false },
+          state: {
+            enableCrossSessionStore: false,
+            skipEmbeddingRetrieval: true,
+            memory: { enabled: false },
+          },
+          permissions: {
+            onRequest: () => ({
+              kind: 'reject',
+              feedback: 'La découverte MCP ne permet aucune exécution d’outil.',
+            }),
+          },
         }),
         controller.signal,
       );
@@ -575,15 +654,21 @@ export class CopilotCliAdapter implements AgentAdapter {
         Math.max(1, remaining),
       );
     };
+    let waitingStarted = 0,
+      waitingForHumanMs = 0;
     const humanWait = async <T>(work: () => Promise<T>): Promise<T> => {
       if (waiting++ === 0) {
+        waitingStarted = Date.now();
         clearTimeout(timer);
         remaining -= Date.now() - started;
       }
       try {
         return await work();
       } finally {
-        if (--waiting === 0 && !controller.signal.aborted) armTimer();
+        if (--waiting === 0) {
+          waitingForHumanMs += Date.now() - waitingStarted;
+          if (!controller.signal.aborted) armTimer();
+        }
       }
     };
     armTimer();
@@ -606,7 +691,11 @@ export class CopilotCliAdapter implements AgentAdapter {
     let unsubscribe: (() => void) | undefined;
     let abortRuntime: (() => void) | undefined;
     let secrets = new Set<string>();
-    let selectedImageModel: ModelInfo | undefined;
+    let selectedImageModel: Model | undefined;
+    let completed = false;
+    let runtimeReusable = true;
+    const contract = responseContract(input, native);
+    const budget = runtimeBudget(input);
     const emit = (kind: RunEvent['kind'], message: string) =>
       callbacks.onEvent({
         id: randomUUID(),
@@ -615,6 +704,8 @@ export class CopilotCliAdapter implements AgentAdapter {
         message: redactMcp(message, secrets),
       });
     try {
+      if (budget.remainingNanoAiu === 0 || budget.remainingTokens === 0)
+        throw new Error('Budget déjà atteint. Ajuste le budget avant de reprendre cette étape.');
       connecting('Préparation des connexions Copilot et MCP');
       const mcp = await withSignal(
         resolveMcpPlan(
@@ -625,7 +716,7 @@ export class CopilotCliAdapter implements AgentAdapter {
       );
       secrets = mcp.secrets;
       client = await withSignal<CopilotClient>(
-        this.newClient(secrets, native).then(async (created) => {
+        this.acquireRuntime(secrets, native).then(async (created) => {
           if (controller.signal.aborted) {
             await this.close(created);
             throw cancelled(controller.signal);
@@ -635,7 +726,7 @@ export class CopilotCliAdapter implements AgentAdapter {
         controller.signal,
       );
       if (controller.signal.aborted) throw cancelled(controller.signal);
-      connecting('Démarrage du CLI Copilot');
+      connecting('Connexion au runtime Copilot isolé');
       await withSignal(client.start(), controller.signal);
       connecting('Vérification du compte Copilot');
       const auth = await withSignal(client.getAuthStatus(), controller.signal);
@@ -791,6 +882,8 @@ export class CopilotCliAdapter implements AgentAdapter {
       const mcpAskRules = [...mcp.grants.values()]
         .filter((g) => !g.autoApproveReadOnly)
         .map((g) => `Mcp(${g.serverId}/${g.toolName})`);
+      const searchEnabled = tools.some((t) => occasionalTool(t.name)) || mcp.grants.size > 0;
+      if (searchEnabled) allowed.add('tool_search_tool');
       const allAllowed = [...allowed, ...mcp.grants.keys()];
       // CLI 1.0.63 custom agents require server/tool aliases; newer SDK docs use server-tool.
       // Both denote the same explicit grant. The session allowlist + catalog verification stays exact.
@@ -806,7 +899,7 @@ export class CopilotCliAdapter implements AgentAdapter {
         (input.step.model ?? input.agent.model) ||
         input.settings.defaultModel ||
         (input.images?.length
-          ? models.find((m) => m.policy?.state !== 'disabled' && m.capabilities?.supports.vision)
+          ? models.find((m) => m.policy?.state !== 'disabled' && m.capabilities?.supports?.vision)
               ?.id
           : undefined);
       if (
@@ -821,185 +914,30 @@ export class CopilotCliAdapter implements AgentAdapter {
         input.step.reasoning &&
         (!chosen ||
           !chosen.supportedReasoningEfforts?.includes(
-            input.step.reasoning as NonNullable<SessionConfig['reasoningEffort']>,
+            input.step.reasoning as NonNullable<
+              NonNullable<CreateSessionOptions['inference']>['reasoningEffort']
+            >,
           ))
       )
         throw new Error('Ce modèle ne propose pas ce niveau de raisonnement.');
-      const config: SessionConfig = {
+      const config: CreateSessionOptions = {
         sessionId: randomUUID(),
         model: requestedModel,
-        reasoningEffort: input.step.reasoning as SessionConfig['reasoningEffort'],
         workingDirectory: input.workspacePath,
-        streaming: true,
         ...(canvasEnabled
           ? {
-              canvases: [
-                copilotCanvas(callbacks, controller.signal, (text) => redactMcp(text, secrets)),
-              ],
-              canvasProvider: { id: 'kerai', name: 'KerAI' },
-              requestCanvasRenderer: true,
-              requestExtensions: false,
+              canvases: {
+                definitions: [
+                  copilotCanvas(callbacks, controller.signal, (text) => redactMcp(text, secrets)),
+                ],
+                provider: { id: 'kerai', name: 'KerAI' },
+                requestRenderer: true,
+              },
+              extensions: { enabled: false },
             }
           : {}),
-        tools: tools.map((t) => ({ ...t, skipPermission: true, defer: 'never' })),
-        // Exact custom names work on older v3 runtimes too. No wildcards or builtin aliases.
-        availableTools: native ? [...nativeTools, ...allAllowed] : allAllowed,
-        excludedTools: native
-          ? ['task', 'web_search', ...(webTools.length ? [] : ['web_fetch'])]
-          : [
-              'bash',
-              'powershell',
-              'shell',
-              'edit',
-              'create',
-              'view',
-              'glob',
-              'grep',
-              'rg',
-              'task',
-              'web_fetch',
-              'web_search',
-              'ask_user',
-            ],
         enableConfigDiscovery: false,
-        enableFileHooks: false,
-        skipCustomInstructions: !native,
-        enableSkills: native && skills.byName.size > 0,
-        includedBuiltinSkills: [],
-        skillProvider: native && skills.byName.size ? skills.provider : undefined,
-        skillDirectories: [],
-        pluginDirectories: [],
-        mcpServers: mcp.servers,
-        managedSettings:
-          !native && mcp.grants.size
-            ? {
-                permissions: {
-                  disableBypassPermissionsMode: 'disable',
-                  disableAssistedPermissionsMode: true,
-                  ask: mcpAskRules,
-                },
-              }
-            : undefined,
-        mcpOAuthTokenStorage: 'in-memory',
-        enableHostGitOperations: false,
-        enableSessionStore: false,
-        enableExperimentalMode: false,
         ...(native ? nativeGates : {}),
-        skipEmbeddingRetrieval: true,
-        embeddingCacheStorage: 'in-memory',
-        enableOnDemandInstructionDiscovery: native,
-        onEvent: native
-          ? (event) => {
-              if (
-                !contextEventsReady &&
-                (event.type === 'skill.invoked' || event.type === 'system.notification')
-              )
-                earlyContextEvents.push(event);
-            }
-          : undefined,
-        memory: { enabled: false },
-        remoteSession: 'off',
-        includeSubAgentStreamingEvents: true,
-        customAgentsLocalOnly: true,
-        infiniteSessions: { enabled: true },
-        onUserInputRequest: native
-          ? async (request) => {
-              if (!callbacks.onQuestion) throw new Error('Dialogue humain indisponible.');
-              const answer = await humanWait(() =>
-                withSignal(
-                  callbacks.onQuestion!({
-                    question: redactMcp(request.question, secrets),
-                    choices: request.choices?.map((choice) => redactMcp(choice, secrets)),
-                    allowFreeform: request.allowFreeform ?? true,
-                  }),
-                  controller.signal,
-                ),
-              );
-              if (
-                !answer.trim() ||
-                (request.allowFreeform === false &&
-                  request.choices &&
-                  !request.choices.includes(answer))
-              )
-                throw new Error('Réponse humaine invalide.');
-              if (redactMcp(answer, secrets) !== answer)
-                throw new Error('Un secret ne peut pas être transmis dans une réponse au modèle.');
-              return { answer, wasFreeform: !request.choices?.includes(answer) };
-            }
-          : undefined,
-        onPermissionRequest: (request) =>
-          controller.signal.aborted
-            ? { kind: 'reject', feedback: 'Tentative annulée ou terminée.' }
-            : humanWait(() =>
-                withSignal(
-                  native
-                    ? decideNativePermission(
-                        request,
-                        (session && this.nativeSessions.get(session.sessionId)?.mode) ||
-                          permissionMode,
-                        async (prompt) => {
-                          if (!callbacks.onNativePermission) return false;
-                          if (prompt.details.length > 30000)
-                            throw new Error(
-                              'Demande de permission trop longue pour être présentée intégralement. Réduis la taille de l’action.',
-                            );
-                          const allowed = await callbacks.onNativePermission({
-                            ...prompt,
-                            details: redactMcp(prompt.details, secrets),
-                          });
-                          emit(
-                            'info',
-                            `Permission Copilot ${request.kind} : ${allowed === 'remembered' ? 'accord de session appliqué' : allowed ? 'accordée par l’utilisateur' : 'refusée'}.`,
-                          );
-                          return allowed;
-                        },
-                        input.workspacePath,
-                      )
-                    : decideMcpPermission(mcp, request, input.step.policy, callbacks),
-                  controller.signal,
-                ),
-              ),
-        hooks: {
-          onPreToolUse: async (request) => {
-            if (
-              callbacks.navigationBlocked?.() &&
-              request.toolName !== 'ask_user' &&
-              request.toolName !== 'studio_ask_human'
-            )
-              return {
-                permissionDecision: 'deny',
-                permissionDecisionReason:
-                  'Contexte de navigation à compléter. Termine le compte rendu ; l’intervention du Navigateur et la reprise sont décidées par l’humain.',
-              };
-            if (request.toolName === 'skill') {
-              const name = (request.toolArgs as { skill?: unknown } | null)?.skill;
-              if (
-                typeof name !== 'string' ||
-                !skills.byName.has(name) ||
-                skills.byName.get(name)!.descriptor.disableModelInvocation
-              )
-                return {
-                  permissionDecision: 'deny',
-                  permissionDecisionReason:
-                    'Compétence absente du catalogue sélectionné ou réservée au préchargement explicite.',
-                };
-            }
-            if (
-              (!allowed.has(request.toolName) &&
-                !mcp.grants.has(request.toolName) &&
-                !(native && nativeTools.includes(request.toolName))) ||
-              controller.signal.aborted
-            )
-              return {
-                permissionDecision: 'deny',
-                permissionDecisionReason:
-                  'Outil hors du périmètre Feature Studio ou tentative annulée.',
-              };
-            if (native) await callbacks.onNativeToolStart?.(request.toolName, request.toolArgs);
-            // Hook 'ask' creates kind:'hook' without a readOnly attestation; use native MCP asks.
-            return {};
-          },
-        },
         systemMessage: {
           mode: 'append',
           content: input.observation
@@ -1014,41 +952,282 @@ export class CopilotCliAdapter implements AgentAdapter {
                     ? 'Tu exécutes une étape Feature Studio avec les outils natifs Copilot et les permissions décidées par l’humain. Utilise ask_user pour les questions humaines. Termine avec le livrable Markdown. Arrête les processus de travail avant de terminer ; ne détache aucun service en arrière-plan sans demande humaine explicite.'
                     : 'Tu exécutes une seule étape Feature Studio. Les restrictions sont appliquées par les outils hôtes. Termine avec le livrable Markdown et les questions structurées nécessaires.',
         },
-        customAgents: [
-          {
-            name: 'feature-studio',
-            displayName: input.agent.name,
-            description: input.agent.description,
-            // Role instructions appear once in the exact business prompt shown in preview.
-            prompt:
-              'Les instructions du rôle figurent dans le prompt. Utilise uniquement le catalogue autorisé.',
-            tools: native ? [...nativeTools, ...agentAllowed] : agentAllowed,
-            // Explicitly selected manual-only skills keep their original invocation policy.
-            // Copilot preloads them for this agent; ordinary skills remain lazy.
-            skills: native
-              ? [...skills.byName.values()]
-                  .filter((item) => item.descriptor.disableModelInvocation)
-                  .map((item) => item.descriptor.name)
-              : undefined,
-            infer: false,
+        inference: {
+          enableCitations: true,
+          reasoningEffort: input.step.reasoning as NonNullable<
+            CreateSessionOptions['inference']
+          >['reasoningEffort'],
+        },
+        events: {
+          streaming: true,
+          onEvent: native
+            ? (event) => {
+                if (
+                  !contextEventsReady &&
+                  (event.type === 'skill.invoked' || event.type === 'system.notification')
+                )
+                  earlyContextEvents.push(event);
+              }
+            : undefined,
+          includeSubAgentStreamingEvents: true,
+        },
+        tools: {
+          definitions: tools.map((t) => ({
+            ...t,
+            skipPermission: true,
+            defer: occasionalTool(t.name) ? 'auto' : 'never',
+          })),
+          search: { enabled: searchEnabled, deferThreshold: 1 },
+          availableTools: native ? [...nativeTools, ...allAllowed] : allAllowed,
+          excludedTools: native
+            ? ['task', 'web_search', ...(webTools.length ? [] : ['web_fetch'])]
+            : [
+                'bash',
+                'powershell',
+                'shell',
+                'edit',
+                'create',
+                'view',
+                'glob',
+                'grep',
+                'rg',
+                'task',
+                'web_fetch',
+                'web_search',
+                'ask_user',
+              ],
+        },
+        hooks: {
+          enableRepositoryHooks: false,
+          handlers: {
+            onPreToolUse: async (request) => {
+              // Even a successful foreground shell can have detached children. Preserve
+              // the previous teardown behavior for every terminal/subagent-capable run.
+              if (mayLeaveNativeProcesses(request.toolName)) runtimeReusable = false;
+              if (
+                callbacks.navigationBlocked?.() &&
+                request.toolName !== 'ask_user' &&
+                request.toolName !== 'studio_ask_human'
+              )
+                return {
+                  permissionDecision: 'deny',
+                  permissionDecisionReason:
+                    'Contexte de navigation à compléter. Termine le compte rendu ; l’intervention du Navigateur et la reprise sont décidées par l’humain.',
+                };
+              if (request.toolName === 'skill') {
+                const name = (request.toolArgs as { skill?: unknown } | null)?.skill;
+                if (
+                  typeof name !== 'string' ||
+                  !skills.byName.has(name) ||
+                  skills.byName.get(name)!.descriptor.disableModelInvocation
+                )
+                  return {
+                    permissionDecision: 'deny',
+                    permissionDecisionReason:
+                      'Compétence absente du catalogue sélectionné ou réservée au préchargement explicite.',
+                  };
+              }
+              if (
+                (!allowed.has(request.toolName) &&
+                  !mcp.grants.has(request.toolName) &&
+                  !(native && nativeTools.includes(request.toolName))) ||
+                controller.signal.aborted
+              )
+                return {
+                  permissionDecision: 'deny',
+                  permissionDecisionReason:
+                    'Outil hors du périmètre Feature Studio ou tentative annulée.',
+                };
+              if (native) await callbacks.onNativeToolStart?.(request.toolName, request.toolArgs);
+              // Hook 'ask' creates kind:'hook' without a readOnly attestation; use native MCP asks.
+              return {};
+            },
           },
-        ],
-        agent: 'feature-studio',
+        },
+        instructions: { skipCustomInstructions: !native, onDemandDiscovery: native },
+        skills: {
+          enabled: native && skills.byName.size > 0,
+          includedBuiltinSkills: [],
+          provider: native && skills.byName.size ? skills.provider : undefined,
+          directories: [],
+        },
+        plugins: { directories: [] },
+        mcp: { servers: mcp.servers, oauthTokenStorage: 'in-memory' },
+        policy: {
+          managedSettings:
+            !native && mcp.grants.size
+              ? {
+                  permissions: {
+                    disableBypassPermissionsMode: 'disable',
+                    disableAssistedPermissionsMode: true,
+                    ask: mcpAskRules,
+                  },
+                }
+              : undefined,
+        },
+        git: { enableHostGitOperations: false },
+        state: {
+          enableCrossSessionStore: false,
+          skipEmbeddingRetrieval: true,
+          embeddingCacheStorage: 'in-memory',
+          memory: { enabled: false },
+          infiniteSessions: { enabled: true },
+        },
+        experiments: { enableExperimentalMode: native },
+        agents: {
+          localDiscoveryOnly: true,
+          definitions: [
+            {
+              name: 'feature-studio',
+              displayName: input.agent.name,
+              description: input.agent.description,
+              // Role instructions appear once in the exact business prompt shown in preview.
+              prompt:
+                'Les instructions du rôle figurent dans le prompt. Utilise uniquement le catalogue autorisé.',
+              tools: native ? [...nativeTools, ...agentAllowed] : agentAllowed,
+              // Explicitly selected manual-only skills keep their original invocation policy.
+              // Copilot preloads them for this agent; ordinary skills remain lazy.
+              skills: native
+                ? [...skills.byName.values()]
+                    .filter((item) => item.descriptor.disableModelInvocation)
+                    .map((item) => item.descriptor.name)
+                : undefined,
+              infer: false,
+            },
+          ],
+          selected: 'feature-studio',
+        },
+        execution: { maxToolTurns: budget.maxToolTurns, limits: budget.limits },
+        interaction: {
+          autoModeRecovery: Boolean(callbacks.onQuestion),
+          onAutoModeSwitchRequest: callbacks.onQuestion
+            ? async (request) => {
+                if (
+                  !request.autoModeRecovery ||
+                  controller.signal.aborted ||
+                  session?.capabilities.ui?.autoModeRecovery !== true
+                )
+                  return 'no';
+                const answer = await humanWait(() =>
+                  withSignal(
+                    callbacks.onQuestion!({
+                      question: `Le modèle ${redactMcp(request.autoModeRecovery!.originalModel, secrets)} est temporairement indisponible. Continuer la même demande avec Auto ? Le modèle et son coût peuvent changer.`,
+                      choices: ['Continuer avec Auto', 'Arrêter'],
+                      allowFreeform: false,
+                      requiresHuman: true,
+                    }),
+                    controller.signal,
+                  ),
+                );
+                emit(
+                  'info',
+                  answer === 'Continuer avec Auto'
+                    ? 'Reprise avec Auto autorisée par l’utilisateur.'
+                    : 'Reprise avec Auto refusée.',
+                );
+                return answer === 'Continuer avec Auto' ? 'yes' : 'no';
+              }
+            : undefined,
+          onUserInputRequest: native
+            ? async (request) => {
+                if (!callbacks.onQuestion) throw new Error('Dialogue humain indisponible.');
+                const answer = await humanWait(() =>
+                  withSignal(
+                    callbacks.onQuestion!({
+                      question: redactMcp(request.question, secrets),
+                      choices: request.choices?.map((choice) => redactMcp(choice, secrets)),
+                      allowFreeform: request.allowFreeform ?? true,
+                    }),
+                    controller.signal,
+                  ),
+                );
+                if (
+                  !answer.trim() ||
+                  (request.allowFreeform === false &&
+                    request.choices &&
+                    !request.choices.includes(answer))
+                )
+                  throw new Error('Réponse humaine invalide.');
+                if (redactMcp(answer, secrets) !== answer)
+                  throw new Error(
+                    'Un secret ne peut pas être transmis dans une réponse au modèle.',
+                  );
+                return { answer, wasFreeform: !request.choices?.includes(answer) };
+              }
+            : undefined,
+        },
+        permissions: {
+          onRequest: (request) =>
+            controller.signal.aborted
+              ? { kind: 'reject', feedback: 'Tentative annulée ou terminée.' }
+              : humanWait(() =>
+                  withSignal(
+                    native
+                      ? decideNativePermission(
+                          request,
+                          (session && this.nativeSessions.get(session.sessionId)?.mode) ||
+                            permissionMode,
+                          async (prompt) => {
+                            if (!callbacks.onNativePermission) return false;
+                            if (prompt.details.length > 30000)
+                              throw new Error(
+                                'Demande de permission trop longue pour être présentée intégralement. Réduis la taille de l’action.',
+                              );
+                            const allowed = await callbacks.onNativePermission({
+                              ...prompt,
+                              details: redactMcp(prompt.details, secrets),
+                            });
+                            emit(
+                              'info',
+                              `Permission Copilot ${request.kind} : ${allowed === 'remembered' ? 'accord de session appliqué' : allowed ? 'accordée par l’utilisateur' : 'refusée'}.`,
+                            );
+                            return allowed;
+                          },
+                          input.workspacePath,
+                        )
+                      : decideMcpPermission(mcp, request, input.step.policy, callbacks),
+                    controller.signal,
+                  ),
+                ),
+        },
       };
+      if (contract?.kind === 'deliverable' && config.systemMessage?.mode === 'append')
+        config.systemMessage.content +=
+          '\nFormat final natif : réponds avec l’objet JSON imposé par responseSchema. Place le livrable Markdown dans content, les questions dans questions (choices=null si libres), et le verdict dans review (null sans revue). Ne duplique aucun bloc feature-studio-questions/review dans content.';
       connecting(
         input.resumeSessionId
           ? 'Reconnexion de la conversation Copilot'
           : 'Création de la conversation Copilot',
       );
-      session = input.resumeSessionId
-        ? await withSignal(
-            client.resumeSession(input.resumeSessionId, {
+      const createConfiguredSession = () =>
+        input.resumeSessionId
+          ? client!.resumeSession(input.resumeSessionId, {
               ...config,
               allowTranscriptRecovery: false,
-            }),
-            controller.signal,
-          )
-        : await withSignal(client.createSession(config), controller.signal);
+            })
+          : client!.createSession(config);
+      try {
+        session = await withSignal(createConfiguredSession(), controller.signal);
+      } catch (error) {
+        // Enrollment is acknowledged by the runtime. An unsupported optional capability is
+        // retried only before any prompt; there is never a model request resend here.
+        if (
+          !config.interaction?.autoModeRecovery ||
+          errorMessage(error) !== 'The runtime does not support autoModeRecovery' ||
+          controller.signal.aborted
+        )
+          throw error;
+        if (!input.resumeSessionId && config.sessionId) {
+          await withSignal(client!.deleteSession(config.sessionId), controller.signal);
+          config.sessionId = randomUUID();
+        }
+        config.interaction.autoModeRecovery = false;
+        emit(
+          'info',
+          'La récupération Auto n’est pas disponible pour ce runtime et cette connexion. Le modèle sélectionné est conservé.',
+        );
+        session = await withSignal(createConfiguredSession(), controller.signal);
+      }
       callbacks.onSession(session.sessionId);
       connecting('Vérification des instructions, permissions et outils Copilot');
       const instructionReads = native
@@ -1119,6 +1298,11 @@ export class CopilotCliAdapter implements AgentAdapter {
         }
         await withSignal(session.rpc.tools.initializeAndValidate(), controller.signal);
         const catalog = await withSignal(session.rpc.tools.getCurrentMetadata(), controller.signal);
+        const catalogAllowed = new Set(allowed);
+        // Search is synthesized while preparing the model request, so it may be absent
+        // from pre-send metadata. Every domain tool must still be present and scoped.
+        if (!catalog.tools?.some((tool) => tool.name === 'tool_search_tool'))
+          catalogAllowed.delete('tool_search_tool');
         if (native) {
           if (!catalog.tools) throw new Error('Catalogue natif indisponible.');
           if (
@@ -1148,16 +1332,16 @@ export class CopilotCliAdapter implements AgentAdapter {
             );
           verifyMcpCatalog(
             catalog.tools.filter((tool) => !nativeTools.includes(tool.name)),
-            allowed,
+            catalogAllowed,
             mcp,
           );
-        } else verifyMcpCatalog(catalog.tools, allowed, mcp);
+        } else verifyMcpCatalog(catalog.tools, catalogAllowed, mcp);
       } catch (error) {
         if (controller.signal.aborted) throw cancelled(controller.signal);
         throw new Error(
           native
-            ? `Copilot natif indisponible avant tout prompt : ${errorMessage(error)} Couple de référence : SDK 1.0.20 et CLI 1.0.102. Vérifie la compatibilité de Feature Studio avec le CLI utilisé, puis relance le diagnostic.`
-            : `Exécution refusée avant tout prompt : confinement des outils non vérifiable. ${errorMessage(error)} SDK 1.0.20 ; MCP sélectionnés : ${input.mcpServers?.length ?? 0}. CLI : ${this.launches.get(client)?.executable ?? 'transport de test'}. Ce refus ne prouve pas que le CLI est trop ancien : conserve ce diagnostic pour identifier l’incompatibilité.`,
+            ? `Copilot natif indisponible avant tout prompt : ${errorMessage(error)} Couple de référence : SDK 2.0.9 et CLI 1.0.122. Vérifie la compatibilité de Feature Studio avec le CLI utilisé, puis relance le diagnostic.`
+            : `Exécution refusée avant tout prompt : confinement des outils non vérifiable. ${errorMessage(error)} SDK 2.0.9 ; MCP sélectionnés : ${input.mcpServers?.length ?? 0}. CLI : ${this.launches.get(client)?.executable ?? 'transport de test'}. Ce refus ne prouve pas que le CLI est trop ancien : conserve ce diagnostic pour identifier l’incompatibilité.`,
         );
       }
       emit(
@@ -1165,6 +1349,7 @@ export class CopilotCliAdapter implements AgentAdapter {
         `Catalogue vérifié : ${allowed.size} outils hôtes, ${mcp.grants.size} outils MCP sélectionnés. Session ${session.sessionId}.`,
       );
       let content = '';
+      let citations: NativeCitation[] = [];
       if (native)
         nativeActivity = new NativeActivityCollector(
           session.sessionId,
@@ -1189,6 +1374,12 @@ export class CopilotCliAdapter implements AgentAdapter {
       const onEvent = (event: SessionEvent) => {
         if (seen.has(event.id)) return;
         seen.add(event.id);
+        if (
+          event.agentId ||
+          event.type.startsWith('subagent.') ||
+          (event.type === 'tool.execution_start' && mayLeaveNativeProcesses(event.data.toolName))
+        )
+          runtimeReusable = false;
         if (native && !event.ephemeral) callbacks.onNativeEventId?.(event.id);
         const recordTrace = () => {
           if (
@@ -1226,6 +1417,19 @@ export class CopilotCliAdapter implements AgentAdapter {
           }
         };
         // Usage is consumed before any event/log callback, including runs later cancelled or rejected.
+        if (event.type === 'session.usage_info' && !event.agentId) {
+          usage ??= { source: 'measured' };
+          usage.context = { ...event.data, updatedAt: event.timestamp };
+          usage.waitingForHumanMs = waitingForHumanMs;
+          try {
+            callbacks.onUsage?.(structuredClone(usage));
+          } catch (error) {
+            const failure = new Error(redactMcp(errorMessage(error), secrets));
+            rejectIdle(failure);
+            controller.abort(failure);
+          }
+          return;
+        }
         if (event.type === 'assistant.usage') {
           const data = event.data;
           const usageId = data.accounting?.usageId
@@ -1265,6 +1469,7 @@ export class CopilotCliAdapter implements AgentAdapter {
             metric.incompleteTokens = true;
           if (!numeric(data.copilotUsage?.totalNanoAiu)) metric.incompleteCost = true;
           usage.model = actualModel;
+          usage.waitingForHumanMs = waitingForHumanMs;
           try {
             callbacks.onUsage?.(structuredClone(usage));
           } catch (error) {
@@ -1272,6 +1477,18 @@ export class CopilotCliAdapter implements AgentAdapter {
             rejectIdle(failure);
             controller.abort(failure);
             return;
+          }
+          if (
+            (budget.remainingNanoAiu !== undefined &&
+              (usage.cost ?? 0) >= budget.remainingNanoAiu) ||
+            (budget.remainingTokens !== undefined &&
+              (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0) >= budget.remainingTokens)
+          ) {
+            const failure = new Error(
+              'Budget atteint pendant cet appel. La consommation mesurée est conservée ; ajuste le budget avant de reprendre.',
+            );
+            rejectIdle(failure);
+            controller.abort(failure);
           }
           recordTrace();
           emit(
@@ -1306,7 +1523,8 @@ export class CopilotCliAdapter implements AgentAdapter {
             'assistant.message',
             'assistant.reasoning_delta',
             'assistant.reasoning',
-          ].includes(event.type)
+          ].includes(event.type) &&
+          !(contract && event.type === 'assistant.message_delta')
         ) {
           const data = event.data as {
             messageId?: string;
@@ -1323,6 +1541,21 @@ export class CopilotCliAdapter implements AgentAdapter {
           buffer.content = final
             ? redactMcp(data.content ?? '', secrets)
             : buffer.content + buffer.stream.push(data.deltaContent ?? '');
+          if (
+            contract?.kind === 'deliverable' &&
+            event.type === 'assistant.message' &&
+            !event.data.toolRequests?.length
+          ) {
+            try {
+              buffer.content = decodeStructuredResponse(
+                buffer.content,
+                contract.kind,
+                contract.requiresReview,
+              );
+            } catch {
+              buffer.content = 'Réponse structurée reçue ; validation en cours.';
+            }
+          }
           messageStreams.set(id, buffer);
           callbacks.onNativeMessage?.({
             id,
@@ -1330,6 +1563,9 @@ export class CopilotCliAdapter implements AgentAdapter {
             content: buffer.content,
             at: event.timestamp,
             complete: final,
+            ...(event.type === 'assistant.message'
+              ? { citations: nativeCitations(event, (text) => redactMcp(text, secrets)) }
+              : {}),
           });
         }
         switch (event.type) {
@@ -1339,11 +1575,14 @@ export class CopilotCliAdapter implements AgentAdapter {
           case 'assistant.message_delta':
             {
               const safe = stream.push(event.data.deltaContent);
-              if (safe) emit('message', safe);
+              if (safe && !contract) emit('message', safe);
             }
             break;
           case 'assistant.message':
-            if (!event.data.toolRequests?.length) content = event.data.content;
+            if (!event.data.toolRequests?.length) {
+              content = event.data.content;
+              citations = nativeCitations(event, (text) => redactMcp(text, secrets));
+            }
             break;
           case 'tool.execution_start':
             emit(
@@ -1357,6 +1596,14 @@ export class CopilotCliAdapter implements AgentAdapter {
               event.data.success ? 'Outil terminé.' : 'Échec d’un outil.',
             );
             break;
+          case 'session_limits_exhausted.requested': {
+            const failure = new Error(
+              'Plafond de crédits Copilot atteint. Ajuste le budget puis reprends la session.',
+            );
+            rejectIdle(failure);
+            controller.abort(failure);
+            break;
+          }
           case 'session.error':
             rejectIdle(new Error(event.data.message));
             emit('error', event.data.message);
@@ -1384,6 +1631,7 @@ export class CopilotCliAdapter implements AgentAdapter {
       await withSignal(
         session.send({
           prompt: input.preparedPrompt ?? buildPrompt(input),
+          ...(contract ? { responseSchema: contract.schema } : {}),
           ...(input.images?.length ? { attachments: imageAttachments(input.images) } : {}),
         }),
         controller.signal,
@@ -1393,7 +1641,7 @@ export class CopilotCliAdapter implements AgentAdapter {
       await Promise.allSettled(this.nativeSessions.get(session.sessionId)?.sends ?? []);
       {
         const remainder = stream.finish();
-        if (remainder) emit('message', remainder);
+        if (remainder && !contract) emit('message', remainder);
       }
       if (!content.trim())
         throw new Error(
@@ -1401,13 +1649,25 @@ export class CopilotCliAdapter implements AgentAdapter {
             ? 'Copilot a terminé sans réponse complète. Vous pouvez poursuivre la discussion.'
             : 'Copilot a terminé sans livrable final. Les fragments partiels ne sont pas validés comme livrable.',
         );
+      if (contract)
+        content = decodeStructuredResponse(
+          content,
+          contract.kind,
+          'requiresReview' in contract && contract.requiresReview,
+        );
       const parsed =
         input.mode === 'discussion'
           ? { content: redactMcp(content, secrets), questions: [] }
           : parseQuestions(redactMcp(content, secrets));
       const review = input.mode === 'discussion' ? undefined : parseReview(parsed.content);
+      completed = true;
+      if (usage) {
+        usage.waitingForHumanMs = waitingForHumanMs;
+        callbacks.onUsage?.(structuredClone(usage));
+      }
       return {
         ...parsed,
+        citations,
         sessionId: session.sessionId,
         model: actualModel,
         usage,
@@ -1417,6 +1677,15 @@ export class CopilotCliAdapter implements AgentAdapter {
     } catch (error) {
       if (controller.signal.aborted) throw cancelled(controller.signal);
       const message = redactMcp((await this.runtimeError(error, client)).message, secrets);
+      if (
+        contract &&
+        /response.?schema|json.?schema|structured output/i.test(message) &&
+        /support|invalid|unavailable/i.test(message)
+      )
+        throw new Error(
+          'Ce modèle ou ce fournisseur refuse le format structuré requis. Choisis un modèle compatible puis relance l’étape. Détail : ' +
+            message,
+        );
       if (error instanceof Error && error.message === message) throw error;
       throw new Error(message);
     } finally {
@@ -1426,9 +1695,12 @@ export class CopilotCliAdapter implements AgentAdapter {
       this.runs.delete(controller);
       if (abortRuntime) controller.signal.removeEventListener('abort', abortRuntime);
       unsubscribe?.();
+      const keepRuntime =
+        completed && runtimeReusable && !controller.signal.aborted && !this.disposed;
       if (!controller.signal.aborted)
         controller.abort(new RunCancelledError('Tentative terminée.'));
-      if (client) await this.close(client, session);
+      if (client && session && keepRuntime) await this.releaseRuntime(client, session);
+      else if (client) await this.close(client, session);
       if (session) this.nativeSessions.delete(session.sessionId);
       nativeActivity?.finish();
     }

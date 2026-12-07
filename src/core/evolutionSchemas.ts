@@ -64,7 +64,7 @@ export const launchSchema = z
       .max(100)
       .refine((files) => new Set(files).size === files.length, 'Fichiers dupliqués.')
       .optional(),
-    contextMode: z.enum(['all', 'empty']).optional(),
+    contextMode: z.enum(['relevant', 'all', 'empty']).optional(),
     contextBlocks: z
       .record(
         z
@@ -148,6 +148,7 @@ export const mcpServerSchema = z
   });
 export const budgetSchema = z
   .object({
+    maxToolTurns: z.number().int().min(1).max(1000).optional(),
     maxRuns: z.number().int().min(0).max(1000),
     maxTokens: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
     maxNanoAiu: z.number().nonnegative().finite().max(Number.MAX_SAFE_INTEGER).optional(),

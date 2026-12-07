@@ -12,7 +12,7 @@ import {
   compactionSource,
   contextSourceDigest,
 } from '../src/core/contextCompaction';
-import type { SessionEvent } from '@github/copilot-sdk';
+import type { SessionEvent } from '@microsoft/copilot-sdk';
 
 function input(): RunInput {
   const engine = new WorkflowEngine();
@@ -70,6 +70,46 @@ const entry: MemoryEntry = {
 };
 
 describe('deterministic context compiler', () => {
+  it('selects dependency reports by default, keeps other branches available and honors explicit choices', () => {
+    const data = input();
+    for (const [id, dependsOn] of [
+      ['spec', []],
+      ['plan', ['spec']],
+      ['unrelated', []],
+    ] as const) {
+      data.feature.steps.push({
+        ...structuredClone(data.step),
+        id,
+        dependsOn: [...dependsOn],
+        status: 'approved',
+        attempts: [
+          {
+            ...structuredClone(data.attempt),
+            id,
+            status: 'approved',
+            artifact: { name: `${id}.md`, content: `REPORT_${id}`, updatedAt: 'now' },
+          },
+        ],
+      });
+    }
+    data.step.dependsOn = ['plan'];
+    const preview = previewContext(data);
+    expect(preview.prompt).toContain('REPORT_spec');
+    expect(preview.prompt).toContain('REPORT_plan');
+    expect(preview.prompt).not.toContain('REPORT_unrelated');
+    expect(preview.sections.find((section) => section.id === 'artifact:unrelated')).toMatchObject({
+      enabled: false,
+      selectionReason: expect.stringContaining('Autre branche'),
+    });
+    data.launch!.contextBlocks = { 'artifact:unrelated': { enabled: true } };
+    expect(buildPrompt(data)).toContain('REPORT_unrelated');
+    data.launch!.contextBlocks = {};
+    data.launch!.contextMode = 'all';
+    expect(buildPrompt(data)).toContain('REPORT_unrelated');
+    data.launch!.contextMode = 'relevant';
+    data.automation = { reviewStepId: data.step.id, correctionStepId: 'plan' };
+    expect(buildPrompt(data)).toContain('REPORT_unrelated');
+  });
   it('counts the actual paid calls when an emoji crosses a chunk boundary', () => {
     const data = input();
     data.attempt.artifact = { name: 'dev.md', content: 'x', updatedAt: 'now' };

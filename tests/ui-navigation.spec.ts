@@ -48,9 +48,10 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
 }) => {
   await page.goto('/?demo=1');
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-  await expect(nav.getByRole('button')).toHaveCount(12);
-  const atelier = nav.getByRole('button', { name: 'Atelier', exact: true });
-  const devops = nav.getByRole('button', { name: 'DevOps', exact: true });
+  await expect(nav.locator('.nav-group-toggle')).toHaveCount(5);
+  await expect(nav.getByRole('button')).toHaveCount(9);
+  const atelier = nav.getByRole('button', { name: 'Bibliothèque, navigation', exact: true });
+  const devops = nav.getByRole('button', { name: 'Livraison, navigation', exact: true });
   await expect(atelier).toHaveAttribute('aria-expanded', 'false');
   await expect(devops).toHaveAttribute('aria-expanded', 'false');
   await atelier.focus();
@@ -58,14 +59,14 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await expect(atelier).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
   await expect(nav.getByRole('button', { name: 'Canvas', exact: true })).toBeFocused();
-  for (const name of ['Canvas', 'Mes équipes', 'Agents', 'Skills', 'Kits', 'Consommation'])
+  for (const name of ['Canvas', 'Mes équipes', 'Agents', 'Skills', 'Kits', 'Mémoire', 'Quêtes'])
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   await navigate(page, 'Agents');
   await expect(nav.getByRole('button', { name: 'Agents', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
-  await expect(page.locator('.topbar-context')).toHaveText('ATELIERAgents');
+  await expect(page.locator('.topbar-context')).toHaveText('BIBLIOTHÈQUEAgents');
   await atelier.click();
   await expect(nav.getByRole('button', { name: 'Agents', exact: true })).not.toBeVisible();
   await expect(atelier).toHaveClass(/is-current/);
@@ -84,10 +85,9 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
   await search.fill('conso');
   await nav.getByRole('button', { name: 'Consommation', exact: true }).click();
   await expect(search).toBeEmpty();
-  await expect(nav.getByRole('button', { name: 'Atelier', exact: true })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
+  await expect(
+    nav.getByRole('button', { name: 'Décisions, navigation', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'true');
   await expect(nav.getByRole('button', { name: 'Consommation', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
@@ -100,12 +100,13 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
   await search.fill('introuvable');
   await expect(nav.getByRole('status')).toHaveText('Aucun écran. Essayez un autre mot.');
   await page.getByRole('button', { name: 'Effacer la recherche de navigation' }).click();
-  await expect(nav.getByRole('button')).toHaveCount(12);
+  await expect(nav.getByRole('button')).toHaveCount(9);
 });
 
 for (const [view, name, group] of [
-  ['agents', 'Agents', 'Atelier'],
-  ['devops-prs', 'PR', 'DevOps'],
+  ['agents', 'Agents', 'Bibliothèque, navigation'],
+  ['devops-prs', 'PR', 'Livraison, navigation'],
+  ['usage', 'Consommation', 'Décisions, navigation'],
   ['settings', 'Réglages', undefined],
 ] as const) {
   test(`restaurer ${name} conserve son accès et le bon groupe`, async ({ page }) => {

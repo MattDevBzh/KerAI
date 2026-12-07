@@ -233,6 +233,7 @@ test('built webview loads lazy pages under CSP and applies 1000-session state an
     await page.screenshot({ path: info.outputPath('built-sessions-390.png') });
     // PDF extraction must work in the delivered bundle with no network fetch or unsafe-eval.
     await page.getByRole('button', { name: 'Nouvelle session', exact: true }).click();
+    await page.getByText('Ajouter des documents ou des images', { exact: true }).click();
     const pdf = await PDFDocument.create();
     const font = await pdf.embedFont(StandardFonts.Helvetica);
     pdf.addPage().drawText('Preuve PDF locale sous CSP', { x: 50, y: 700, font });

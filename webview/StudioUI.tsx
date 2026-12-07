@@ -1,6 +1,8 @@
 import { SelectionActions } from './SelectionActions';
 import { attentionCount } from '../src/shared/sessionAttention';
 import { validationDecisions } from '../src/shared/validationDecisions';
+import { reviewSessionBranchLabel } from '../src/shared/reviews';
+import { ValidationReview } from './ValidationReview';
 import './validation-delivery.css';
 import { TeamComposer } from './TeamComposer';
 import { executionCallCount } from '../src/core/budgets';
@@ -146,6 +148,20 @@ function BudgetFields({
           />
         </label>
       </div>
+      <label className="field">
+        <span>Tours d’outils maximum par exécution</span>
+        <input
+          type="number"
+          min={1}
+          max={1000}
+          value={value.maxToolTurns ?? 60}
+          onChange={(event) => onChange({ ...value, maxToolTurns: Number(event.target.value) })}
+        />
+        <small>
+          Une reprise conserve les garde-fous du runtime. Les crédits sont contrôlés après chaque
+          réponse facturée ; le seuil peut être dépassé par la dernière réponse.
+        </small>
+      </label>
       <label className="field">
         <span>Profil de modèles</span>
         <select
@@ -505,11 +521,16 @@ export function ValidationCenter({
   state,
   dispatch,
   onOpen,
+  onDirtyChange,
 }: {
   state: StudioState;
   dispatch: Dispatch;
   onOpen: (featureId: string, stepId: string) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
+  const [selected, setSelected] = useState<{ featureId: string; stepId: string }>();
+  const [dirty, setDirty] = useState(false);
+  const selectedFeature = state.features.find((f) => f.id === selected?.featureId);
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(0);
   const requests = (state.humanRequests ?? []).filter((request) =>
@@ -575,6 +596,38 @@ export function ValidationCenter({
           </select>
         </label>
       </div>
+      {selectedFeature && selected && (
+        <div className="validation-selected">
+          <div className="section-heading">
+            <h2>{selectedFeature.title}</h2>
+            <button
+              className="button secondary"
+              disabled={dirty}
+              onClick={() => {
+                setSelected(undefined);
+                onDirtyChange?.(false);
+              }}
+            >
+              Fermer la relecture
+            </button>
+          </div>
+          {dirty && (
+            <p role="status">Enregistre ou abandonne ton brouillon avant de changer de décision.</p>
+          )}
+          <ValidationReview
+            key={`${selected.featureId}:${selected.stepId}`}
+            feature={selectedFeature}
+            stepId={selected.stepId}
+            state={state}
+            dispatch={dispatch}
+            onOpen={onOpen}
+            onDirtyChange={(value) => {
+              setDirty(value);
+              onDirtyChange?.(value);
+            }}
+          />
+        </div>
+      )}
       <div className="validation-grid">
         {pageItems.map((item) => (
           <article
@@ -711,11 +764,19 @@ export function ValidationCenter({
             </details>
             <div className="validation-card-footer">
               <GitBranch size={12} />
-              {item.feature.branch}
+              {reviewSessionBranchLabel(item.feature)}
             </div>
             <button
               className="button secondary"
-              onClick={() => onOpen(item.feature.id, item.stepId)}
+              disabled={dirty}
+              onClick={() => {
+                setSelected({ featureId: item.feature.id, stepId: item.stepId });
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector('.validation-selected')
+                    ?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+                );
+              }}
             >
               {item.action}
               <ArrowRight size={15} />

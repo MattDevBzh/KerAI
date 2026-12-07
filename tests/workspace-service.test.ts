@@ -5,7 +5,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import type { AgentAdapter, Feature, RunCallbacks, RunInput, RunResult } from '../src/shared/types';
 import { StudioService } from '../src/host/StudioService';
 import { Store } from '../src/core/store';

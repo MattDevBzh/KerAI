@@ -1,4 +1,4 @@
-import type { Tool } from '@github/copilot-sdk';
+import type { Tool } from '@microsoft/copilot-sdk';
 import type { RunInput, RunCallbacks, RunPreview } from '../shared/types';
 import type { RunProject } from '../shared/projects';
 import { projectFile, projectHashes, splitProjectFile } from '../shared/projects';

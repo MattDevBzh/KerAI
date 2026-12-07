@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile, stat, rename, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Store, defaultSettings } from '../src/core/store';
 import { WorkflowEngine } from '../src/core/workflow';
+import { sessionDirectory } from '../src/host/SessionFiles';
 import { reviewApprovalRequest, acceptedReviewRemarks } from '../src/shared/reviewApproval';
 import { finalValidationReady } from '../src/shared/collaboration';
 import type { MemoryEntry, FeatureCheckpoint } from '../src/shared/types';
@@ -44,6 +45,53 @@ function feature() {
   return { engine, item };
 }
 describe('durable versioned store', () => {
+  it('refuses a cached session directory replaced by a link, without committing its index', async () => {
+    const { store, root } = await setup();
+    const { item } = feature();
+    await store.save([item], defaultSettings);
+    const path = join(root, sessionDirectory(item.id));
+    const moved = `${path}-moved`;
+    const index = await readFile(store.path, 'utf8');
+    await rename(path, moved);
+    await symlink(moved, path, 'junction');
+    await expect(store.save([item], defaultSettings, [], new Set())).rejects.toThrow(/privé/);
+    expect(await readFile(store.path, 'utf8')).toBe(index);
+  });
+  it('saves dirty sessions without rewriting unchanged versions and still detects cached corruption', async () => {
+    const { store, root } = await setup();
+    const first = feature().item,
+      second = feature().item;
+    await store.save([first, second], defaultSettings);
+    const index = JSON.parse(await readFile(store.path, 'utf8'));
+    const entry = index.entries.find((entry: { id: string }) => entry.id === second.id);
+    const path = join(root, sessionDirectory(second.id), `state-${entry.hash}.json`);
+    const previous = await stat(path);
+    first.description = 'Streamed edit without updatedAt mutation';
+    await store.save([first, second], defaultSettings, [], new Set([first.id]));
+    expect((await stat(path)).mtimeMs).toBe(previous.mtimeMs);
+    expect((await new Store(root).load()).features[0].description).toBe(first.description);
+    const committed = await readFile(store.path, 'utf8');
+    await writeFile(path, '{"corruption":true}');
+    first.description = 'Must not commit';
+    await expect(
+      store.save([first, second], defaultSettings, [], new Set([first.id])),
+    ).rejects.toThrow(/altéré/);
+    expect(await readFile(store.path, 'utf8')).toBe(committed);
+    await expect(new Store(root).load()).rejects.toThrow();
+  });
+  it('validates changed sessions, metadata and nested mutations without trusting timestamps', async () => {
+    const { store } = await setup();
+    const { item } = feature();
+    await store.save([item], defaultSettings);
+    item.steps[0].description = 'Changed in place';
+    await store.save([item], { ...defaultSettings, timeoutMinutes: 21 });
+    const restored = await store.load();
+    expect(restored.features[0].steps[0].description).toBe('Changed in place');
+    expect(restored.settings.timeoutMinutes).toBe(21);
+    expect(() =>
+      store.save([{ ...item, activeStepId: 'ghost' }], defaultSettings, [], new Set([item.id])),
+    ).toThrow();
+  });
   it('preserves human acceptance of unchanged open review remarks after reopening', async () => {
     const { store } = await setup(),
       { engine, item } = feature();
@@ -341,13 +389,45 @@ describe('durable versioned store', () => {
       questions: [],
       changedFiles: ['src/a.ts'],
       fileHashes: { 'src/a.ts': 'sha256' },
-      usage: { source: 'measured', inputTokens: 12, outputTokens: 8 },
+      usage: {
+        source: 'measured',
+        inputTokens: 12,
+        outputTokens: 8,
+        cacheReadTokens: 5,
+        cacheWriteTokens: 3,
+        waitingForHumanMs: 1200,
+        context: {
+          currentTokens: 128,
+          tokenLimit: 8192,
+          messagesLength: 4,
+          systemTokens: 40,
+          conversationTokens: 80,
+          toolDefinitionsTokens: 8,
+          updatedAt: '2026-12-07T10:00:00Z',
+        },
+      },
     });
+    const attempt = item.steps[0].attempts[0];
+    attempt.citations = [
+      {
+        sourceId: 'native-source',
+        url: 'https://example.invalid/source',
+        citedText: 'Artifact',
+        startIndex: 2,
+        endIndex: 10,
+      },
+    ];
+    item.smallChange = true;
+    item.budget!.maxToolTurns = 12;
     await store.save(engine.features, defaultSettings);
     const restored = (await store.load()).features[0].steps[0].attempts[0];
     expect(restored.fileHashes).toEqual({ 'src/a.ts': 'sha256' });
     expect(restored.artifact?.content).toBe('# Artifact');
-    expect(restored.usage).toEqual({ source: 'measured', inputTokens: 12, outputTokens: 8 });
+    expect(restored.usage).toEqual(attempt.usage);
+    expect(restored.citations).toEqual(attempt.citations);
+    const session = (await store.load()).features[0];
+    expect(session.smallChange).toBe(true);
+    expect(session.budget?.maxToolTurns).toBe(12);
   });
   it('migrates v1 preserving historical artifacts, answers, logs and outcomes', async () => {
     const { store } = await setup(),

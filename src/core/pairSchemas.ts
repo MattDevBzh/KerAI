@@ -1,5 +1,6 @@
 import { navigationContextSnapshotSchema } from './navigationSchemas';
 import { imagesSchema } from './imageSchemas';
+import { nativeCitationSchema } from './sdkSchemas';
 import { z } from 'zod';
 import { discussionAgentSchema } from './discussionSchemas';
 import { mcpServerSchema } from './evolutionSchemas';
@@ -140,6 +141,7 @@ export function createPairStateSchema(settings: z.ZodType<StudioSettings>) {
       ),
       messages: z.array(
         z.object({
+          citations: z.array(nativeCitationSchema).max(1000).optional(),
           id: z.string(),
           role: z.enum(['user', 'assistant', 'system']),
           content: z.string(),

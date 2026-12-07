@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PermissionRequest } from '@github/copilot-sdk';
+import type { PermissionRequest } from '@microsoft/copilot-sdk';
 import type { McpServerConfig, RunCallbacks } from '../src/shared/types';
 import {
   decideMcpPermission,

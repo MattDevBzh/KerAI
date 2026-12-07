@@ -33,6 +33,27 @@ export const emptyLaunch = (): RunLaunchOptions => ({
 });
 export const MAX_MEMORY_CHARACTERS = 4000;
 
+/** Reviewers need the whole dossier; implementation/test steps follow their dependency graph. */
+function artifactContext(input: RunInput): { ids: Set<string>; review: boolean } {
+  const review =
+    input.automation?.reviewStepId === input.step.id ||
+    input.feature.workflowId === 'code-review' ||
+    (['feature', 'quality-feature', 'devops'].includes(input.feature.workflowId) &&
+      input.step.id === 'review') ||
+    ['fs-devops-review', 'fs-devops-validate'].includes(input.step.agentId) ||
+    needsDevOpsEvidence(input.step);
+  const ids = new Set<string>();
+  const steps = new Map(input.feature.steps.map((step) => [step.id, step]));
+  const pending = review ? input.feature.steps.map((step) => step.id) : [...input.step.dependsOn];
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (ids.has(id)) continue;
+    ids.add(id);
+    pending.push(...(steps.get(id)?.dependsOn ?? []));
+  }
+  return { ids, review };
+}
+
 export function selectMemory(
   entries: MemoryEntry[],
   launch: RunLaunchOptions,
@@ -68,6 +89,13 @@ export function promptSections(input: RunInput): PromptSection[] {
     'human',
     `Feature : ${input.feature.title}\n${input.feature.description}`,
   );
+  if (input.feature.smallChange)
+    add(
+      'small-change',
+      'Parcours de petite modification',
+      'system',
+      'Petite modification : propose un mini-plan et attends son approbation humaine avant de modifier. Réalise une modification ciblée, exécute les tests pertinents autorisés, relis le diff puis présente le résultat et les limites pour validation humaine. Si la portée ou le risque dépassent une petite modification, propose une relecture indépendante avant validation.',
+    );
   const instructions = [
     ...(input.settings.instructions ?? [])
       .filter((i) => i.active)
@@ -391,19 +419,36 @@ export function promptSections(input: RunInput): PromptSection[] {
       'system',
       'Après tes observations, utilise studio_list_proofs pour obtenir les identifiants des sources réellement conservées, puis studio_propose_claim pour relier tes conclusions importantes à ces preuves. Distingue supported (ton appréciation), contradicted et unverified. Un résultat d’outil ou une citation ne prouve pas automatiquement une conclusion ; justifie le lien. Aucun de ces outils ne valide une étape à la place de l’humain. Ne fabrique jamais un identifiant de preuve.',
     );
-  const mode = launch?.contextMode ?? (input.agent.emptyContextByDefault ? 'empty' : 'all');
+  const mode = launch?.contextMode ?? (input.agent.emptyContextByDefault ? 'empty' : 'relevant');
+  const artifacts = artifactContext(input);
   return applyContextSummary(
     sections.map((section) => {
       const editable = section.source !== 'system';
       const override = editable ? launch?.contextBlocks?.[section.id] : undefined;
+      const artifactId = section.id.startsWith('artifact:')
+        ? section.id.slice('artifact:'.length)
+        : undefined;
+      const relevant = !artifactId || artifacts.ids.has(artifactId);
       return {
         ...section,
         originalContent: section.content,
         content: override?.content ?? section.content,
         enabled:
           !editable ||
-          (override?.enabled ?? (section.id.startsWith('correction-artifact:') || mode === 'all')),
+          (override?.enabled ??
+            (section.id.startsWith('correction-artifact:') ||
+              mode === 'all' ||
+              (mode === 'relevant' && relevant))),
         editable,
+        ...(artifactId && mode === 'relevant'
+          ? {
+              selectionReason: artifacts.review
+                ? 'Dossier complet pour la relecture.'
+                : relevant
+                  ? 'Livrable d’une dépendance de cette étape.'
+                  : 'Autre branche du parcours ; disponible sur sélection.',
+            }
+          : {}),
       };
     }),
     launch?.contextSummary,
