@@ -77,18 +77,24 @@ describe('agent, skill and workflow registry', () => {
     );
     await expect(registry.deleteWorkflow('../outside')).rejects.toThrow();
   });
-  it('provides five derived agents and three valid defaults without guessed model IDs or dotnet commands', async () => {
+  it('loads the curated catalogue with bounded roles and no imposed model', async () => {
     const { registry } = await setup();
     const data = await registry.load();
     expect(data.notices).toEqual([]);
     expect(data.agents.map((a) => a.id)).toEqual(
-      expect.arrayContaining(['fs-dev', 'fs-plan', 'fs-tests', 'fs-review', 'fs-specs']),
+      expect.arrayContaining([
+        'fs-dev',
+        'fs-plan',
+        'fs-tests',
+        'fs-review',
+        'fs-debug',
+        'fs-design',
+      ]),
     );
     expect(data.workflows.map((w) => w.id)).toEqual(
       expect.arrayContaining(['code-review', 'feature', 'single']),
     );
     expect(data.workflows.find((w) => w.id === 'feature')?.steps.map((s) => s.id)).toEqual([
-      'specs',
       'plan',
       'dev',
       'tests',
@@ -98,16 +104,15 @@ describe('agent, skill and workflow registry', () => {
       data.agents.every(
         (a) =>
           !a.model &&
-          (['fs-tests', 'fs-visual-tests', 'fs-counterexamples', 'fs-delivery'].includes(a.id) ||
-            !a.tools.includes('execute')),
+          (['fs-dev', 'fs-debug', 'fs-tests'].includes(a.id) || !a.tools.includes('execute')),
       ),
     ).toBe(true);
     expect(data.agents.find((a) => a.id === 'fs-tests')?.tools).toEqual([
-      'navigation',
       'read',
       'search',
       'edit',
       'execute',
+      'navigation',
     ]);
     expect(data.skills.some((s) => s.id === 'ai-tdd')).toBe(true);
     const navigator = data.agents.find((agent) => agent.id === 'fs-navigator')!;
@@ -161,17 +166,16 @@ describe('agent, skill and workflow registry', () => {
       'Personal rules',
     );
     expect(await readdir(root, { recursive: true })).toEqual(before);
-    expect((await registry.load()).agents).toHaveLength(38);
+    expect((await registry.load()).agents).toHaveLength(20);
     expect((await registry.load()).agents.every((agent) => agent.source === 'user')).toBe(true);
     const other = new AgentRegistry(join(root, 'another-project'), resolve('defaults'), userPath);
-    expect((await other.load()).agents).toHaveLength(38);
-    expect((await other.load()).skills).toHaveLength(36);
+    expect((await other.load()).agents).toHaveLength(20);
+    expect((await other.load()).skills).toHaveLength(28);
     expect((await other.load()).workflows.map((w) => w.id)).toEqual(
       expect.arrayContaining(['code-review', 'feature', 'single']),
     );
     const skill = await readFile(join(userPath, 'skills/ai-debug/SKILL.md'), 'utf8');
     expect(skill).toContain('../../feature-studio/kit/templates/debug.md');
-    expect(skill).toContain('`.ai/project.md` dans le projet courant');
     expect(skill).not.toContain('../../../.ai/project.md');
     expect(await readFile(join(userPath, 'feature-studio/kit/templates/debug.md'), 'utf8')).toBe(
       await readFile(resolve('defaults/kit/templates/debug.md'), 'utf8'),
@@ -273,7 +277,7 @@ describe('agent, skill and workflow registry', () => {
     );
     expect(reloaded.steps[0].initialContext).toBe('Manual context');
     expect(feature.workflowName).toBe(original.name);
-    expect(feature.steps[0].initialContext).toBeUndefined();
+    expect(feature.steps[0].initialContext).toBe(original.steps[0].initialContext);
     await expect(
       registry.saveWorkflow({
         ...original,
@@ -314,10 +318,19 @@ describe('personal profile editing', () => {
   });
   it('preserves additional agent metadata and relocates bundled skill links', async () => {
     const { registry, userPath } = await setup();
-    const bundled = (await registry.load()).agents[0];
+    const originalAgent = (await registry.load()).agents[0];
+    await mkdir(join(userPath, 'agents'), { recursive: true });
+    await writeFile(
+      join(userPath, 'agents', `${originalAgent.id}.agent.md`),
+      (await readFile(originalAgent.path, 'utf8')).replace(
+        'name:',
+        'custom-property: preserved\nname:',
+      ),
+    );
+    const bundled = (await registry.load()).agents.find((agent) => agent.id === originalAgent.id)!;
     await registry.saveAgent({ ...bundled, instructions: 'Edited' });
     expect(await readFile(join(userPath, 'agents', `${bundled.id}.agent.md`), 'utf8')).toContain(
-      'disable-model-invocation: true',
+      'custom-property: preserved',
     );
     const original = (await registry.load()).skills.find((skill) => skill.id === 'ai-debug')!;
     await registry.saveSkill(original.id, original.content, {
@@ -389,7 +402,7 @@ describe('explicit profile scopes and concurrent saves', () => {
     const current = active.versions!.find((v) => v.source === 'user')!;
     expect(current.instructions).toBe('Personal edit beneath project');
     expect(await readFile(original.path, 'utf8')).toBe(bundledBefore);
-    expect(await readFile(active.path, 'utf8')).toContain('disable-model-invocation: true');
+    expect(await readFile(active.path, 'utf8')).toContain('policy:');
     await writeFile(
       active.path,
       (await readFile(active.path, 'utf8')).replace(

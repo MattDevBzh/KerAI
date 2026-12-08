@@ -143,7 +143,15 @@ export function approvalBlockers(
     blockers.push('La relecture demande des corrections.');
   const requiresReview =
     feature.autopilot?.reviewStepId === step.id ||
-    (['feature', 'quality-feature', 'devops'].includes(feature.workflowId) &&
+    ([
+      'feature',
+      'quality-feature',
+      'bugfix',
+      'quick-change',
+      'interface',
+      'devops',
+      'code-audit',
+    ].includes(feature.workflowId) &&
       step.id === 'review') ||
     ['fs-devops-review', 'fs-devops-validate'].includes(step.agentId) ||
     needsDevOpsEvidence(step) ||

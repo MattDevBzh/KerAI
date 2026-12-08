@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 — 2026-12-08
+
+- Rupture du catalogue Atelier : 20 agents, 28 skills, 6 kits, 11 parcours et 10 modèles Canvas. Les doublons historiques ne sont plus installés ; aucun fichier personnel n’est effacé.
+- Diagnostic et design spécialisés ; fusions du cadrage/plan, recherche/rédaction et revue/guide CI/CD, avec relecteurs indépendants et preuves qualité distinctes.
+- Kits construits à partir de dépendances explicites et spécialistes partagés. Les étapes conservent nom, objectif et livrable lorsqu’elles réutilisent un agent.
+- Canvas de décision, diagnostic, recette, audit, présentation, livraison et rétrospective ; prototype interactif avec états et ajout fictif.
+- Instructions adaptées au SDK actuel, références à la demande et revue de 14 dépôts communautaires/officiels ; registre exhaustif des 74 décisions et récapitulatif HTML autonome.
+
 ## 1.44.0 — 2026-12-08
 
 - Migration vers `@microsoft/copilot-sdk` 2.0.9 et le protocole 4, avec Copilot CLI 1.0.122 minimum. Processus isolé réutilisé entre les exécutions compatibles, nettoyage et permissions conservés.

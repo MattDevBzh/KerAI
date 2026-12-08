@@ -15,7 +15,7 @@ L’archive contient les trois portées, y compris les variantes masquées par u
 
 | Dossier | Contenu | Effet d’une révision |
 | --- | --- | --- |
-| `fourni/` | Les agents, skills, équipes et ressources des cinq kits livrés avec KerAI | Création d’une personnalisation dans le catalogue personnel ; les fichiers de l’extension restent intacts. |
+| `fourni/` | Les agents, skills, équipes et ressources des six kits livrés avec KerAI | Création d’une personnalisation dans le catalogue personnel ; les fichiers de l’extension restent intacts. |
 | `personnel/` | Agents, dossiers complets des skills, parcours et ressources partagées du compte | Mise à jour de la même portée personnelle. |
 | `projet/` | Agents et skills de `.github`, parcours de `.feature-studio/workflows`, ressources partagées de `.github/feature-studio` | Mise à jour dans le projet qui a produit l’export. |
 

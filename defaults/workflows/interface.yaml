@@ -1,0 +1,74 @@
+{
+  "id": "interface",
+  "name": "Interface et expérience",
+  "description": "Une direction approuvée, une réalisation et une recette réelle avant la revue.",
+  "icon": "palette",
+  "steps": [
+    {
+      "id": "plan",
+      "name": "Intention et parcours",
+      "description": "Observe le produit et les références.",
+      "agentId": "fs-plan",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "plan.md",
+      "dependsOn": [],
+      "initialContext": "Observe le produit et les références. Définis action principale, critères, états, parcours, limites et direction d’interface proposée. Prépare les décisions visuelles à valider avant la réalisation."
+    },
+    {
+      "id": "design",
+      "name": "Réalisation de l’interface",
+      "description": "Phase de réalisation autorisée : pars du plan et de la référence approuvés.",
+      "agentId": "fs-design",
+      "inheritAgent": true,
+      "policy": "workspace-write",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "design.md",
+      "dependsOn": [
+        "plan"
+      ],
+      "initialContext": "Phase de réalisation autorisée : pars du plan et de la référence approuvés. Implémente l’interface et ses états dans le système de composants existant. Utilise un Canvas si une interaction a besoin d’être explorée. Rends les choix et les vérifications réellement observées."
+    },
+    {
+      "id": "visual",
+      "name": "Recette de l’expérience",
+      "description": "Campagne visual : vérifie les parcours, le clavier, les états, une largeur étroite et la largeur de travail.",
+      "agentId": "fs-tests",
+      "inheritAgent": true,
+      "policy": "tests",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "visual.md",
+      "dependsOn": [
+        "plan",
+        "design"
+      ],
+      "initialContext": "Campagne visual : vérifie les parcours, le clavier, les états, une largeur étroite et la largeur de travail. Utilise les captures et rapports visual réels avec studio_run_test. Signale la portée du contrôle d’accessibilité.",
+      "requiredQuality": "visual"
+    },
+    {
+      "id": "review",
+      "name": "Relecture finale",
+      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+      "agentId": "fs-review",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "review.md",
+      "dependsOn": [
+        "plan",
+        "design",
+        "visual"
+      ],
+      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+    }
+  ]
+}

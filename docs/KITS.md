@@ -4,14 +4,22 @@ Un kit rassemble des parcours, des agents, des skills et leurs ressources. L’�
 
 Pour faire améliorer tout le catalogue par une IA externe puis réintégrer ses changements, utiliser **Réviser tout l’atelier** dans ce même écran : export ZIP lisible, comparaison avec les fichiers actuels, application avec sauvegarde et restauration depuis l’historique. [Guide de révision de l’atelier](REVISION-ATELIER.md).
 
-## Les deux kits fournis
+## Les six kits fournis — version 2.0.0
 
-| Kit             | Parcours                                                            | Agents                                                        | Skills                                                                       |
-| --------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Atelier Copilot | Feature complète, relecture, session libre, recette visuelle        | Neuf profils Feature Studio et quatre profils du kit original | Sept méthodes du kit Copilot 2.0.0                                           |
-| DevOps          | Challenge → plan → modifications → relecture → guide → vérification | Sept profils, dont un rédacteur de PR                         | Huit méthodes, dont Azure DevOps et l’adaptation de Microsoft azure-validate |
+| Kit                       | Parcours                                                                  | Agents distincts |
+| ------------------------- | ------------------------------------------------------------------------- | ---------------- |
+| Construire et corriger    | Libre, changement ciblé, feature, correctif, qualité renforcée, relecture | 7                |
+| Interface et expérience   | Cadrage → design → recette visuelle → relecture, avec le navigateur       | 5                |
+| CI/CD et livraison        | Plan → modification → revue et guide → preuve du test ; livraison et PR   | 7                |
+| Documenter et transmettre | Recherche et plan → rédaction → revue                                     | 2                |
+| Présenter et convaincre   | Trame sourcée → support → guide personnel → revue                         | 2                |
+| Auditer et décider        | Cadrage et plan → audit brut → guide personnel → restitution → revue      | 3                |
 
-Les profils embarqués sont disponibles dès l’installation de l’extension. **Voir le kit → Installer ce kit** les rend aussi accessibles dans le catalogue utilisateur Copilot. Les profils déjà personnalisés dans un projet ou dans le catalogue personnel gardent leur priorité. Une session existante conserve la définition de son parcours.
+Le catalogue totalise **20 agents et 28 skills** : plusieurs kits partagent le même spécialiste, compté une seule fois à l’installation. Le contenu d’un kit est calculé à partir de ses parcours et de leurs dépendances déclarées, pas du préfixe du nom des fichiers. Les étapes conservent leurs objectifs et leurs livrables même quand elles utilisent le même agent.
+
+Les profils fournis sont disponibles dès l’installation de KerAI. **Voir le kit → Installer ce kit** les copie dans le catalogue utilisateur Copilot. Les profils personnels gardent leur priorité. L’Atelier 2 assume une rupture de catalogue : les anciens profils et équipes personnalisés ne sont pas convertis ; prévoir un catalogue neuf pour retrouver exactement cette sélection. Aucune suppression de fichiers personnels n’a lieu à la mise à jour.
+
+[Décisions détaillées pour chaque ancien agent et skill](atelier-v2/decisions.json) · [Sources comparées](../defaults/PROVENANCE.md)
 
 ## Composer un kit
 
@@ -40,7 +48,7 @@ L’installation cible `~/.copilot`, `%USERPROFILE%\.copilot` sous Windows, ou `
 
 Un conflit bloque l’installation entière ; aucun fichier différent n’est écrasé. Les fichiers identiques sont conservés. Le host revérifie la destination à l’installation et les contenus après copie. En cas d’échec, il retire les nouveaux fichiers dont les octets correspondent encore à sa copie. Les fichiers édités entre-temps restent préservés. Les autres fenêtres doivent actualiser leur catalogue pour voir les nouveaux profils.
 
-L’aperçu conserve le contenu exact de l’import ou de la composition ; l’installation ne relit pas silencieusement un autre fichier. Il garde jusqu’à huit aperçus par instance du service : si un aperçu a expiré, prépare-le à nouveau. Un fichier invalide dans les kits enregistrés est signalé **À réparer**, sans rendre les deux kits fournis indisponibles.
+L’aperçu conserve le contenu exact de l’import ou de la composition ; l’installation ne relit pas silencieusement un autre fichier. Il garde jusqu’à huit aperçus par instance du service : si un aperçu a expiré, prépare-le à nouveau. Un fichier invalide dans les kits enregistrés est signalé **À réparer**, sans rendre les kits fournis indisponibles.
 
 ## Supprimer un kit ou un agent
 
@@ -58,6 +66,6 @@ Le host valide la structure, les profils, les dépendances, les liens locaux et 
 
 Les empreintes vérifient l’intégrité du fichier, pas l’identité de son auteur. Quelques formats de secrets connus sont refusés ; ce contrôle n’est pas exhaustif. Relis les instructions et scripts d’un kit reçu avant d’autoriser leur utilisation. L’installation copie des ressources : elle ne les exécute pas et n’active aucune connexion.
 
-Les avatars sont des identifiants intégrés à Feature Studio v1 ; le format ne transporte pas de nouveaux avatars arbitraires. Le format portable ne remplace pas le manifeste historique du kit Copilot. La commande historique d’installation reste disponible pour compatibilité ; l’écran Kits permet de choisir séparément les deux équipes.
+Les avatars sont des identifiants intégrés à KerAI ; le format ne transporte pas de nouveaux avatars arbitraires. Le format portable ne remplace pas le manifeste historique du kit Copilot. La commande historique d’installation reste disponible pour compatibilité ; l’écran Kits permet de choisir séparément les six kits.
 
-Le kit DevOps inclut huit profils, dont le **Rédacteur de PR** pour la création et le **Pull Request Administrator** pour préparer des interventions sur une PR existante. Leur modèle se règle dans le catalogue Agents ; les instructions d’accompagnement et le contexte se règlent par session dans Livraison.
+Le kit CI/CD et livraison inclut sept profils, dont le **Rédacteur de PR** pour la création et le **Pull Request Administrator** pour préparer des interventions sur une PR existante. Leur modèle se règle dans le catalogue Agents ; les instructions d’accompagnement et le contexte se règlent par session dans Livraison.

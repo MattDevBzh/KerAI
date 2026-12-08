@@ -80,7 +80,13 @@ def verify(vsix, root, extract=None, match_build=False):
             assert archive.read(runtime_prefix + asset), f'Runtime asset missing: {asset}'
         assert archive.read('extension/dist/navigation-runtime/PNGJS-LICENSE')
         assert archive.read('extension/defaults/agents/fs-navigator.agent.md') == (root / 'defaults/agents/fs-navigator.agent.md').read_bytes()
-        for skill in ('navigation-context', 'navigation-discovery', 'screen-code-analysis', 'navigation-verification'):
+        # A fresh Atelier must contain exactly the curated source tree, with no retired profiles.
+        defaults = {path.relative_to(root).as_posix(): path for path in (root / 'defaults').rglob('*') if path.is_file()}
+        bundled_defaults = {name.removeprefix('extension/') for name in names if name.startswith('extension/defaults/') and not name.endswith('/')}
+        assert bundled_defaults == set(defaults), 'Missing or retired Atelier resources in package'
+        for member, path in defaults.items():
+            assert archive.read('extension/' + member) == path.read_bytes(), f'Outdated Atelier resource: {member}'
+        for skill in ('navigation-context', 'navigation-discovery', 'navigation-verification'):
             member = Path('defaults/kit/.github/skills') / skill / 'SKILL.md'
             assert archive.read('extension/' + member.as_posix()) == (root / member).read_bytes()
         for marker in ('saveProofClaim', 'exportProofDossier', 'exportAgentReport'):
@@ -109,7 +115,7 @@ def verify(vsix, root, extract=None, match_build=False):
         themes = properties['featureStudio.appearance.theme']['enum']
         assert all(theme in themes for theme in ('noob', 'matrix', 'dragonball'))
         assert properties['featureStudio.appearance.livingHq']['default'] is False
-        built_files = [path for path in (root / 'dist').rglob('*') if path.is_file()] if match_build else []
+        built_files = [path for path in (root / 'dist').rglob('*') if path.is_file() and not any(path.is_relative_to(root / 'dist' / excluded) for excluded in ('desktop', 'desktop-app'))] if match_build else []
         if match_build:
             assert built_files, 'Build the checkout before checking the package'
         for path in built_files:

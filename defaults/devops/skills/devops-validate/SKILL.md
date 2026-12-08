@@ -10,3 +10,5 @@ Interprète les observations : stage absent/ignoré, résultat partiel, campagne
 Rends pour chaque critère l’attendu, l’observé, la source et le verdict. Sépare déclaration humaine d’isolation, preuves distantes, cohérence locale et observations non vérifiables. La collecte ne lit pas les logs, secrets, permissions Azure, contenus d’artefacts ou ressources déployées : ne prétends pas les avoir vérifiés.
 
 Termine avec un bloc feature-studio-review : pass seulement si le résultat attendu est étayé, sinon changes_requested avec les blocages précis. L’approbation hôte exige aussi une preuve réussie ; un texte positif ne peut la remplacer. Propose les corrections ou compléments nécessaires sans relancer le test, nettoyer les ressources ou promouvoir en production.
+
+En mode natif, découvre cet outil dans le catalogue différé si nécessaire ; sa présence dans le profil ne prouve pas son chargement. S’il est indisponible, indique le blocage sans remplacer une preuve hôte par une exécution improvisée.

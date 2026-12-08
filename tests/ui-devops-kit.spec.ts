@@ -90,10 +90,12 @@ test('kit DevOps : parcours fourni, duplication et contrat de preuve conservé',
   const card = page
     .locator('.workflow-library-card')
     .filter({ hasText: 'DevOps — du besoin au test vérifié' });
-  await expect(card).toContainText('6 étapes');
+  await expect(card).toContainText('4 étapes');
   await card.getByRole('button', { name: 'Dupliquer', exact: true }).click();
   await page.getByLabel('Nom de l’équipe').fill('Mon DevOps');
-  await page.getByRole('button', { name: `Régler ${validator.name}`, exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Régler Vérification du test manuel', exact: true })
+    .click();
   await expect(page.getByLabel('Exiger une preuve du test DevOps manuel')).toHaveCount(0);
   await expect(page.getByLabel('Paramètres hérités de l’agent')).toContainText(
     validator.description,

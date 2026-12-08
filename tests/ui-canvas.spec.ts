@@ -279,8 +279,8 @@ test('board cards move without approving work and the library fits a narrow scre
   const f = await fixture(page);
   await page.getByRole('button', { name: /Tableau de travail.*Utiliser ce modèle/ }).click();
   await page.getByRole('button', { name: 'Ouvrir une copie dans la session' }).click();
-  await page.getByLabel('Statut de Clarifier le résultat attendu').selectOption('done');
-  await expect(page.getByLabel('Statut de Clarifier le résultat attendu')).toHaveValue('done');
+  await page.getByLabel('Statut de Fixer le résultat et les critères').selectOption('done');
+  await expect(page.getByLabel('Statut de Fixer le résultat et les critères')).toHaveValue('done');
   expect(f.state.features[0].status).toBe(demoState.features[0].status);
   await page.getByRole('button', { name: 'Agrandir le Canvas' }).click();
   await page.screenshot({ path: info.outputPath('tableau-canvas.png'), fullPage: true });
@@ -289,4 +289,33 @@ test('board cards move without approving work and the library fits a narrow scre
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   await page.screenshot({ path: info.outputPath('canvas-mobile.png'), fullPage: true });
+});
+
+test('bundled prototype works in the script-only sandbox with keyboard, retained input and mobile layout', async ({
+  page,
+}) => {
+  const { bundledCanvasTemplates } = await import('../src/shared/canvas');
+  const prototype = bundledCanvasTemplates.find((template) => template.id === 'preview')!;
+  await page.setContent(
+    '<iframe title="Prototype isolé" sandbox="allow-scripts" style="border:0;width:100%;height:800px"></iframe>',
+  );
+  await page.locator('iframe').evaluate((frame, html) => {
+    (frame as HTMLIFrameElement).srcdoc = html;
+  }, prototype.content);
+  const frame = page.frameLocator('iframe');
+  const input = frame.getByLabel('Nom de la tâche');
+  await input.fill('Parcours au clic');
+  await frame.getByRole('button', { name: 'Ajouter à l’aperçu' }).click();
+  await expect(frame.getByRole('listitem')).toHaveText('Parcours au clic');
+  await input.fill('Saisie à conserver');
+  await frame.getByLabel('État à explorer').selectOption('error');
+  await frame.getByRole('button', { name: 'Réessayer dans l’aperçu' }).click();
+  await expect(input).toHaveValue('Saisie à conserver');
+  await input.press('Enter');
+  await expect(frame.getByRole('listitem')).toHaveText(['Parcours au clic', 'Saisie à conserver']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await frame.locator('html').evaluate((html) => html.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+  await expect(frame.getByRole('button', { name: 'Ajouter à l’aperçu' })).toBeVisible();
 });

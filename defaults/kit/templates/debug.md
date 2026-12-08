@@ -1,16 +1,11 @@
-# Diagnostic — ID du ticket
+# Attendu et observé
 
-- Attendu / observé : …
-- Reproduction disponible ou proposée : …
-- Contexte et dernière version correcte : …
-- Tentatives de correction déjà échouées : …
+## Reproduction et environnement
 
-| Hypothèse | Preuve favorable | Observation qui l'invaliderait | Vérification ciblée |
-| --- | --- | --- | --- |
-| … | … | … | … |
+## Hypothèses, preuves favorables et contraires
 
-## Conclusion
-Cause démontrée / hypothèse principale / inconnu, avec preuves et incertitudes.
-## Correctif et régression proposés
-## Prochaine action
-Une vérification précise et le résultat attendu pour trancher.
+## Expériences et résultats réels
+
+## Cause établie ou probable
+
+## Correction proposée et régression

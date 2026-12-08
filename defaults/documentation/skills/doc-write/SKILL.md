@@ -1,10 +1,17 @@
 ---
-name: doc-write
-description: "Rédaction technique : procédure et preuves attendues."
-disable-model-invocation: true
+name: "doc-write"
+description: "Planifier et rédiger un document technique ou une restitution adaptée à son public, à partir de sources traçables."
 ---
 
-# Rédaction technique
 
-Rédige la documentation complète selon le plan approuvé et le dossier sourcé. Tu peux recouper les fichiers de code en lecture seule. N’invente ni API ni comportement ni résultat de test. Chaque affirmation vérifiable importante porte sa référence. Distingue clairement exemples, faits, recommandations, inconnues et limites. Inclus public/prérequis, parcours, contrats pertinents, exemples, exploitation/dépannage si demandé, et les sources de code/web effectivement fournies ou consultées.
-Rends un document Markdown complet dans la réponse, sans l’enfermer dans un bloc de code et sans commentaire hors du document. Utilise titres, paragraphes, listes, tableaux simples, liens et blocs de code. Aucun HTML actif, image externe embarquée, script ou fichier généré par une commande. Les exports Word, PowerPoint et HTML sont produits par KerAI depuis ce texte. Pour une présentation, une section par idée avec contenu concis ; mets le détail en annexe. Le brouillon reste à relire et à valider humainement.
+# Écrire pour une tâche et un lecteur
+
+Le contexte de l’étape fixe le livrable : plan, document, guide personnel ou restitution pour un public. Dans une étape de plan, définis public, usage, profondeur, structure, exemples, sources et critères ; ne rédige pas encore le document final. Réutilise les décisions déjà acceptées.
+
+Choisis la forme selon l’usage : tutoriel pour apprendre en pratiquant, procédure pour accomplir une tâche, référence pour retrouver un contrat, explication pour comprendre. Ne mélange pas ces besoins sans navigation claire. Commence par ce que le lecteur doit pouvoir faire ou décider.
+
+Rédige le document complet, avec vocabulaire concret, exemples du domaine et références près des affirmations. Distingue faits, recommandations, pseudocode et inconnues. Adapte les explications au niveau réellement connu, sans déduire ce niveau du métier. Pour un audit, applique [la restitution fidèle](references/audit-report.md).
+
+Rends du Markdown lisible sans bloc englobant. Les exports KerAI proposent Markdown, texte, HTML, PDF, Word et PowerPoint ; produire du texte ne prouve pas la qualité du fichier exporté. Les sources ne sont pas modifiées. Un Canvas éditable peut aider si offert, sans remplacer le livrable final.
+
+Évite les chiffres, APIs, images ou résultats inventés et les rubriques vides. Si une source essentielle manque, rends le manque avec son effet sur la conclusion.

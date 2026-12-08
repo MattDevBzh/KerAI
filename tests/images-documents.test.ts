@@ -38,14 +38,14 @@ describe('explicit images and documentation', () => {
       assertVision({ capabilities: { supports: { vision: false } } } as Model, [screenshot]),
     ).toThrow('compatible');
   });
-  it('bundles four roles, separate from old kits, with human gates and no write/execute capability', async () => {
+  it('bundles two roles, separate from old kits, with human gates and no write/execute capability', async () => {
     const registry = new AgentRegistry('/empty', resolve('defaults'), '/empty-user');
     const data = await registry.load();
     const kit = await new KitService(registry).preset('documentation');
-    expect(kit.files.filter((f) => f.path.startsWith('agents/'))).toHaveLength(4);
+    expect(kit.files.filter((f) => f.path.startsWith('agents/'))).toHaveLength(2);
     expect(kit.files.some((f) => f.path.includes('fs-devops'))).toBe(false);
     const flow = data.workflows.find((w) => w.id === 'documentation')!;
-    expect(flow.steps).toHaveLength(4);
+    expect(flow.steps).toHaveLength(3);
     const engine = new WorkflowEngine();
     const feature = engine.createFeature(flow, { title: 'Doc', description: 'API' });
     for (const step of feature.steps) {

@@ -22,6 +22,16 @@ export const sessionStarters = [
     description: 'Une relecture indépendante des modifications existantes.',
   },
   {
+    id: 'interface',
+    label: 'Créer ou améliorer une interface',
+    description: 'Cadrage, design, recette visuelle et relecture indépendante.',
+  },
+  {
+    id: 'documentation',
+    label: 'Écrire une documentation',
+    description: 'Enquêter, rédiger et faire relire un document sourcé.',
+  },
+  {
     id: 'presentation',
     label: 'Préparer une présentation',
     description: 'Du document au support et au guide personnel du présentateur.',

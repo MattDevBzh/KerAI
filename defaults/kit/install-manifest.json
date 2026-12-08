@@ -2,240 +2,150 @@
   "version": "2.0.0",
   "files": [
     {
-      "source": ".github/agents/ai-cadrage.agent.md",
-      "target": ".github/agents/ai-cadrage.agent.md",
-      "policy": "managed",
-      "sha256": "b7c6255351c825b4e2edfb41b6a6ad0bbbbae911c77254466d18a537bbd75686",
-      "previous_sha256": [
-        "614666ec712e0360c68ff46651dbc509db3c8c310baad15326e82f59aa4c44d5"
-      ]
-    },
-    {
-      "source": ".github/agents/ai-dev.agent.md",
-      "target": ".github/agents/ai-dev.agent.md",
-      "policy": "managed",
-      "sha256": "4d5869b960472135739f8f113116b8850392f865e051ce7d57b6d67940c4b3e5",
-      "previous_sha256": [
-        "dfaf26e66ee10e004e8d1e371c0904ee00f086bce627ffbd01e716c4221b1c5c"
-      ]
-    },
-    {
-      "source": ".github/agents/ai-revue.agent.md",
-      "target": ".github/agents/ai-revue.agent.md",
-      "policy": "managed",
-      "sha256": "3ee9dfcbaeaa48246aece30d618e2b0050331d8772ee1db9ba436bcd63ea9f9f",
-      "previous_sha256": [
-        "c629a3b7fbfef60e8386df9602a4a451ca95aa8af783c9e7232786602f188cb3"
-      ]
-    },
-    {
-      "source": ".github/agents/ai-tests.agent.md",
-      "target": ".github/agents/ai-tests.agent.md",
-      "policy": "managed",
-      "sha256": "41c50ea527b9ec1233481102f2c493ffa114f14b384f7c6a120075d52b5c3701",
-      "previous_sha256": [
-        "dd3264849cf453806214b25b0b63df2ec9b210dc087817be761be47da2a406c1"
-      ]
-    },
-    {
       "source": ".github/copilot-instructions.md",
       "target": ".github/copilot-instructions.md",
       "policy": "managed",
-      "sha256": "a09a6f3d911e52da066c1fabfd67d20e77b6043b84df692c3647e242d87106c8",
-      "previous_sha256": [
-        "a09a6f3d911e52da066c1fabfd67d20e77b6043b84df692c3647e242d87106c8"
-      ]
+      "sha256": "3b4656ba93e30019f4d4109e3e5ce338c16d5c28956b84121d052ea11390c2ef",
+      "previous_sha256": []
     },
     {
       "source": ".github/skills/ai-debug/SKILL.md",
       "target": ".github/skills/ai-debug/SKILL.md",
       "policy": "managed",
-      "sha256": "45fce002920d5043ac31896f477293a2f8c2bf8ac80d2b645926675b728f0b79",
+      "sha256": "559250ccad3fb569526836fb19382e282ce0134b9bc9cf0dba469157a4a573a5",
       "previous_sha256": []
     },
     {
       "source": ".github/skills/ai-implement/SKILL.md",
       "target": ".github/skills/ai-implement/SKILL.md",
       "policy": "managed",
-      "sha256": "3654150260ac1f479bb93838813498913e619c07fa1f0c45ac6e9954d96961f6",
+      "sha256": "53a01b3bef413ab78b735d2f5341faabc990546b7afc0cee7c6f1994d5af3243",
       "previous_sha256": []
     },
     {
       "source": ".github/skills/ai-plan/SKILL.md",
       "target": ".github/skills/ai-plan/SKILL.md",
       "policy": "managed",
-      "sha256": "12105f7f0a0fa4f3e870b15ce3afc22558ac0c0be09b7e366dd6bd7c4cd39314",
+      "sha256": "41b2b4c2cbff2a5f774d435dba99e88011d394b1744613ca9b25ece526e1e9f4",
       "previous_sha256": []
     },
     {
       "source": ".github/skills/ai-relecture/SKILL.md",
       "target": ".github/skills/ai-relecture/SKILL.md",
       "policy": "managed",
-      "sha256": "5042fd15c5c013b0a7d9e25c214dd5bc0e20c8d7f827909e71e4c1073e5fa2f2",
+      "sha256": "57652e1d058b0a10a0eccb2d181a1078c1c703227d9cef46274ee21e7484b0bc",
+      "previous_sha256": []
+    },
+    {
+      "source": ".github/skills/ai-relecture/references/audit-review.md",
+      "target": ".github/skills/ai-relecture/references/audit-review.md",
+      "policy": "managed",
+      "sha256": "f0e8f2b0e7744c26ed039135809a96434d4395d5ef2adb17eff0e4e9ac06f463",
       "previous_sha256": []
     },
     {
       "source": ".github/skills/ai-tdd/SKILL.md",
       "target": ".github/skills/ai-tdd/SKILL.md",
       "policy": "managed",
-      "sha256": "800e69033cf972642db206f67a61a62f02f1a114beabf7bfbcbe1909c9ade591",
-      "previous_sha256": []
-    },
-    {
-      "source": ".github/skills/ai-ticket/SKILL.md",
-      "target": ".github/skills/ai-ticket/SKILL.md",
-      "policy": "managed",
-      "sha256": "db18c758334c0259755fee00a834b08641105e08a4f6ef6d8d3b0d78e122332e",
+      "sha256": "e1c60a8e301aaa24320f4e648c4eee6eece1bf22e7d6b883d1afe6e9740dcaf6",
       "previous_sha256": []
     },
     {
       "source": ".github/skills/ai-verifier/SKILL.md",
       "target": ".github/skills/ai-verifier/SKILL.md",
       "policy": "managed",
-      "sha256": "b7710f21ac60528acb97d7bf82aec0062fec23419abc7f6ea17462bf98b79485",
+      "sha256": "a029a411baa9681bdc94fa523e3c1f30dee09d4d7c270c0d5e14f9cbe95644db",
       "previous_sha256": []
     },
     {
-      "source": ".ai/project.md",
-      "target": ".ai/project.md",
-      "policy": "preserve",
-      "sha256": "fe7d053da140deef670c59eb181c40e52c4c99c670d893a44f084791653ed2a2",
-      "previous_sha256": [
-        "fe7d053da140deef670c59eb181c40e52c4c99c670d893a44f084791653ed2a2"
-      ]
-    },
-    {
-      "source": ".ai/test-profiles.example.json",
-      "target": ".ai/test-profiles.example.json",
+      "source": ".github/skills/canvas-authoring/SKILL.md",
+      "target": ".github/skills/canvas-authoring/SKILL.md",
       "policy": "managed",
-      "sha256": "fc6603a398fc5574eb36173a96125abb094d0029dd7d2e82a004b9a69e89c435",
-      "previous_sha256": [
-        "fc6603a398fc5574eb36173a96125abb094d0029dd7d2e82a004b9a69e89c435"
-      ]
-    },
-    {
-      "source": "scripts/ai_tools.py",
-      "target": "scripts/ai_tools.py",
-      "policy": "managed",
-      "sha256": "98c859a4a93a67445775516fde8898236ad4b388e2a4ddf8b62a62af742cc076",
-      "previous_sha256": [
-        "98c859a4a93a67445775516fde8898236ad4b388e2a4ddf8b62a62af742cc076"
-      ]
-    },
-    {
-      "source": "templates/context.md",
-      "target": "templates/context.md",
-      "policy": "managed",
-      "sha256": "41e413d7b1d93233a481acb4c35875a992dba5019f4a64ff944341c36e1c9eec",
-      "previous_sha256": [
-        "71445a5a22b8b8ce69c5666b26296c25e333542e0edb930d36b47de38ce05336"
-      ]
-    },
-    {
-      "source": "templates/debug.md",
-      "target": "templates/debug.md",
-      "policy": "managed",
-      "sha256": "57c63479f9b02e2ffb7a9d6c388bb115869920805bb83a54f3cf1f5e6874156e",
+      "sha256": "902071134d282f4f76c9497792fe0099dbbdda1d8199d537ca25f225c523bdd1",
       "previous_sha256": []
     },
     {
-      "source": "templates/plan.md",
-      "target": "templates/plan.md",
+      "source": ".github/skills/frontend-design/SKILL.md",
+      "target": ".github/skills/frontend-design/SKILL.md",
       "policy": "managed",
-      "sha256": "0776930f8f5606be4045ff1a20549d4cc4963adee7fe5dfd56a79b0726d16889",
+      "sha256": "afa69daad57f651a1e1693833ac88b283094ccebe0a4c420489d473d483b36ce",
       "previous_sha256": []
     },
     {
-      "source": "templates/review.md",
-      "target": "templates/review.md",
+      "source": ".github/skills/navigation-context/SKILL.md",
+      "target": ".github/skills/navigation-context/SKILL.md",
       "policy": "managed",
-      "sha256": "c4c22afb86d2241c1d92a93aa2473cd054f3418a911b49ab73326d0770b4f671",
-      "previous_sha256": [
-        "c4c22afb86d2241c1d92a93aa2473cd054f3418a911b49ab73326d0770b4f671"
-      ]
-    },
-    {
-      "source": "templates/tests.md",
-      "target": "templates/tests.md",
-      "policy": "managed",
-      "sha256": "363e6594d4f1917c14b53e3a962b06952742f10335760feed467baadf98d4fb0",
+      "sha256": "aec581f96fcaa0afc313b6935d9a06360fb0346b89654821e6a3e07b698fa576",
       "previous_sha256": []
     },
     {
-      "source": "templates/ticket.md",
-      "target": "templates/ticket.md",
+      "source": ".github/skills/navigation-context/references/screen-code.md",
+      "target": ".github/skills/navigation-context/references/screen-code.md",
       "policy": "managed",
-      "sha256": "df5a6086cb4e3e6cd566e042a0ffc2df1e0567d08fed39bd7d33f8ecd7ab9975",
+      "sha256": "0dc33731322f5871567fd7bab5f78b04d8b57b816fa532bd102978e2d99c19ec",
       "previous_sha256": []
     },
     {
-      "source": "options/gitignore.append.txt",
-      "target": ".ai/kit/options/gitignore.append.txt",
+      "source": ".github/skills/navigation-discovery/SKILL.md",
+      "target": ".github/skills/navigation-discovery/SKILL.md",
       "policy": "managed",
-      "sha256": "a818567e30461804cbb0d96cd1cb420aa40d61b80ae77b3c30629da68b0ad7e0",
+      "sha256": "898002a4eadc5260aae28413dee1fb3fd5d036cc7e7d3df3110b59415c99da2e",
       "previous_sha256": []
     },
     {
-      "source": "options/handoffs-local.yaml",
-      "target": ".ai/kit/options/handoffs-local.yaml",
+      "source": ".github/skills/navigation-verification/SKILL.md",
+      "target": ".github/skills/navigation-verification/SKILL.md",
       "policy": "managed",
-      "sha256": "a9198ea376bf9e1f21f7292fdd165fda2c5f9c685a379b5e96a973dc53de16dd",
+      "sha256": "00ec7597cb6997c05d9d036a06df7250164c0d926fa77505ad5dd4d7b77bf093",
       "previous_sha256": []
     },
     {
-      "source": "options/mcp-ado-readonly.example.json",
-      "target": ".ai/kit/options/mcp-ado-readonly.example.json",
+      "source": ".github/skills/performance-investigation/SKILL.md",
+      "target": ".github/skills/performance-investigation/SKILL.md",
       "policy": "managed",
-      "sha256": "fa7d6924d33951902566dab64d5282f92474ed989a6ee938deb774594990df14",
+      "sha256": "793d0049487888acaa3aa4286986dcdf49b27f44e34f91f49ab5208820add51c",
       "previous_sha256": []
     },
     {
-      "source": "options/settings.recommended.json",
-      "target": ".ai/kit/options/settings.recommended.json",
+      "source": ".github/skills/task-decomposition/SKILL.md",
+      "target": ".github/skills/task-decomposition/SKILL.md",
       "policy": "managed",
-      "sha256": "aa8a8a824c84d08eb68e75d7e0ca412b758ddcd2fec1be7cb64fb0cbba59f513",
+      "sha256": "66f201d698aab846faade6c13b7395cea55cfa76fef98e25b2f2b6f7536f2444",
       "previous_sha256": []
     },
     {
-      "source": "options/tasks.example.json",
-      "target": ".ai/kit/options/tasks.example.json",
+      "source": ".github/skills/web-quality/SKILL.md",
+      "target": ".github/skills/web-quality/SKILL.md",
       "policy": "managed",
-      "sha256": "9f44137156374d03240cf2818a07d6ab97443a4da24ce40d4811c010db36f779",
-      "previous_sha256": []
-    },
-    {
-      "source": "README.md",
-      "target": ".ai/kit/README.md",
-      "policy": "managed",
-      "sha256": "41feff770a5559ff157c86c06186f6ec7b16ff10012e16074e32189fef5f919e",
-      "previous_sha256": []
-    },
-    {
-      "source": "GUIDE-QUOTIDIEN.md",
-      "target": ".ai/kit/GUIDE-QUOTIDIEN.md",
-      "policy": "managed",
-      "sha256": "6b8fb093d441660391b9aad08bdea6e964f187d26234718a39082cf4976fe184",
-      "previous_sha256": []
-    },
-    {
-      "source": "SOURCES.md",
-      "target": ".ai/kit/SOURCES.md",
-      "policy": "managed",
-      "sha256": "90a9cd942dabf73f833291327e1c2bb980e507940b60b3fa38300bbc4a415cb5",
+      "sha256": "c87d4a083835886523af89d38c27f718714085762ca25a139202083c3aa598b3",
       "previous_sha256": []
     },
     {
       "source": "CHANGELOG.md",
       "target": ".ai/kit/CHANGELOG.md",
       "policy": "managed",
-      "sha256": "dceadb4806b52e64271505e9866f94bd279521d2f4622660e61d1e386f6b4285",
+      "sha256": "3a8041841021e49f5f11d98e6e1ab04c4aa1a3032226cc8bf8215d188ecd0521",
       "previous_sha256": []
     },
     {
-      "source": "VALIDATION.md",
-      "target": ".ai/kit/VALIDATION.md",
+      "source": "GUIDE-QUOTIDIEN.md",
+      "target": ".ai/kit/GUIDE-QUOTIDIEN.md",
       "policy": "managed",
-      "sha256": "fecfa4be88b5203635c6965e84ca4686e0bb5367e424270e84e520f555178dfd",
+      "sha256": "bfcb71cc325f6bf9cb14f2765270cabe00e5e65ed6960466b40b600e8ba5446d",
+      "previous_sha256": []
+    },
+    {
+      "source": "README.md",
+      "target": ".ai/kit/README.md",
+      "policy": "managed",
+      "sha256": "909acbe2595e2b444d002e5320d2e1e54afead4e8b4b8076a0ad68a5bae1a6f1",
+      "previous_sha256": []
+    },
+    {
+      "source": "SOURCES.md",
+      "target": ".ai/kit/SOURCES.md",
+      "policy": "managed",
+      "sha256": "a53f3a9d98a87497b906dcb0304c06b66908a29c107410b6f0136c275523c0c7",
       "previous_sha256": []
     },
     {
@@ -246,31 +156,38 @@
       "previous_sha256": []
     },
     {
-      "source": ".github/skills/navigation-discovery/SKILL.md",
-      "target": ".github/skills/navigation-discovery/SKILL.md",
+      "source": "templates/context.md",
+      "target": ".ai/kit/templates/context.md",
       "policy": "managed",
-      "sha256": "07d4570963424b0ce8e13a21e33eb5c498e758e06d46a3addd3d860ba534360f",
+      "sha256": "e2a79bf9381298dcf600916d16053539cd3b333a5b85aec1d56c906130277a5a",
       "previous_sha256": []
     },
     {
-      "source": ".github/skills/navigation-context/SKILL.md",
-      "target": ".github/skills/navigation-context/SKILL.md",
+      "source": "templates/debug.md",
+      "target": ".ai/kit/templates/debug.md",
       "policy": "managed",
-      "sha256": "56375383a0e6921ffa6f16d14096e0fc0de362321065a661ccd11d170dca3833",
+      "sha256": "41b9864a61d3b9a0c7e679d60ef6f1a8d5ead007c8259d3d19b82562796c82d0",
       "previous_sha256": []
     },
     {
-      "source": ".github/skills/screen-code-analysis/SKILL.md",
-      "target": ".github/skills/screen-code-analysis/SKILL.md",
+      "source": "templates/plan.md",
+      "target": ".ai/kit/templates/plan.md",
       "policy": "managed",
-      "sha256": "1921cacc63bfec8190836c2007ab96f9388265a1773589b32d852857120ffa68",
+      "sha256": "581e46994dc65c087638c806dff0b382c36825bddee268c6993f9e950c527ade",
       "previous_sha256": []
     },
     {
-      "source": ".github/skills/navigation-verification/SKILL.md",
-      "target": ".github/skills/navigation-verification/SKILL.md",
+      "source": "templates/review.md",
+      "target": ".ai/kit/templates/review.md",
       "policy": "managed",
-      "sha256": "22ed5fc0bc33e1c9980fc147f6f4cf3812e890c991bad357eab4425a74aef8a8",
+      "sha256": "2a8bf4cec04da1c3d7161ecf55ee40b27aaf478747b494492316f231cdab58f5",
+      "previous_sha256": []
+    },
+    {
+      "source": "templates/tests.md",
+      "target": ".ai/kit/templates/tests.md",
+      "policy": "managed",
+      "sha256": "09b0c71b7ee3022dfd5040270a92774d68ad689f28889579ff0ecc5f85683b54",
       "previous_sha256": []
     }
   ]

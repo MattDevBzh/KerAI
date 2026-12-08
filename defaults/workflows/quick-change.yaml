@@ -1,0 +1,38 @@
+{
+  "id": "quick-change",
+  "name": "Petite évolution relue",
+  "description": "Une réalisation courte puis un regard indépendant, sans chaîne de spécialistes superflue.",
+  "icon": "sparkles",
+  "steps": [
+    {
+      "id": "change",
+      "name": "Réalisation courte",
+      "description": "Reprends la demande précise et les décisions déjà acceptées.",
+      "agentId": "fs-dev",
+      "inheritAgent": true,
+      "policy": "workspace-write",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "change.md",
+      "dependsOn": [],
+      "initialContext": "Reprends la demande précise et les décisions déjà acceptées. Pour une évolution simple, annonce un mini-plan proportionné ; si une décision métier manque, attends-la. Réalise la tranche et ses contrôles autorisés sans imposer un dossier complet."
+    },
+    {
+      "id": "review",
+      "name": "Relecture finale",
+      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+      "agentId": "fs-review",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "review.md",
+      "dependsOn": [
+        "change"
+      ],
+      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+    }
+  ]
+}

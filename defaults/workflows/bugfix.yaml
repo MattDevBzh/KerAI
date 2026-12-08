@@ -1,72 +1,73 @@
 {
   "id": "bugfix",
   "name": "Correction de bug",
-  "description": "Diagnostic, correction, tests de non-régression et relecture avec validation de chaque étape.",
+  "description": "Reproduction et cause, correction, régression puis revue indépendante.",
   "icon": "layers",
   "steps": [
     {
-      "id": "plan",
-      "name": "Plan technique",
-      "description": "Diagnostiquer le problème, préciser sa reproduction et préparer une correction vérifiable.",
-      "initialContext": "Pour cette correction de bug, commence par établir les étapes de reproduction, le comportement observé et le résultat attendu. Distingue les causes confirmées des hypothèses et propose une correction ciblée avec un test de non-régression. Signale les informations manquantes avant de proposer une modification.",
-      "agentId": "fs-plan",
-      "policy": "read-only",
+      "id": "diagnosis",
+      "name": "Diagnostic causal",
+      "description": "Établis la reproduction et les hypothèses réfutables.",
+      "agentId": "fs-debug",
+      "inheritAgent": true,
+      "policy": "tests",
       "model": "",
-      "skills": [
-        "ai-plan"
-      ],
+      "skills": [],
       "maxAttempts": 0,
-      "artifact": "plan.md",
-      "dependsOn": []
+      "artifact": "diagnosis.md",
+      "dependsOn": [],
+      "initialContext": "Établis la reproduction et les hypothèses réfutables. Distingue cause confirmée, hypothèse probable et information manquante. Propose le correctif ciblé et la régression qui le prouvera ; ne modifie pas encore le code de production."
     },
     {
       "id": "dev",
-      "name": "Développement",
-      "description": "Implémenter la tranche définie dans le plan validé.",
+      "name": "Réalisation",
+      "description": "Implémente le plan validé et les tests utiles.",
       "agentId": "fs-dev",
+      "inheritAgent": true,
       "policy": "workspace-write",
       "model": "",
-      "skills": [
-        "ai-implement"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "dev.md",
       "dependsOn": [
-        "plan"
-      ]
+        "diagnosis"
+      ],
+      "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
     },
     {
       "id": "tests",
-      "name": "Tests",
-      "description": "Écrire les tests de comportement et interpréter les preuves.",
+      "name": "Vérification indépendante",
+      "description": "Confronte indépendamment les critères au résultat réel.",
       "agentId": "fs-tests",
+      "inheritAgent": true,
       "policy": "tests",
       "model": "",
-      "skills": [
-        "ai-tdd",
-        "ai-verifier"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "tests.md",
       "dependsOn": [
+        "diagnosis",
         "dev"
-      ]
+      ],
+      "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
     },
     {
       "id": "review",
-      "name": "Relecture",
-      "description": "Relire indépendamment les changements et les preuves.",
+      "name": "Relecture finale",
+      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
       "agentId": "fs-review",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "ai-relecture"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "review.md",
       "dependsOn": [
+        "diagnosis",
+        "dev",
         "tests"
-      ]
+      ],
+      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
     }
   ]
 }

@@ -22,3 +22,5 @@ summary: mettre à jour les fichiers sélectionnés
 Le titre proposé est éditable avant confirmation. Une intention fournie dans le menu remplace `summary`. Les sélections exclusivement documentaires ou de tests utilisent automatiquement `docs` ou `test` si autorisés.
 
 Chaque fichier sélectionné est livré entièrement dans son état de travail, pas seulement ses lignes indexées. Les autres fichiers indexés sont conservés et exclus du commit. Les hooks et la signature Git ne sont pas exécutés par ce mode déterministe ; utiliser le terminal si le projet impose ces mécanismes. Une empreinte périmée impose un nouvel aperçu. Ne jamais forcer un push, réinitialiser le dépôt, changer de branche ou fusionner une PR.
+
+Avant la proposition, vérifie que le titre décrit le résultat visible du diff sélectionné. Ne transforme jamais un test non attesté en argument de livraison.

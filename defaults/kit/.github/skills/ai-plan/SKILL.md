@@ -1,31 +1,17 @@
 ---
-name: ai-plan
-description: "Préparer un plan de développement proportionné à partir d’un ticket clarifié et du dépôt. Invocation explicite ; aucune implémentation."
-argument-hint: "[ticket clarifié et contraintes]"
-user-invocable: true
-disable-model-invocation: true
+name: "ai-plan"
+description: "Clarifier une évolution et préparer un plan vérifiable depuis le dépôt ; à utiliser avant un changement de comportement ou d’architecture."
 ---
 
-# Planifier une modification
 
-Agent recommandé : `ai-cadrage`. Lecture seule ; aucune commande, édition ou délégation.
-Lire la [carte du dépôt](../../../.ai/project.md), les critères et les fichiers concernés.
-Utiliser le [format de plan](../../../templates/plan.md) uniquement si un plan séparé est utile.
+# Du besoin à une tranche réalisable
 
-1. Vérifier les inconnues qui changent la solution. Si elles bloquent, poser la question précise.
-   Un ticket clair suffit : ne pas imposer un document de cadrage supplémentaire.
-2. Adapter la profondeur : correction locale évidente = checklist de trois à cinq lignes ;
-   feature à plusieurs comportements = trois à sept étapes ; contrat, migration ou concurrence
-   = expliciter d'abord les invariants, la compatibilité et l'ordre de livraison.
-3. Inspecter un exemple existant avant de proposer une structure. Nommer les fichiers réellement
-   observés ; étiqueter les nouveaux chemins comme propositions.
-4. Pour chaque tranche, donner le comportement livré, les AC couverts, les fichiers,
-   les dépendances entre étapes, le test qui la prouve et le profil de validation envisagé.
-5. Fixer les contrats que l'implémenteur ne peut pas décider seul : entrées, sorties, erreurs,
-   ordre des opérations, invariants. Garder le détail mécanique pour le développement.
-6. Confronter les étapes aux critères et aux principaux risques ; corriger les oublis une fois.
+Lis les consignes applicables, le besoin et un chemin de code représentatif. Une carte .ai/project.md aide si elle existe ; son absence ne bloque pas l’analyse. Recherche toi-même les faits accessibles.
 
-Éviter le code complet dans le plan, les estimations de crédits inventées et le découpage par
-micro-édition. Réutiliser les décisions déjà acceptées. Terminer par la première tranche
-exécutable et les blocages éventuels. Fournir le résultat dans le chat ; ne pas prétendre
-avoir créé un fichier. Transmettre avec le [contexte court](../../../templates/context.md).
+Confronte la demande au comportement actuel. Sépare objectif utilisateur, contraintes, exclusions et hypothèses. Explore les décisions dans leur ordre de dépendance : pose seulement celles qui changent le contrat, avec une recommandation motivée. Réutilise les réponses déjà reçues. Pour une petite modification claire, quelques lignes suffisent ; un changement de données, de concurrence ou d’API exige ses invariants.
+
+Compare la solution existante et une alternative crédible lorsque le compromis est réel. Évite une nouvelle abstraction sans besoin concret. Produis des critères AC01… observables, incluant les erreurs pertinentes, puis des tranches verticales : comportement obtenu, fichiers observés ou nouveaux, contrats, dépendances, vérification et retour arrière applicable.
+
+Rends un seul document de décision et de réalisation avec les questions encore bloquantes. Le plan ne contient pas une réécriture anticipée du code. Si l’étape demande seulement le cadrage, arrête-toi à ce livrable. Dans un parcours, l’accord sur le plan est géré par KerAI ; une hypothèse n’est pas un accord.
+
+Le [format court](../../../templates/plan.md) est une aide, pas une cérémonie obligatoire. Pour une décision à comparer ensemble, utilise un Canvas si cette capacité est offerte.

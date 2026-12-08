@@ -1,11 +1,8 @@
-# Tests — ID du ticket
+# Critères et scénarios
 
-| AC / risque | Scénario | Attendu indépendant | Niveau | Point d'entrée / test | État |
-| --- | --- | --- | --- | --- | --- |
-| AC1 | … | … | TU / intégration | … | À écrire / écrit non exécuté / preuve reçue |
+| Critère | Préconditions / action | Attendu indépendant | Niveau | Preuve / résultat |
+| --- | --- | --- | --- | --- |
 
-- Framework et exemple existant : …
-- Profil local / filtre proposé : …
-- Régression avant correctif : démontrée / non démontrée (raison).
-- Preuve : chemin du run et commande / absente.
-- Limites et validations restantes : …
+## Exécuté / non exécuté / obsolète
+
+## Limites et prochaine vérification

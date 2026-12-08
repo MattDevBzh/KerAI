@@ -8,15 +8,23 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v1.44.0`                                                                                                    |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-mac-x64.dmg)           |
+| Système                               | Version `v2.0.0`                                                                                            |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
-[Version 1.44.0](https://github.com/MattDevBzh/KerAI/releases/tag/v1.44.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/SHA256SUMS) · [Notes de version](docs/releases/v1.44.0.md)
+[Version 2.0.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.0.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/SHA256SUMS) · [Notes de version](docs/releases/v2.0.0.md)
+
+## L’Atelier 2
+
+**20 agents, 28 skills, 6 kits, 11 parcours et 10 modèles Canvas.** Le cadrage et le plan sont réunis, le diagnostic et le design ont leurs spécialistes, et les rédacteurs partagés gardent des relecteurs indépendants. Les méthodes ont été réécrites à partir du fonctionnement actuel de KerAI et d’une revue de 14 dépôts de référence.
+
+Cette version majeure renouvelle le catalogue fourni et ses identifiants. Elle est conçue pour repartir d’un Atelier neuf : les anciennes personnalisations gardent leur priorité et ne sont pas converties automatiquement. Sauvegarde-les avant de repartir de zéro. Aucun profil personnel n’est effacé à la mise à jour.
+
+[Le récapitulatif illustré](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/atelier-v2.html) · [Les six kits](docs/KITS.md) · [Les sources et adaptations](defaults/PROVENANCE.md)
 
 ## Canvas avec Copilot
 

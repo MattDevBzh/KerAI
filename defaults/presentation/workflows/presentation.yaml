@@ -1,91 +1,76 @@
 {
   "id": "presentation",
   "name": "Présentation et préparation",
-  "description": "Du document source au support projeté et au guide personnel : deux profils, faits sourcés et validation globale.",
+  "description": "Une trame, deux livrables distincts et une relecture indépendante.",
   "icon": "presentation",
   "steps": [
     {
-      "id": "brief",
-      "name": "Cadrage de la présentation",
-      "description": "Appliquer presentation-brief. Produire un brief comportant les deux profils distincts, l’objectif observable, la durée, les sources et leurs limites, les formats choisis pour le support et le guide, les contraintes et les questions encore ouvertes. Proposer un nombre de diapositives cohérent comme hypothèse à valider, pas une règle universelle. Ne pas rédiger les slides avant validation du brief.",
-      "agentId": "fs-present-brief",
-      "inheritAgent": true,
-      "policy": "read-only",
-      "model": "",
-      "skills": [],
-      "maxAttempts": 0,
-      "artifact": "presentation-brief.md",
-      "dependsOn": [],
-      "askBeforeRun": true
-    },
-    {
-      "id": "source",
-      "name": "Analyse et trame sourcée",
-      "description": "Appliquer presentation-source. Construire un scénario de présentation D01… : message de chaque slide, faits Fxxx mobilisés, exemple/visuel envisagé, transition, temps et objectif d’apprentissage ou décision. Réserver explicitement le temps des questions et vérifier la somme. Signaler les visuels indispensables mais indisponibles. Le scénario doit permettre au présentateur d’expliquer le document initial, sans en masquer les limites. Rendre le registre des faits, la couverture et la trame à valider avant rédaction.",
-      "agentId": "fs-present-source",
-      "inheritAgent": true,
-      "policy": "read-only",
-      "model": "",
-      "skills": [],
-      "maxAttempts": 0,
-      "artifact": "presentation-source.md",
-      "dependsOn": [
-        "brief"
-      ],
-      "askBeforeRun": true
-    },
-    {
-      "id": "slides",
-      "name": "Support pour l’auditoire",
-      "description": "Appliquer presentation-slides. Garder une ouverture indiquant l’objectif, un déroulé cohérent et une fin explicitant les messages ou décisions attendus. Prévoir une annexe de sources distincte si le brief le demande. Aucun visuel inventé ou annoncé comme généré : utiliser un exemple textuel clairement étiqueté ou demander le visuel nécessaire. Ne pas annoncer un rendu graphique non inspecté. Livrer uniquement le support Markdown prêt à exporter en PowerPoint, sans le rapport de travail ni le guide du présentateur.",
+      "id": "story",
+      "name": "Brief et trame sourcée",
+      "description": "Phase brief et trame uniquement.",
       "agentId": "fs-present-slides",
       "inheritAgent": true,
       "policy": "read-only",
       "model": "",
       "skills": [],
       "maxAttempts": 0,
-      "artifact": "presentation-slides.md",
+      "artifact": "story.md",
+      "dependsOn": [],
+      "initialContext": "Phase brief et trame uniquement. Distingue profils auditoire et présentateur, fixe l’objectif et la durée, lis les sources et produis le registre Fxxx/Sxxx et la trame Dxx. Attends son acceptation avant le support.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "slides",
+      "name": "Support projeté",
+      "description": "Phase support.",
+      "agentId": "fs-present-slides",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "slides.md",
       "dependsOn": [
-        "brief",
-        "source"
+        "story"
       ],
+      "initialContext": "Phase support. Produis uniquement les diapositives Markdown selon la trame acceptée, avec messages, faits et références. Les explications longues restent dans le guide séparé.",
       "askBeforeRun": true
     },
     {
       "id": "speaker",
-      "name": "Guide personnel du présentateur",
-      "description": "Appliquer presentation-speaker. Livrer uniquement le guide complet, séparé du support, avec table des matières et limites. Si le support doit changer, identifier les Dxx concernés et demander leur correction avant validation globale.",
-      "agentId": "fs-present-speaker",
+      "name": "Guide du présentateur",
+      "description": "Phase guide personnel.",
+      "agentId": "fs-present-slides",
       "inheritAgent": true,
       "policy": "read-only",
       "model": "",
       "skills": [],
       "maxAttempts": 0,
-      "artifact": "presentation-speaker.md",
+      "artifact": "speaker.md",
       "dependsOn": [
-        "brief",
-        "source",
+        "story",
         "slides"
       ],
+      "initialContext": "Phase guide personnel. Produis un document séparé relié à chaque Dxx, avec fond à comprendre, formulation orale, transitions, temps, questions et inconnues.",
       "askBeforeRun": true
     },
     {
       "id": "review",
-      "name": "Validation support et présentateur",
-      "description": "Appliquer presentation-review. Rendre un rapport de validation globale avec verdict « Validé pour préparation », « À corriger » ou « Incomplet », liste priorisée des écarts et références précises aux livrables/sections. Indiquer pour chaque critère ce qui a été vérifié et comment. Si des corrections sont nécessaires, renvoyer vers la bonne étape ; ne pas remplacer silencieusement les deux documents par un rapport unique. Ne pas valider globalement en présence d’une contradiction factuelle non résolue ou de sources essentielles manquantes. Distinguer contrôle éditorial du texte et contrôle visuel des fichiers exportés ; indiquer si ce dernier n’a pas été effectué. La dernière acceptation reste celle de l’utilisateur.",
-      "agentId": "fs-present-review",
+      "name": "Contrôle croisé des livrables",
+      "description": "Relis sources, trame, support et guide.",
+      "agentId": "fs-doc-review",
       "inheritAgent": true,
       "policy": "read-only",
       "model": "",
       "skills": [],
       "maxAttempts": 0,
-      "artifact": "presentation-review.md",
+      "artifact": "review.md",
       "dependsOn": [
-        "brief",
-        "source",
+        "story",
         "slides",
         "speaker"
       ],
+      "initialContext": "Relis sources, trame, support et guide. Vérifie chiffres, profils, temps et correspondances. Rends un rapport croisé avec corrections localisées ; ne fusionne pas les deux livrables. Signale si le rendu des exports reste non inspecté.",
       "askBeforeRun": true
     }
   ]

@@ -2,23 +2,23 @@
 
 ## KerAI Desktop
 
-La version **v1.44.0** apporte le SDK Copilot 2, les améliorations de performances et les nouveaux parcours de travail sur Windows x64 et macOS.
+La version **v2.0.0** reconstruit l’Atelier : 20 agents, 28 skills, 6 kits, 11 parcours et 10 modèles Canvas sur Windows x64 et macOS.
 
-| Système             | Téléchargement                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Windows x64         | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-win-x64.exe) |
-| macOS Apple Silicon | [DMG arm64](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-mac-arm64.dmg)      |
-| macOS Intel         | [DMG x64](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/KerAI-1.44.0-mac-x64.dmg)          |
+| Système             | Téléchargement                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| Windows x64         | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-win-x64.exe) |
+| macOS Apple Silicon | [DMG arm64](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-mac-arm64.dmg)      |
+| macOS Intel         | [DMG x64](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-mac-x64.dmg)          |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Cette version se met à jour manuellement depuis GitHub.
 
-Vérifie les fichiers téléchargés avec le [SHA256SUMS 1.44.0](https://github.com/MattDevBzh/KerAI/releases/download/v1.44.0/SHA256SUMS). Sur macOS, utilise `shasum -a 256` suivi du chemin du fichier. Sur Windows, utilise `Get-FileHash -Algorithm SHA256` suivi du chemin.
+Vérifie les fichiers téléchargés avec le [SHA256SUMS 2.0.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/SHA256SUMS). Sur macOS, utilise `shasum -a 256` suivi du chemin du fichier. Sur Windows, utilise `Get-FileHash -Algorithm SHA256` suivi du chemin.
 
-[Installer et migrer ses données](../docs/DESKTOP.md) · [Notes de version](../docs/releases/v1.44.0.md) · [Version 1.44.0](https://github.com/MattDevBzh/KerAI/releases/tag/v1.44.0)
+[Installer et migrer ses données](../docs/DESKTOP.md) · [Notes de version](../docs/releases/v2.0.0.md) · [Version 2.0.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.0.0)
 
 ## Extension Feature Studio pour VS Code
 
-Pour préparer l’import dans KerAI Desktop, installe le paquet de transition dans ton profil VS Code d’origine. Recharge VS Code et lance la commande **Feature Studio : exporter les préférences vers KerAI Desktop**. [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-transition-1.42.6.vsix) · [Procédure d’import](../docs/DESKTOP.md#importer-depuis-feature-studio)
+Pour préparer l’import dans KerAI Desktop, installe le paquet de transition dans ton profil VS Code d’origine. Recharge VS Code et lance la commande **Feature Studio : exporter les préférences vers KerAI Desktop**. [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/feature-studio-2.0.0.vsix) · [Procédure d’import](../docs/DESKTOP.md#importer-depuis-feature-studio)
 
 Les anciennes versions de l’extension sont disponibles dans l’historique GitHub. Utilise **Extensions → Installer à partir du VSIX…**, puis recharge la fenêtre. Les paquets et le `SHA256SUMS` suivis dans ce dossier concernent les versions historiques jusqu’à la v1.1.1. [Releases GitHub historiques](https://github.com/MattDevBzh/KerAI/releases)
 

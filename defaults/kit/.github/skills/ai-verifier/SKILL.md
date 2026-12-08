@@ -1,28 +1,17 @@
 ---
-name: ai-verifier
-description: "Lire les preuves de validation d’une tranche et rendre un verdict limité à leur périmètre. Invocation explicite ; aucune nouvelle exécution."
-argument-hint: "[chemin du summary.md récent et critères]"
-user-invocable: true
-disable-model-invocation: true
+name: "ai-verifier"
+description: "Évaluer la fraîcheur et la portée de preuves de test, de build ou de livraison avant toute affirmation de réussite."
 ---
 
-# Vérifier les preuves
 
-Agent recommandé : `ai-tests`. Lecture seule pour cette procédure ; ne pas lancer ou relancer
-une commande, ni demander plus de permissions. Le runner local produit les preuves.
+# Une conclusion à la mesure de sa preuve
 
-1. Lire le résumé explicitement fourni, puis `result.json` ou l'extrait de log utile si nécessaire.
-   Vérifier commande, profil, date, HEAD, code retour, nombre de tests exécutés et échecs.
-2. Vérifier que le projet, le filtre et les tests couvrent la tranche. Un code retour nul
-   sans test exécuté, avec TRX manquant ou résultat incomplet n'établit pas une réussite.
-3. Comparer la preuve à l'état courant quand les outils de lecture le permettent. Le même
-   HEAD ne prouve pas le même worktree. Toute édition pertinente après le run exige une
-   nouvelle preuve ; si la fraîcheur est inconnue, l'indiquer sans certifier l'état courant.
-4. Mettre en regard critères, scénarios couverts et validations manquantes. Des TU verts
-   ne prouvent ni tous les critères métier ni une intégration externe.
-5. En cas d'échec, transmettre à Dev le test, l'erreur et le chemin du résultat complet.
-   En cas d'information insuffisante, demander seulement la preuve manquante.
+Identifie l’affirmation exacte à vérifier, puis la preuve adaptée : test de régression, build, parcours navigateur, artefact ou version servie. Un contrôle ne démontre pas les autres.
 
-Rendre : « validé sur ce périmètre », « échec » ou « non établi », avec preuve, limites et
-prochaine action. Maximum une dizaine de lignes hors matrice de critères.
-Ce skill est distinct de la relecture statique et ne déclenche aucun build pendant une revue.
+Pour chaque résultat, lis commande, dossier, date, révision, modifications locales, fin effective, code retour et nombre de cas exécutés/ignorés. Un processus lancé, une suite vide, une sortie tronquée ou un artefact absent ne valent pas succès. Compare les empreintes des fichiers quand elles sont disponibles ; un même HEAD ne garantit pas un même état de travail.
+
+Toute modification pertinente après le contrôle rend sa preuve obsolète. Réutilise une preuve encore actuelle ; ne relance pas mécaniquement chaque commande à chaque message. Si une nouvelle vérification est nécessaire et autorisée par le rôle, exécute-la et attends son résultat ; sinon conserve le statut non établi.
+
+Pour une livraison, distingue candidat source, paquet construit, CI sur ce commit, fichier téléchargé et comportement réellement servi. Ne transforme pas la présence d’un fichier ou un verdict d’agent en validation fonctionnelle.
+
+Utilise studio_list_proofs et studio_propose_claim lorsqu’ils sont proposés. Reprends uniquement des identifiants retournés. Indique, par critère, attendu, observé, preuve, statut et limite. Une appréciation supported n’est jamais l’acceptation humaine.

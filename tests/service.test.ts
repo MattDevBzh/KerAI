@@ -47,6 +47,7 @@ async function fixture() {
     () => trusted,
   );
   services.push(service);
+  Object.defineProperty(service.registry, 'userPath', { value: join(root, 'copilot') });
   await service.initialize();
   const inputs: RunInput[] = [];
   let behavior = async (
@@ -273,7 +274,7 @@ it('launches with the current base profile, rejects stale previews and keeps onl
     reasoning: 'high',
     skills: ['live-skill'],
     policy: 'read-only',
-    description: 'Live role',
+    description: step.description,
   });
   expect(f.inputs[0].agent).toMatchObject({ instructions: 'UPDATED_PROFILE', tools: ['read'] });
   expect(f.inputs[0].preparedPrompt).not.toContain('LIVE_SKILL_INSTRUCTIONS');
@@ -309,7 +310,7 @@ async function invoke(tools: Tool[], name: string, args: unknown) {
 }
 
 describe('StudioService end-to-end workflow with local mocked runtime', () => {
-  it('completes five steps with real host file tools, explicit local tests and persisted evidence', async () => {
+  it('completes four steps with real host file tools, explicit local tests and persisted evidence', async () => {
     const f = await fixture();
     await f.service.checkRuntime();
     await f.service.saveSettings({
@@ -326,7 +327,7 @@ describe('StudioService end-to-end workflow with local mocked runtime', () => {
     });
     const feature = await f.service.createFeature({
       title: 'Implement fixture',
-      description: 'Five steps',
+      description: 'Four steps',
       workflowId: 'feature',
     });
     f.run(async (input, callbacks, signal) => {
@@ -378,14 +379,18 @@ describe('StudioService end-to-end workflow with local mocked runtime', () => {
     );
     const restored = await f.service.store.load();
     expect(restored.features[0].status).toBe('completed');
-    expect(restored.features[0].steps[2].attempts[0].changedFiles).toEqual(['src/fixture.ts']);
-    expect(restored.features[0].steps[2].attempts[0].fileHashes?.['src/fixture.ts']).toHaveLength(
-      64,
-    );
     expect(
-      restored.features[0].steps[3].attempts[0].logs.some((log) =>
-        log.message.includes('fixture test passed'),
-      ),
+      restored.features[0].steps.find((step) => step.id === 'dev')!.attempts[0].changedFiles,
+    ).toEqual(['src/fixture.ts']);
+    expect(
+      restored.features[0].steps.find((step) => step.id === 'dev')!.attempts[0].fileHashes?.[
+        'src/fixture.ts'
+      ],
+    ).toHaveLength(64);
+    expect(
+      restored.features[0].steps
+        .find((step) => step.id === 'tests')!
+        .attempts[0].logs.some((log) => log.message.includes('fixture test passed')),
     ).toBe(true);
     expect(restored.settings.defaultModel).toBe('fixture-real-model');
     expect(f.service.snapshot().runtime.models[0].id).toBe('fixture-real-model');
@@ -471,7 +476,7 @@ describe('StudioService end-to-end workflow with local mocked runtime', () => {
       description: '',
       workflowId: 'feature',
     });
-    for (const id of ['specs', 'plan']) {
+    for (const id of ['plan', 'dev']) {
       await f.service.runStep(feature.id, id);
       f.service.engine.approveStep(feature.id, id);
       await f.service.persist();
@@ -479,12 +484,12 @@ describe('StudioService end-to-end workflow with local mocked runtime', () => {
     f.run(async () => {
       throw new Error('Runtime failed');
     });
-    await f.service.runStep(feature.id, 'specs', 'Change target');
+    await f.service.runStep(feature.id, 'plan', 'Change target');
     expect(feature.steps[0].status).toBe('failed');
     expect(feature.steps[1].status).toBe('stale');
     expect(feature.steps[1].attempts[0].status).toBe('approved');
     f.run(async () => finished('Corrected'));
-    await f.service.runStep(feature.id, 'specs', 'Correct this');
+    await f.service.runStep(feature.id, 'plan', 'Correct this');
     expect(feature.steps[0].status).toBe('awaiting_review');
     expect(feature.steps[0].attempts.at(-1)?.feedback).toBe('Correct this');
   });
@@ -929,7 +934,7 @@ describe('bounded autopilot and local project memory', () => {
       reviewStepId: 'review',
       correctionStepId: 'dev',
       stepInputs: {
-        specs: {
+        plan: {
           initialContext: 'My initial US',
           mcpServerIds: [],
           memoryIds: [],
@@ -950,24 +955,26 @@ describe('bounded autopilot and local project memory', () => {
       };
     });
     await f.service.startAutopilot(feature.id);
-    expect(f.inputs.map((input) => input.step.id)).toEqual(['specs', 'plan']);
+    expect(f.inputs.map((input) => input.step.id)).toEqual(['plan']);
     expect(f.inputs[0].preparedPrompt).toContain('My initial US');
     expect(feature.autopilot?.status).toBe('paused');
-    expect(feature.steps[0].status).toBe('approved');
-    const plan = feature.steps[1].attempts[0];
+    expect(feature.steps[0].status).toBe('awaiting_review');
+    const plan = feature.steps[0].attempts[0];
     await f.service.approveStep(feature.id, 'plan', plan.id, plan.revision ?? 0);
     await f.service.startAutopilot(feature.id);
     expect(feature.status).toBe('awaiting_final_validation');
     await f.service.finalizeFeature(feature.id, featureStateKey(feature));
     expect(feature.status).toBe('completed');
-    expect(feature.autopilot?.runs).toBe(5);
+    expect(feature.autopilot?.runs).toBe(4);
     expect(feature.autopilot?.status).toBe('completed');
-    expect(feature.steps[3].attempts[0].evidence?.[0]).toMatchObject({
+    expect(
+      feature.steps.find((step) => step.id === 'tests')!.attempts[0].evidence?.[0],
+    ).toMatchObject({
       source: 'host',
       exitCode: 0,
       stdout: 'passed\n',
     });
-    expect(f.inputs).toHaveLength(5);
+    expect(f.inputs).toHaveLength(4);
   });
   it('resumes the autopilot after a live human answer without a second activation', async () => {
     const f = await fixture();
@@ -1152,7 +1159,7 @@ describe('branch and memory invalidation regressions', () => {
       description: '',
       workflowId: 'feature',
     });
-    for (const id of ['specs', 'plan']) {
+    for (const id of ['plan', 'dev']) {
       await f.service.runStep(feature.id, id);
       const attempt = f.service.engine.getStep(feature.id, id).attempts.at(-1)!;
       await f.service.approveStep(feature.id, id, attempt.id, attempt.revision ?? 0);
@@ -1165,10 +1172,10 @@ describe('branch and memory invalidation regressions', () => {
       enabled: true,
       agentIds: [],
       updatedAt: '',
-      source: { featureId: feature.id, stepId: 'plan', attemptId: feature.steps[1].attempts[0].id },
+      source: { featureId: feature.id, stepId: 'dev', attemptId: feature.steps[1].attempts[0].id },
     });
     await expect(
-      f.service.previewRun(feature.id, 'specs', '', false, {
+      f.service.previewRun(feature.id, 'plan', '', false, {
         initialContext: '',
         mcpServerIds: [],
         memoryIds: ['old-plan'],
@@ -2234,7 +2241,7 @@ it('creates ready starter teams durably without starting an agent or granting br
   const f = await fixture();
   for (const [workflowId, count] of [
     ['bugfix', 4],
-    ['feature', 5],
+    ['feature', 4],
     ['code-review', 1],
   ] as const) {
     const feature = await f.service.createFeature({
@@ -2247,8 +2254,7 @@ it('creates ready starter teams durably without starting an agent or granting br
       true,
     );
     expect(feature.execution).toEqual({ mode: 'copilot-native', permissionMode: 'manual' });
-    if (workflowId === 'bugfix')
-      expect(feature.steps[0].initialContext).toContain('étapes de reproduction');
+    if (workflowId === 'bugfix') expect(feature.steps[0].initialContext).toContain('reproduction');
     expect(
       (await f.service.store.load()).features.find((item) => item.id === feature.id)?.workflowId,
     ).toBe(workflowId);

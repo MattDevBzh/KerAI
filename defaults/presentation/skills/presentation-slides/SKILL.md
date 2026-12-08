@@ -1,12 +1,15 @@
 ---
-name: presentation-slides
-description: "Support pour l’auditoire. Utiliser pour l’étape slides du kit Présentation et préparation, à partir des livrables validés et des réponses de l’utilisateur."
+name: "presentation-slides"
+description: "Rédiger un support projeté clair et fidèle à une trame validée, exportable dans KerAI."
 ---
 
-# Support pour l’auditoire
 
-Appliquer d’abord le [contrat commun](../presentation-method/SKILL.md).
+# Un support qui se lit dans la salle
 
-Rédiger le support projeté complet à partir du brief et de la trame validés. Une section de niveau 2 par diapositive : « D01 — Titre qui porte un message ». Utiliser une idée principale et quelques lignes courtes par slide, des chiffres lisibles avec leur contexte, puis les références Fxxx/Sxxx utiles. Adapter le vocabulaire au public défini ; développer les sigles à leur première occurrence. Ne pas remplir les slides avec le cours du présentateur.
+Suis la trame validée et le registre de faits. Une section de niveau 2 représente une diapositive Dxx, avec un titre qui porte son message et peu de texte utile. Adapte vocabulaire et densité au public et à la durée.
 
-Garder une ouverture indiquant l’objectif, un déroulé cohérent et une fin explicitant les messages ou décisions attendus. Prévoir une annexe de sources distincte si le brief le demande. Aucun visuel inventé ou annoncé comme généré : utiliser un exemple textuel clairement étiqueté ou demander le visuel nécessaire. Ne pas annoncer un rendu graphique non inspecté. Livrer uniquement le support Markdown prêt à exporter en PowerPoint, sans le rapport de travail ni le guide du présentateur.
+Choisis une représentation qui explique : comparaison, séquence, schéma, données ou exemple. Ne décore pas toutes les slides de la même façon. Utilise seulement les visuels fournis ou réellement produits par les capacités autorisées ; une suggestion visuelle est nommée comme telle.
+
+Garde unités, conditions, sources Fxxx/Sxxx et incertitudes. Développe les sigles nécessaires. Conclus par les messages ou décisions attendus. Le détail pédagogique appartient au guide, pas au support projeté.
+
+Livre uniquement le support Markdown complet. KerAI assure l’export ; ce profil ne garantit pas une mise en page PowerPoint qu’il n’a pas vue. Les ajustements graphiques exigent l’inspection du fichier rendu, pas seulement la lecture de ce texte.

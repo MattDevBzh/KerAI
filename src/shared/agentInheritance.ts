@@ -17,8 +17,9 @@ export function inheritAgentProfile<T extends WorkflowStep>(step: T, agent: Agen
   return {
     ...step,
     inheritAgent: true,
-    name: step.subplan ? step.name : agent.name,
-    description: step.subplan ? step.description : agent.description,
+    // A specialist can own several phases; keep the phase's purpose visible.
+    name: step.name || agent.name,
+    description: step.description || agent.description,
     policy: step.subplan ? 'read-only' : agentPolicy(agent),
     skills: [],
     model: (step.model ?? agent.model ?? '').trim(),

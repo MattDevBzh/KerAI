@@ -18,6 +18,30 @@ import { parseMessage } from '../src/host/messages';
 import { inheritTeamProfiles, resolveAgentProfile } from '../src/shared/agentInheritance';
 
 describe('feature team composition', () => {
+  it('preserves distinct phases and evidence gates when the same specialist is reused', () => {
+    const agent = { ...demoState.agents[0], skills: ['live-skill'], policy: 'read-only' as const };
+    const phases = ['Rédiger le support', 'Préparer le guide personnel'].map((name, i) => ({
+      ...agentStep(agent),
+      id: `phase-${i}`,
+      name,
+      description: `Objectif ${i}`,
+      initialContext: `Livrable distinct ${i}`,
+      artifact: `phase-${i}.md`,
+      askBeforeRun: true,
+    }));
+    const inherited = inheritTeamProfiles(phases, [agent]);
+    for (const [i, phase] of inherited.entries()) {
+      expect(resolveAgentProfile(phase, agent)).toMatchObject({
+        name: phases[i].name,
+        description: phases[i].description,
+        initialContext: phases[i].initialContext,
+        artifact: phases[i].artifact,
+        askBeforeRun: true,
+        policy: 'read-only',
+        skills: ['live-skill'],
+      });
+    }
+  });
   it('inherits profile changes while preserving the cloned model and reasoning', () => {
     const agent = {
       ...structuredClone(demoState.agents[0]),

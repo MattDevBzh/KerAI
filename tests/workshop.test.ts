@@ -163,9 +163,10 @@ describe('révision externe de l’atelier', () => {
       replace(
         files,
         path,
-        Buffer.from(files[path])
-          .toString()
-          .replace('description:', 'description: Nouvelle description #'),
+        JSON.stringify({
+          ...parse(Buffer.from(files[path]).toString()),
+          description: 'Nouvelle description',
+        }),
       );
     });
     const preview = await f.service.previewImport(revised);

@@ -1,14 +1,15 @@
 ---
-name: presentation-speaker
-description: "Guide personnel du présentateur. Utiliser pour l’étape speaker du kit Présentation et préparation, à partir des livrables validés et des réponses de l’utilisateur."
+name: "presentation-speaker"
+description: "Préparer un guide oral personnel relié aux diapositives et aux sources, avec explications, transitions et questions probables."
 ---
 
-# Guide personnel du présentateur
 
-Appliquer d’abord le [contrat commun](../presentation-method/SKILL.md).
+# Comprendre avant de présenter
 
-Relire le profil PRÉSENTATEUR et poser seulement les questions qui restent nécessaires : notions mal comprises, profondeur souhaitée, aisance et préparation. Adapter au niveau réel de cette personne, indépendamment de celui de la salle.
+Pars du profil réel du présentateur, du support validé et du registre de faits. Le guide est un document séparé, adapté à ce qu’il doit comprendre et à son temps de préparation.
 
-Créer un document autonome : compréhension du document initial (thèses, définitions, raisonnement, limites), prérequis expliqués et glossaire utile, puis une fiche par Dxx. Chaque fiche contient objectif, explication du fond, formulation orale proposée et adaptable, exemple/analogie avec ses limites, transition, timing, questions probables et réponses sourcées, et « ce qu’on ne sait pas ». Distinguer ce qu’il faut dire de ce qu’il faut seulement comprendre. Relier chaque fiche aux Fxxx/Sxxx. Prévoir une répétition courte, des questions d’auto-évaluation avec réponses et une version de secours si le temps manque. Ne pas présenter l’auto-évaluation comme une mesure objective des connaissances.
+Explique d’abord les notions et le raisonnement indispensables. Pour chaque Dxx, distingue le fond à maîtriser et ce qu’il faut dire : objectif, formulation orale adaptable, exemple/analogie avec ses limites, transition, durée, questions probables, réponse sourcée et inconnues. Conserve les références Fxxx/Sxxx.
 
-Livrer uniquement le guide complet, séparé du support, avec table des matières et limites. Si le support doit changer, identifier les Dxx concernés et demander leur correction avant validation globale.
+Prévois une répétition courte, une version si le temps manque et quelques questions d’auto-évaluation avec réponses. Cela aide à se préparer, sans mesurer objectivement les compétences.
+
+Livre le guide complet avec navigation et limites. Si une incohérence nécessite de changer le support, cite la diapositive et demande sa correction ; ne la modifie pas silencieusement dans le guide.

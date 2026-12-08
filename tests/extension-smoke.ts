@@ -247,18 +247,18 @@ async function smokeRun(): Promise<void> {
   if (!process.env.FEATURE_STUDIO_TEST_CLI_PATH) assert.ok(api.getState()?.runtime.error);
   if (process.env.FEATURE_STUDIO_TEST_NAVIGATION === '1') await navigationExtensionSmoke(api);
   assert.ok(api.getState()?.workflows.some((workflow) => workflow.id === 'quality-feature'));
-  assert.ok(api.getState()?.agents.some((agent) => agent.id === 'fs-visual-tests'));
-  assert.equal(api.getState()?.workflows.find((w) => w.id === 'documentation')?.steps.length, 4);
-  assert.equal(api.getState()?.workflows.find((w) => w.id === 'presentation')?.steps.length, 5);
-  assert.equal(api.getState()?.workflows.find((w) => w.id === 'code-audit')?.steps.length, 6);
-  assert.equal(api.getState()?.agents.filter((a) => a.id.startsWith('fs-doc-')).length, 4);
+  assert.ok(api.getState()?.agents.some((agent) => agent.id === 'fs-tests'));
+  assert.equal(api.getState()?.workflows.find((w) => w.id === 'documentation')?.steps.length, 3);
+  assert.equal(api.getState()?.workflows.find((w) => w.id === 'presentation')?.steps.length, 4);
+  assert.equal(api.getState()?.workflows.find((w) => w.id === 'code-audit')?.steps.length, 5);
+  assert.equal(api.getState()?.agents.filter((a) => a.id.startsWith('fs-doc-')).length, 2);
   assert.equal(
     api.getState()?.workflows.find((workflow) => workflow.id === 'devops')?.steps.length,
-    6,
+    4,
   );
   assert.ok(api.getState()?.agents.some((agent) => agent.id === 'fs-devops-validate'));
   const devopsAgents = api.getState()!.agents.filter((agent) => agent.id.startsWith('fs-devops-'));
-  assert.equal(new Set(devopsAgents.map((agent) => agent.avatar)).size, 7);
+  assert.equal(new Set(devopsAgents.map((agent) => agent.avatar)).size, 5);
   for (const agent of devopsAgents) {
     for (const asset of ['idle.png', 'working.gif', 'approved.png'])
       assert.ok(
@@ -272,7 +272,7 @@ async function smokeRun(): Promise<void> {
         ),
       );
   }
-  assert.ok(api.getState()?.agents.some((agent) => agent.id === 'fs-counterexamples'));
+  assert.ok(api.getState()?.agents.some((agent) => agent.id === 'fs-tests'));
   const cockpitTabs = () =>
     vscode.window.tabGroups.all.flatMap((group) =>
       group.tabs.filter(
@@ -379,7 +379,7 @@ async function smokeRun(): Promise<void> {
   );
   let state = api.getState()!;
   const feature = state.features.at(-1)!;
-  assert.equal(feature.steps.length, 5);
+  assert.equal(feature.steps.length, 4);
   await api.dispatch({
     type: 'saveFeatureTeam',
     featureId: feature.id,
@@ -432,7 +432,7 @@ async function smokeRun(): Promise<void> {
     type: 'configureStep',
     featureId: feature.id,
     stepId: feature.steps[0].id,
-    agentId: 'fs-specs',
+    agentId: 'fs-plan',
     skills: [],
     initialContext: 'US-208 : contexte initial saisi à la main.',
     askBeforeRun: true,
@@ -686,15 +686,17 @@ async function smokeRun(): Promise<void> {
     reporterContent,
     'Explicit repeated installation preserves the installed reporter',
   );
-  const visualProfile = api.getState()!.agents.find((agent) => agent.id === 'fs-visual-tests');
-  const counterexampleProfile = api
-    .getState()!
-    .agents.find((agent) => agent.id === 'fs-counterexamples');
+  const visualProfile = api.getState()!.agents.find((agent) => agent.id === 'fs-tests');
+  const counterexampleProfile = api.getState()!.agents.find((agent) => agent.id === 'fs-tests');
   assert.ok(visualProfile, 'The visual-test profile is available after explicit kit installation');
   assert.ok(counterexampleProfile, 'The independent counterexample profile is available');
   assert.ok(visualProfile.tools.includes('execute'));
   assert.ok(counterexampleProfile.tools.includes('execute'));
-  assert.notEqual(visualProfile.id, counterexampleProfile.id, 'The quality roles remain distinct');
+  assert.equal(
+    visualProfile.id,
+    counterexampleProfile.id,
+    'The quality specialist is shared; campaigns keep distinct evidence gates',
+  );
   const qualityWorkflow = api
     .getState()!
     .workflows.find((workflow) => workflow.id === 'quality-feature')!;
@@ -705,6 +707,11 @@ async function smokeRun(): Promise<void> {
   assert.equal(
     qualityWorkflow.steps.find((step) => step.id === 'counterexamples')?.agentId,
     counterexampleProfile.id,
+  );
+  assert.equal(qualityWorkflow.steps.find((s) => s.id === 'visual')?.requiredQuality, 'visual');
+  assert.equal(
+    qualityWorkflow.steps.find((s) => s.id === 'counterexamples')?.requiredQuality,
+    'counterexample',
   );
   assert.deepEqual(await readFile(join(source, '.git', 'index')), sourceIndex);
   await api.dispatch({

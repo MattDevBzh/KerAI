@@ -1,0 +1,2402 @@
+{
+  "version": "2.0.0",
+  "reviewedAt": "2026-12-08",
+  "baseline": "7348faa7868cbd4b7cd1df724acc5fb1c78f11a1",
+  "before": {
+    "agentsDistributed": 38,
+    "agentsInitiallyActive": 34,
+    "skills": 36,
+    "kits": 5,
+    "workflows": 9,
+    "canvas": 3
+  },
+  "after": {
+    "agents": 20,
+    "skills": 28,
+    "kits": 6,
+    "workflows": 11,
+    "canvas": 10
+  },
+  "decisions": [
+    {
+      "kind": "agent",
+      "id": "fs-counterexamples",
+      "path": "defaults/agents/fs-counterexamples.agent.md",
+      "sha256": "209c5d26445e544c0d23696659ff8b455a31e77d4cb07d7e063c5b218cdd344b",
+      "decision": "Fusionné",
+      "target": "fs-tests",
+      "reason": "La recherche de contre-exemples complète la compétence qualité ; son contrat de preuve reste séparé."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-delivery",
+      "path": "defaults/agents/fs-delivery.agent.md",
+      "sha256": "015248488ab3c4d78f3cb69868e865b1aa786bd7b7e9ac712aafcfc5d6e36fe8",
+      "decision": "Revu et conservé",
+      "target": "fs-delivery",
+      "reason": "Contrat déterministe delivery-rules conservé ; distinguer préparation, publication et vérification de l’artefact."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-dev",
+      "path": "defaults/agents/fs-dev.agent.md",
+      "sha256": "391abced2dc4e4bca63a64af87db3300d39b6199ef2208e2d4d3cb4bc4822dd0",
+      "decision": "Revu et conservé",
+      "target": "fs-dev",
+      "reason": "Réalisation par tranches, tests utiles et bilan du diff ; outils natifs actuels et runner Studio distingués."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-pr-admin",
+      "path": "defaults/agents/fs-devops-pr-admin.agent.md",
+      "sha256": "9cabcf174610a35dd60e8e6e45916ba4321d10add4b15d8ccacc48d36101db7a",
+      "decision": "Revu et conservé",
+      "target": "fs-devops-pr-admin",
+      "reason": "Préserver interventions humaines et propositions par discussion ; aucune action externe cachée dans le texte."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-pr",
+      "path": "defaults/agents/fs-devops-pr.agent.md",
+      "sha256": "4a28f80c4637f822694accd452cf145693e2f927b13ab4310c39dd1cb6f29731",
+      "decision": "Revu et conservé",
+      "target": "fs-devops-pr",
+      "reason": "Propositions de PR structurées et relisibles ; contexte et diff réels, publication contrôlée par le host."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-navigator",
+      "path": "defaults/agents/fs-navigator.agent.md",
+      "sha256": "a11071503d9099e97307df596b49a947532a9f25f171aa397ea8e2e37d9339ec",
+      "decision": "Revu et conservé",
+      "target": "fs-navigator",
+      "reason": "Rôle spécialisé utile : découverte des parcours et replays ; protocoles de reçus et liens écran/code conservés."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-observer",
+      "path": "defaults/agents/fs-observer.agent.md",
+      "sha256": "325716306bc30c45c9b5d345b4257bdbb8e6f44749cc6b295c0f5902d36f6e49",
+      "decision": "Revu et conservé",
+      "target": "fs-observer",
+      "reason": "Analyse de sessions et coûts réellement observés ; ne transforme pas une préférence de modèle en fait établi."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-orchestrator",
+      "path": "defaults/agents/fs-orchestrator.agent.md",
+      "sha256": "f8fa491248fa1f24656d49d0333919e6c47003234b4c063b309dbd98a8c511b9",
+      "decision": "Revu et conservé",
+      "target": "fs-orchestrator",
+      "reason": "Découpage par résultats et dépendances ; orchestration par sous-plans KerAI, sans délégation native implicite."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-plan",
+      "path": "defaults/agents/fs-plan.agent.md",
+      "sha256": "d7f170f6928a77094f054c9f69690133c06e55d3dd848ead8e5126ea6357f7c6",
+      "decision": "Revu et conservé",
+      "target": "fs-plan",
+      "reason": "Critères observables, décisions ordonnées par dépendance et plan proportionné ; pas de second entretien lorsque le choix est déjà validé."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-review",
+      "path": "defaults/agents/fs-review.agent.md",
+      "sha256": "548faf78f34d45adce078173daca0e28b5487b7dc08b8757c3fc9660b7e70058",
+      "decision": "Revu et conservé",
+      "target": "fs-review",
+      "reason": "Deux axes : satisfaction du besoin et respect des contrats du dépôt ; constats hiérarchisés et preuves contraires."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-specs",
+      "path": "defaults/agents/fs-specs.agent.md",
+      "sha256": "8b347aedf5114c09be5b6e8fef89b1332ba1c1c9a14be323247eb73dbc7d708b",
+      "decision": "Fusionné",
+      "target": "fs-plan",
+      "reason": "Le besoin, les critères et les choix techniques forment un seul contrat ; un transfert séparé ajoutait une reformulation."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-tests",
+      "path": "defaults/agents/fs-tests.agent.md",
+      "sha256": "49b0ef249695b6b4e0589793048a627c0a7509af1bcaa027d7057464b934f069",
+      "decision": "Revu et conservé",
+      "target": "fs-tests",
+      "reason": "Tests comportementaux, parcours visuels et contre-exemples ; aucune correction de production cachée dans la recette."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-visual-tests",
+      "path": "defaults/agents/fs-visual-tests.agent.md",
+      "sha256": "8e25eb9d441e0e83241ab2ced41aceb84bec3a4a68a731b5373b6e14bb166e94",
+      "decision": "Fusionné",
+      "target": "fs-tests",
+      "reason": "Même métier qualité ; les campagnes visuelles gardent une tentative et une preuve hôte distinctes."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-audit-audience",
+      "path": "defaults/code-audit/agents/fs-audit-audience.agent.md",
+      "sha256": "a723393e81f1a2560b1c15fb65a6d376fbc6e81be109af68b34455914b9c0421",
+      "decision": "Fusionné",
+      "target": "fs-doc-write",
+      "reason": "Même compétence de restitution, avec un public et un livrable différents explicités dans l’étape."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-audit-brief",
+      "path": "defaults/code-audit/agents/fs-audit-brief.agent.md",
+      "sha256": "27e096edecab5ae26edd34579dc883e7b28f16764a4d5e2431097f125640dec1",
+      "decision": "Fusionné",
+      "target": "fs-audit-inspect",
+      "reason": "L’auditeur définit le périmètre et les critères qu’il devra couvrir."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-audit-inspect",
+      "path": "defaults/code-audit/agents/fs-audit-inspect.agent.md",
+      "sha256": "45aa06a928619da94a49829f8b596c86f46b22a2e3c5c2753be71a9bc24ea474",
+      "decision": "Revu et conservé",
+      "target": "fs-audit-inspect",
+      "reason": "Invariants, chaînes d’appels, couverture réelle et constats stables ; une absence de constat ne devient pas une preuve de qualité."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-audit-personal",
+      "path": "defaults/code-audit/agents/fs-audit-personal.agent.md",
+      "sha256": "40af39ef448389efcbe19440c000385c6af724012951cb6a684d4a5ac0d51380",
+      "decision": "Fusionné",
+      "target": "fs-doc-write",
+      "reason": "Adapter les explications relève du rédacteur ; les identifiants, preuves et réserves du dossier brut sont conservés."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-audit-plan",
+      "path": "defaults/code-audit/agents/fs-audit-plan.agent.md",
+      "sha256": "1cde257b260a030c82a4dfd52cd496cc803fc5ef3dc434273efd9cd23de923cf",
+      "decision": "Fusionné",
+      "target": "fs-audit-inspect",
+      "reason": "La stratégie de lecture appartient à l’enquête ; cadrage et inspection restent des phases distinctes."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-audit-review",
+      "path": "defaults/code-audit/agents/fs-audit-review.agent.md",
+      "sha256": "8a6a778463705c3156da755b0e3bc46c7407337033185c1634c392d515f12310",
+      "decision": "Fusionné",
+      "target": "fs-review",
+      "reason": "Le relecteur indépendant contrôle couverture et fidélité sans être auteur des constats ou restitutions."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-audience",
+      "path": "defaults/code-audit/skills/audit-audience/SKILL.md",
+      "sha256": "cef7974a3aed595c0c9ba1d755295beb9a5ccb3ffa82c4e8bd46dd21d2181d84",
+      "decision": "Fusionné",
+      "target": "doc-write",
+      "reason": "Même méthode éditoriale, autre public ; jamais fusion des deux livrables."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-brief",
+      "path": "defaults/code-audit/skills/audit-brief/SKILL.md",
+      "sha256": "d8ab7f127c2996c5f979c27ccec5ea86d90ef04ed80120808997aa561b0ccd22",
+      "decision": "Fusionné",
+      "target": "audit-method",
+      "reason": "Périmètre et critères font partie de la méthode d’audit."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-inspect",
+      "path": "defaults/code-audit/skills/audit-inspect/SKILL.md",
+      "sha256": "67ee4fc01315779b26a8deefd54b8e38b1f6cfc208381dca5b2c3205fb47cba8",
+      "decision": "Revu et conservé",
+      "target": "audit-inspect",
+      "reason": "Comprendre invariants et chaînes d’appels avant de conclure ; preuves et hypothèses distinguées."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-method",
+      "path": "defaults/code-audit/skills/audit-method/SKILL.md",
+      "sha256": "377d0bfa96f3589c380ac351d3abe94071a41542690cf7d5dd446f88b2a9334c",
+      "decision": "Revu et conservé",
+      "target": "audit-method",
+      "reason": "Critères et couverture explicites ; lecture partielle annoncée, identifiants de constats stables."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-personal",
+      "path": "defaults/code-audit/skills/audit-personal/SKILL.md",
+      "sha256": "4f43b5424f0e4f951b080d232b6266cca23e3fb159f6293110c11b784ad3e21f",
+      "decision": "Fusionné",
+      "target": "doc-write",
+      "reason": "Adaptation pédagogique conservée dans references/audit-report.md avec traçabilité des constats."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-plan",
+      "path": "defaults/code-audit/skills/audit-plan/SKILL.md",
+      "sha256": "0577684187a047959d7e414516595b0415662a513f0c28c7bc63a7ae6979a7c5",
+      "decision": "Fusionné",
+      "target": "audit-method",
+      "reason": "Couverture et ordre des lectures sont conservés dans references/coverage.md."
+    },
+    {
+      "kind": "skill",
+      "id": "audit-review",
+      "path": "defaults/code-audit/skills/audit-review/SKILL.md",
+      "sha256": "4ae30fc15c4e7bc0c6146520ef9ebd9ebde465cef6102ac0dbecf441b34d1900",
+      "decision": "Fusionné",
+      "target": "ai-relecture",
+      "reason": "Contrôle croisé conservé dans references/audit-review.md avec verdict restitution distinct de l’état du code."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-challenge",
+      "path": "defaults/devops/agents/fs-devops-challenge.agent.md",
+      "sha256": "be5bf38ea422275308688bf4a02a756303d8936dc1f39404b007ccba049561aa",
+      "decision": "Fusionné",
+      "target": "fs-devops-plan",
+      "reason": "Le challenge doit modifier le plan lui-même ; alternatives et risques sont confrontés au dépôt dans une seule phase."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-implement",
+      "path": "defaults/devops/agents/fs-devops-implement.agent.md",
+      "sha256": "6d595b5576a5202d0ef4a5d4eaebffe6cf14fb994dac553d668daa78f3b70eca",
+      "decision": "Revu et conservé",
+      "target": "fs-devops-implement",
+      "reason": "Modifie uniquement les fichiers autorisés selon le plan, sans exécuter un déploiement."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-plan",
+      "path": "defaults/devops/agents/fs-devops-plan.agent.md",
+      "sha256": "d2be323c49d8ec85a24a9eb4366d838a14bd3d37ee69dae76c63ac81e3d7f104",
+      "decision": "Revu et conservé",
+      "target": "fs-devops-plan",
+      "reason": "Réunit challenge et architecture CI/CD ; identité, cible, effet et preuve prévus dès le plan."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-review",
+      "path": "defaults/devops/agents/fs-devops-review.agent.md",
+      "sha256": "0e2053f7b853d4da1f39d46b22578c194137860ee4184169c53ad855ba545b97",
+      "decision": "Revu et conservé",
+      "target": "fs-devops-review",
+      "reason": "Relit les effets réels et prépare le guide hors production ; verdict indépendant du réalisateur."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-test-guide",
+      "path": "defaults/devops/agents/fs-devops-test-guide.agent.md",
+      "sha256": "cd11c99f9703f0595e7edda521bf7fa8a89b6be8810a405bf912f982287cb806",
+      "decision": "Fusionné",
+      "target": "fs-devops-review",
+      "reason": "Le guide se construit sur le diff réellement relu ; le vérificateur de preuve reste indépendant."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-devops-validate",
+      "path": "defaults/devops/agents/fs-devops-validate.agent.md",
+      "sha256": "aac7173a50d32b926eb6dcc5b9159062c7f29f7f0502d28e56c257d5fe6de29e",
+      "decision": "Revu et conservé",
+      "target": "fs-devops-validate",
+      "reason": "Rôle distinct nécessaire : confronte les références humaines exactes aux reçus hôtes et au commit observé."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-azure-preflight",
+      "path": "defaults/devops/skills/devops-azure-preflight/SKILL.md",
+      "sha256": "1367d9f39f6fa18bf70641dd02edb1a353294e3f910ac95f30ed8daa62651fc6",
+      "decision": "Revu et conservé",
+      "target": "devops-azure-preflight",
+      "reason": "Routeur concis et contrôles Microsoft détaillés conservés en référence ; adaptation MIT, sans installer les runners amont."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-challenge",
+      "path": "defaults/devops/skills/devops-challenge/SKILL.md",
+      "sha256": "0146266d105c0b099c0cce4d5688cf7929dcc07d9de41f2f1c7e9d76329e3be2",
+      "decision": "Fusionné",
+      "target": "devops-plan",
+      "reason": "Challenge, options et stratégie de test réunis dans le plan CI/CD."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-implement",
+      "path": "defaults/devops/skills/devops-implement/SKILL.md",
+      "sha256": "318d1001dbf050e624eb8a665760763156cd93fa828b6d3a5e5ced5a040ab3d3",
+      "decision": "Revu et conservé",
+      "target": "devops-implement",
+      "reason": "Diff CI/CD local et erreurs prises en compte ; aucun droit de mutation distante déduit du plan."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-inspect",
+      "path": "defaults/devops/skills/devops-inspect/SKILL.md",
+      "sha256": "108f6b07ae84ae19d823210829545e7065b1e355ad9e2ba464138e0606305982",
+      "decision": "Revu et conservé",
+      "target": "devops-inspect",
+      "reason": "Collectes bornées, datées et paginées ; découverte des outils différés du runtime actuel."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-plan",
+      "path": "defaults/devops/skills/devops-plan/SKILL.md",
+      "sha256": "66e8d890e273b8ea049f4cebdef6991ad6799266c1af2d738f63e7a8c071242e",
+      "decision": "Revu et conservé",
+      "target": "devops-plan",
+      "reason": "Challenge, impact, identité/rôle/scope et test hors production dans un plan cohérent."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-review",
+      "path": "defaults/devops/skills/devops-review/SKILL.md",
+      "sha256": "e2fb7d7f48dc955f9ce05d3a8cb0072d335c51b5e61e32060b2f9d27c8aff782",
+      "decision": "Revu et conservé",
+      "target": "devops-review",
+      "reason": "Revue indépendante et guide manuel basés sur le diff ; arrêt et nettoyage explicités."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-test-guide",
+      "path": "defaults/devops/skills/devops-test-guide/SKILL.md",
+      "sha256": "d042d074e485819d2ed18da3c1b4d0c4873cc40bc078d2e6a8a140ad610a31e8",
+      "decision": "Fusionné",
+      "target": "devops-review",
+      "reason": "La procédure est conservée dans references/test-guide.md, au moment où le diff relu est connu."
+    },
+    {
+      "kind": "skill",
+      "id": "devops-validate",
+      "path": "defaults/devops/skills/devops-validate/SKILL.md",
+      "sha256": "87b636af9f12a92f84e63f8c516836bb909a5dfd18095d37f53bb38fd3f56f9b",
+      "decision": "Revu et conservé",
+      "target": "devops-validate",
+      "reason": "Protocoles de preuve hôte conservés ; l’outil utilise la déclaration humaine, pas des identifiants choisis par le modèle."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-doc-plan",
+      "path": "defaults/documentation/agents/fs-doc-plan.agent.md",
+      "sha256": "e59785fccdd3167a741a265d3c377b6374d0358fa6c4322773d6ce50293b1ed3",
+      "decision": "Fusionné",
+      "target": "fs-doc-write",
+      "reason": "Le plan est une sortie de la recherche et une entrée de la rédaction, sans persona supplémentaire."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-doc-research",
+      "path": "defaults/documentation/agents/fs-doc-research.agent.md",
+      "sha256": "0e1b133997a04f6b28716b1312eca75537c56b3ac8bda9208625d6b4dac0e5cf",
+      "decision": "Fusionné",
+      "target": "fs-doc-write",
+      "reason": "Le rédacteur garde le contexte et les sources entre recherche, plan et rédaction ; un autre profil relit."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-doc-review",
+      "path": "defaults/documentation/agents/fs-doc-review.agent.md",
+      "sha256": "0cf3e6207883ce6baaf720e0d62eac4b5d417d969a32ef321dce2f76298397a5",
+      "decision": "Revu et conservé",
+      "target": "fs-doc-review",
+      "reason": "Éditeur indépendant partagé par documentation et présentation ; sources, limites, public et structure contrôlés."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-doc-write",
+      "path": "defaults/documentation/agents/fs-doc-write.agent.md",
+      "sha256": "6d531bc44d7baa8f668be26620f5971ae67b1852079fae6027b0647aea35276f",
+      "decision": "Revu et conservé",
+      "target": "fs-doc-write",
+      "reason": "Recherche, plan et rédaction réunis ; rédige aussi les deux restitutions d’audit sans altérer leurs constats."
+    },
+    {
+      "kind": "skill",
+      "id": "doc-plan",
+      "path": "defaults/documentation/skills/doc-plan/SKILL.md",
+      "sha256": "987861f408a4508616adfeb58f407a9692e28e4d26b1e82f32f510ceddc214b8",
+      "decision": "Fusionné",
+      "target": "doc-write",
+      "reason": "La structure éditoriale accompagne l’écriture et les sources disponibles."
+    },
+    {
+      "kind": "skill",
+      "id": "doc-research",
+      "path": "defaults/documentation/skills/doc-research/SKILL.md",
+      "sha256": "34bd316ed447f015cb1d6795d1f1b3ce7689247463314f5d6ff38ac1fd586005",
+      "decision": "Revu et conservé",
+      "target": "doc-research",
+      "reason": "Priorité aux sources primaires, dates et versions ; registre des inconnues au lieu de références inventées."
+    },
+    {
+      "kind": "skill",
+      "id": "doc-review",
+      "path": "defaults/documentation/skills/doc-review/SKILL.md",
+      "sha256": "946ece92d82bf2b5698138bf653c52655b8a89e2ddd5e7ed1fe2d161602fc603",
+      "decision": "Revu et conservé",
+      "target": "doc-review",
+      "reason": "Fidélité aux sources, clarté et limites ; revue de présentation disponible à la demande."
+    },
+    {
+      "kind": "skill",
+      "id": "doc-write",
+      "path": "defaults/documentation/skills/doc-write/SKILL.md",
+      "sha256": "c478c40eaffab5c9b0ba13d3017c28f74d48b0572ecb8bd0bf37021fb2f9f971",
+      "decision": "Revu et conservé",
+      "target": "doc-write",
+      "reason": "Structure adaptée au lecteur, progression concrète et traçabilité ; référence dédiée aux restitutions d’audit."
+    },
+    {
+      "kind": "agent",
+      "id": "ai-cadrage",
+      "path": "defaults/kit/.github/agents/ai-cadrage.agent.md",
+      "sha256": "b7c6255351c825b4e2edfb41b6a6ad0bbbbae911c77254466d18a537bbd75686",
+      "decision": "Doublon retiré",
+      "target": "fs-plan",
+      "reason": "Doublon historique installé en plus du profil KerAI ; une seule entrée produit/architecture."
+    },
+    {
+      "kind": "agent",
+      "id": "ai-dev",
+      "path": "defaults/kit/.github/agents/ai-dev.agent.md",
+      "sha256": "4d5869b960472135739f8f113116b8850392f865e051ce7d57b6d67940c4b3e5",
+      "decision": "Doublon retiré",
+      "target": "fs-dev",
+      "reason": "Doublon historique du développeur ; suppression du second catalogue injecté à l’installation."
+    },
+    {
+      "kind": "agent",
+      "id": "ai-revue",
+      "path": "defaults/kit/.github/agents/ai-revue.agent.md",
+      "sha256": "3ee9dfcbaeaa48246aece30d618e2b0050331d8772ee1db9ba436bcd63ea9f9f",
+      "decision": "Doublon retiré",
+      "target": "fs-review",
+      "reason": "Doublon historique de relecture ; conservation d’un seul profil indépendant."
+    },
+    {
+      "kind": "agent",
+      "id": "ai-tests",
+      "path": "defaults/kit/.github/agents/ai-tests.agent.md",
+      "sha256": "41c50ea527b9ec1233481102f2c493ffa114f14b384f7c6a120075d52b5c3701",
+      "decision": "Doublon retiré",
+      "target": "fs-tests",
+      "reason": "Doublon historique qualité ; une méthode et un profil partagés."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-debug",
+      "path": "defaults/kit/.github/skills/ai-debug/SKILL.md",
+      "sha256": "45fce002920d5043ac31896f477293a2f8c2bf8ac80d2b645926675b728f0b79",
+      "decision": "Revu et conservé",
+      "target": "ai-debug",
+      "reason": "Reproduction minimale, hypothèses réfutables, expériences et contradictions ; pas de correctif au hasard."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-implement",
+      "path": "defaults/kit/.github/skills/ai-implement/SKILL.md",
+      "sha256": "3654150260ac1f479bb93838813498913e619c07fa1f0c45ac6e9954d96961f6",
+      "decision": "Revu et conservé",
+      "target": "ai-implement",
+      "reason": "Tranches complètes, préservation du travail local et preuves obtenues avec les outils réellement disponibles."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-plan",
+      "path": "defaults/kit/.github/skills/ai-plan/SKILL.md",
+      "sha256": "12105f7f0a0fa4f3e870b15ce3afc22558ac0c0be09b7e366dd6bd7c4cd39314",
+      "decision": "Revu et conservé",
+      "target": "ai-plan",
+      "reason": "Contrat besoin/critères/architecture et décisions réellement bloquantes ; plan adapté à la taille du changement."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-relecture",
+      "path": "defaults/kit/.github/skills/ai-relecture/SKILL.md",
+      "sha256": "5042fd15c5c013b0a7d9e25c214dd5bc0e20c8d7f827909e71e4c1073e5fa2f2",
+      "decision": "Revu et conservé",
+      "target": "ai-relecture",
+      "reason": "Besoin et contrats relus séparément ; constats actionnables et priorité justifiée."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-tdd",
+      "path": "defaults/kit/.github/skills/ai-tdd/SKILL.md",
+      "sha256": "800e69033cf972642db206f67a61a62f02f1a114beabf7bfbcbe1909c9ade591",
+      "decision": "Revu et conservé",
+      "target": "ai-tdd",
+      "reason": "Tests aux frontières publiques et attendu indépendant ; boucle rouge/vert pertinente sans obligation de théâtre TDD."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-ticket",
+      "path": "defaults/kit/.github/skills/ai-ticket/SKILL.md",
+      "sha256": "db18c758334c0259755fee00a834b08641105e08a4f6ef6d8d3b0d78e122332e",
+      "decision": "Fusionné",
+      "target": "ai-plan",
+      "reason": "Le cadrage et les critères appartiennent au plan ; pas de ticket séparé imposé."
+    },
+    {
+      "kind": "skill",
+      "id": "ai-verifier",
+      "path": "defaults/kit/.github/skills/ai-verifier/SKILL.md",
+      "sha256": "b7710f21ac60528acb97d7bf82aec0062fec23419abc7f6ea17462bf98b79485",
+      "decision": "Revu et conservé",
+      "target": "ai-verifier",
+      "reason": "Version, commande, résultat, portée et limites ; ne pas confondre compilation, test, paquet et production."
+    },
+    {
+      "kind": "skill",
+      "id": "navigation-context",
+      "path": "defaults/kit/.github/skills/navigation-context/SKILL.md",
+      "sha256": "d8ded0a49f9d71a87c55cb4a38e299ffc428bb8607f3310d3dee98adc11a8e37",
+      "decision": "Revu et conservé",
+      "target": "navigation-context",
+      "reason": "Contexte de parcours, sources utiles et correspondance écran/code conditionnelle."
+    },
+    {
+      "kind": "skill",
+      "id": "navigation-discovery",
+      "path": "defaults/kit/.github/skills/navigation-discovery/SKILL.md",
+      "sha256": "33fc3cfd83675d76341dac1ec094bba0cccf125dc65e6a48b76eaf1ce485bce3",
+      "decision": "Revu et conservé",
+      "target": "navigation-discovery",
+      "reason": "Découverte documentée et limitée ; aucun parcours inventé ou rejoué silencieusement."
+    },
+    {
+      "kind": "skill",
+      "id": "navigation-verification",
+      "path": "defaults/kit/.github/skills/navigation-verification/SKILL.md",
+      "sha256": "22ed5fc0bc33e1c9980fc147f6f4cf3812e890c991bad357eab4425a74aef8a8",
+      "decision": "Revu et conservé",
+      "target": "navigation-verification",
+      "reason": "Rejeu courant, préconditions, reçus hôtes et limites ; une capture seule ne valide pas un parcours."
+    },
+    {
+      "kind": "skill",
+      "id": "screen-code-analysis",
+      "path": "defaults/kit/.github/skills/screen-code-analysis/SKILL.md",
+      "sha256": "83aea7e85a8e6720cc8b485596083f578f4f363e6c1e4d9e1eb010b3914e54c7",
+      "decision": "Fusionné",
+      "target": "navigation-context",
+      "reason": "Procédure conservée dans references/screen-code.md et chargée seulement pour relier écran et code."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-present-brief",
+      "path": "defaults/presentation/agents/fs-present-brief.agent.md",
+      "sha256": "aa467bf99263515c6be2fe6138aa0d15e069515952ce50dc336bdfd3d7c41fd2",
+      "decision": "Fusionné",
+      "target": "fs-present-slides",
+      "reason": "Le scénariste construit une trame sourcée en tenant compte des deux publics dès le départ."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-present-review",
+      "path": "defaults/presentation/agents/fs-present-review.agent.md",
+      "sha256": "8cc5339a7155cac4c02b2cb14ae8bb1d418096fd47d4c879615a0dbe0bb17638",
+      "decision": "Fusionné",
+      "target": "fs-doc-review",
+      "reason": "Fidélité, clarté et cohérence sont une compétence éditoriale commune ; une référence couvre les contrôles propres aux présentations."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-present-slides",
+      "path": "defaults/presentation/agents/fs-present-slides.agent.md",
+      "sha256": "89bc21dac781133b19e626c19b91a2550ed5ac5ce00283eca7bde66be256dbf1",
+      "decision": "Revu et conservé",
+      "target": "fs-present-slides",
+      "reason": "Scénariste cohérent sur la trame, le support et le guide ; deux niveaux de public et livrables séparés."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-present-source",
+      "path": "defaults/presentation/agents/fs-present-source.agent.md",
+      "sha256": "9c0c482fc0897515f7a32d46f65dd7862a2eae0c530f4979faf36490fd4aa441",
+      "decision": "Fusionné",
+      "target": "fs-present-slides",
+      "reason": "Le registre des sources accompagne la trame ; aucun transfert de contexte inutile."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-present-speaker",
+      "path": "defaults/presentation/agents/fs-present-speaker.agent.md",
+      "sha256": "3c6a200e3916d7c306487f18b954cc02c9306c29f2b7741ee1a4f43f000af386",
+      "decision": "Fusionné",
+      "target": "fs-present-slides",
+      "reason": "Le même auteur maintient la cohérence support/guide ; le guide reste une étape et un fichier distincts."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-brief",
+      "path": "defaults/presentation/skills/presentation-brief/SKILL.md",
+      "sha256": "843edb8cf42ee4480d5e9c9e279ead2141e834e9ec50f5443ad58196a88a55bd",
+      "decision": "Fusionné",
+      "target": "presentation-story",
+      "reason": "Objectif, présentateur, public et durée définissent la trame commune."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-method",
+      "path": "defaults/presentation/skills/presentation-method/SKILL.md",
+      "sha256": "9146be6da13dbc02bf38d7d9377e33564f59f8b60edc94fb9c63be28291ecb5e",
+      "decision": "Fusionné",
+      "target": "presentation-story",
+      "reason": "Les invariants communs deviennent la méthode de narration, chargée par le scénariste."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-review",
+      "path": "defaults/presentation/skills/presentation-review/SKILL.md",
+      "sha256": "010863daaa11fe732c5bf8699a54c1aeaa94660aea21cabdad65da33f51c2f58",
+      "decision": "Fusionné",
+      "target": "doc-review",
+      "reason": "Les contrôles propres au support et au guide restent dans references/presentation-review.md."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-slides",
+      "path": "defaults/presentation/skills/presentation-slides/SKILL.md",
+      "sha256": "0383afec7b6fa73ef2aa4dde35534fe9a593bbda79c023835d1e9eea7beb56ba",
+      "decision": "Revu et conservé",
+      "target": "presentation-slides",
+      "reason": "Une idée utile par diapositive, densité et rythme adaptés ; aucune prétention à une inspection visuelle de l’export non ouvert."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-source",
+      "path": "defaults/presentation/skills/presentation-source/SKILL.md",
+      "sha256": "7a8ce113fba894d58695175855525aa502f3bb6b72e51e34b4ae2b7be4465930",
+      "decision": "Fusionné",
+      "target": "presentation-story",
+      "reason": "Registre détaillé conservé dans references/source-register.md."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-speaker",
+      "path": "defaults/presentation/skills/presentation-speaker/SKILL.md",
+      "sha256": "730a8fcfd802eb343efa0bdb2ae970875e4975196c735cc0ade45221dc9b764d",
+      "decision": "Revu et conservé",
+      "target": "presentation-speaker",
+      "reason": "Guide personnel, notions, transitions, questions et répétition ; ne pas recopier le support."
+    }
+  ],
+  "new": [
+    {
+      "kind": "agent",
+      "id": "fs-debug",
+      "reason": "Enquête dédiée avant l’implémentation, avec reproduction et diagnostic de performance."
+    },
+    {
+      "kind": "agent",
+      "id": "fs-design",
+      "reason": "Direction visuelle, états et interactions ; maîtrise du rendu et des références produit."
+    },
+    {
+      "kind": "skill",
+      "id": "frontend-design",
+      "reason": "Conception intentionnelle, états complets et inspection du rendu réel."
+    },
+    {
+      "kind": "skill",
+      "id": "web-quality",
+      "reason": "Accessibilité manuelle et automatique, parcours utiles et conditions observées."
+    },
+    {
+      "kind": "skill",
+      "id": "performance-investigation",
+      "reason": "Profilage, variance et comparaison des mesures dans les mêmes conditions."
+    },
+    {
+      "kind": "skill",
+      "id": "task-decomposition",
+      "reason": "Sous-tâches par livrables et dépendances avec un budget proportionné."
+    },
+    {
+      "kind": "skill",
+      "id": "canvas-authoring",
+      "reason": "Documents, tableaux et prototypes par les capacités Canvas réellement disponibles."
+    },
+    {
+      "kind": "skill",
+      "id": "presentation-story",
+      "reason": "Fusion du cadrage, des sources et de la méthode commune de présentation."
+    }
+  ],
+  "agents": [
+    {
+      "id": "fs-debug",
+      "path": "defaults/agents/fs-debug.agent.md",
+      "name": "Diagnosticien",
+      "description": "Reproduire un défaut ou une lenteur et établir sa cause avec des preuves.",
+      "tools": [
+        "read",
+        "search",
+        "execute",
+        "navigation"
+      ],
+      "policy": "tests",
+      "model": "",
+      "avatar": "detective",
+      "skills": [
+        "ai-debug",
+        "performance-investigation",
+        "navigation-context",
+        "ai-verifier"
+      ]
+    },
+    {
+      "id": "fs-delivery",
+      "path": "defaults/agents/fs-delivery.agent.md",
+      "avatar": "release-manager",
+      "name": "Agent de livraison",
+      "description": "Préparer en français des commits explicites, un push et une PR Azure DevOps.",
+      "tools": [],
+      "skills": []
+    },
+    {
+      "id": "fs-design",
+      "path": "defaults/agents/fs-design.agent.md",
+      "name": "Designer d’interface",
+      "description": "Concevoir et réaliser une interface cohérente, accessible et fidèle aux références.",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "navigation"
+      ],
+      "policy": "workspace-write",
+      "model": "",
+      "avatar": "ux-designer",
+      "skills": [
+        "frontend-design",
+        "navigation-context",
+        "canvas-authoring"
+      ],
+      "discussionAgent": true
+    },
+    {
+      "id": "fs-dev",
+      "path": "defaults/agents/fs-dev.agent.md",
+      "name": "Ingénieur logiciel",
+      "description": "Implémenter une tranche autorisée, ses tests utiles et vérifier le diff final.",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "execute",
+        "navigation"
+      ],
+      "policy": "workspace-write",
+      "model": "",
+      "avatar": "backend-developer",
+      "skills": [
+        "ai-implement",
+        "ai-tdd",
+        "ai-verifier",
+        "navigation-context"
+      ]
+    },
+    {
+      "id": "fs-devops-pr-admin",
+      "path": "defaults/agents/fs-devops-pr-admin.agent.md",
+      "avatar": "security-engineer",
+      "name": "Pull Request Administrator",
+      "description": "Expliquer les changements d’une PR selon les règles et consignes de la session.",
+      "tools": [],
+      "skills": [],
+      "policy": "read-only"
+    },
+    {
+      "id": "fs-devops-pr",
+      "path": "defaults/agents/fs-devops-pr.agent.md",
+      "avatar": "release-manager",
+      "name": "Rédacteur de PR",
+      "description": "Rédiger une pull request fidèle au diff et aux preuves de la session.",
+      "tools": [],
+      "skills": [],
+      "policy": "read-only"
+    },
+    {
+      "id": "fs-navigator",
+      "path": "defaults/agents/fs-navigator.agent.md",
+      "name": "Navigateur",
+      "description": "Apprendre, vérifier et entretenir les parcours des applications locales ou distantes.",
+      "tools": [
+        "read",
+        "search",
+        "navigation"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "skills": [
+        "navigation-discovery",
+        "navigation-context"
+      ],
+      "user-invocable": true,
+      "disable-model-invocation": true
+    },
+    {
+      "id": "fs-observer",
+      "path": "defaults/agents/fs-observer.agent.md",
+      "name": "Observateur de session",
+      "description": "Analyser le déroulement d’une feature, ses phases et l’utilisation de Feature Studio.",
+      "tools": [],
+      "model": "",
+      "avatar": "detective",
+      "nickname": "Observateur",
+      "skills": [],
+      "user-invocable": true,
+      "disable-model-invocation": true
+    },
+    {
+      "id": "fs-orchestrator",
+      "path": "defaults/agents/fs-orchestrator.agent.md",
+      "name": "Coordinateur de mission",
+      "description": "Découper une mission et coordonner les sous-plans gérés par KerAI.",
+      "tools": [
+        "read",
+        "search"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "software-architect",
+      "skills": [
+        "task-decomposition",
+        "canvas-authoring"
+      ],
+      "discussionAgent": true
+    },
+    {
+      "id": "fs-plan",
+      "path": "defaults/agents/fs-plan.agent.md",
+      "name": "Architecte produit",
+      "description": "Transformer le besoin en critères et en plan technique proportionné.",
+      "tools": [
+        "read",
+        "search",
+        "navigation"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "software-architect",
+      "skills": [
+        "ai-plan",
+        "navigation-context",
+        "canvas-authoring"
+      ],
+      "discussionAgent": true
+    },
+    {
+      "id": "fs-review",
+      "path": "defaults/agents/fs-review.agent.md",
+      "name": "Relecteur indépendant",
+      "description": "Confronter un diff ou un audit au besoin, aux règles du dépôt et aux preuves.",
+      "tools": [
+        "read",
+        "search"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "code-reviewer",
+      "skills": [
+        "ai-relecture",
+        "ai-verifier"
+      ]
+    },
+    {
+      "id": "fs-tests",
+      "path": "defaults/agents/fs-tests.agent.md",
+      "name": "Ingénieur qualité",
+      "description": "Tester les comportements, les parcours visuels et les contre-exemples indépendamment de l’implémentation.",
+      "tools": [
+        "read",
+        "search",
+        "edit",
+        "execute",
+        "navigation"
+      ],
+      "policy": "tests",
+      "model": "",
+      "avatar": "qa-tester",
+      "skills": [
+        "ai-tdd",
+        "ai-verifier",
+        "web-quality",
+        "navigation-verification"
+      ]
+    },
+    {
+      "id": "fs-audit-inspect",
+      "path": "defaults/code-audit/agents/fs-audit-inspect.agent.md",
+      "name": "Auditeur de code",
+      "description": "Comprendre les contrats du projet et produire un audit statique traçable.",
+      "tools": [
+        "read",
+        "search",
+        "documentation"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "security-engineer",
+      "skills": [
+        "audit-method",
+        "audit-inspect",
+        "canvas-authoring"
+      ]
+    },
+    {
+      "id": "fs-devops-implement",
+      "path": "defaults/devops/agents/fs-devops-implement.agent.md",
+      "name": "Ingénieur CI/CD",
+      "description": "Réaliser les modifications locales de pipelines, scripts et infrastructure.",
+      "tools": [
+        "read",
+        "search",
+        "edit"
+      ],
+      "policy": "workspace-write",
+      "model": "",
+      "avatar": "devops-engineer",
+      "skills": [
+        "devops-implement"
+      ]
+    },
+    {
+      "id": "fs-devops-plan",
+      "path": "defaults/devops/agents/fs-devops-plan.agent.md",
+      "name": "Architecte CI/CD",
+      "description": "Challenger le besoin et définir les changements d’exploitation avec leur test isolé.",
+      "tools": [
+        "read",
+        "search",
+        "studio_devops_inspect"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "cloud-architect",
+      "skills": [
+        "devops-plan",
+        "devops-inspect",
+        "devops-azure-preflight"
+      ]
+    },
+    {
+      "id": "fs-devops-review",
+      "path": "defaults/devops/agents/fs-devops-review.agent.md",
+      "name": "Relecteur CI/CD",
+      "description": "Examiner indépendamment les risques du diff et fournir le protocole de test.",
+      "tools": [
+        "read",
+        "search",
+        "studio_devops_inspect"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "security-engineer",
+      "skills": [
+        "devops-review",
+        "devops-inspect",
+        "devops-azure-preflight"
+      ]
+    },
+    {
+      "id": "fs-devops-validate",
+      "path": "defaults/devops/agents/fs-devops-validate.agent.md",
+      "name": "Vérificateur CI/CD",
+      "description": "Vérifier le test réellement exécuté contre le commit et les critères attendus.",
+      "tools": [
+        "read",
+        "search",
+        "studio_devops_inspect",
+        "studio_devops_verify_test"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "sre-engineer",
+      "skills": [
+        "devops-validate",
+        "devops-inspect",
+        "devops-azure-preflight"
+      ]
+    },
+    {
+      "id": "fs-doc-review",
+      "path": "defaults/documentation/agents/fs-doc-review.agent.md",
+      "name": "Éditeur critique",
+      "description": "Vérifier les sources, la clarté et la cohérence des documents et présentations.",
+      "tools": [
+        "read",
+        "search",
+        "web",
+        "documentation"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "code-reviewer",
+      "skills": [
+        "doc-review"
+      ]
+    },
+    {
+      "id": "fs-doc-write",
+      "path": "defaults/documentation/agents/fs-doc-write.agent.md",
+      "name": "Rédacteur technique",
+      "description": "Rechercher, structurer et rédiger un document ou une restitution sourcée.",
+      "tools": [
+        "read",
+        "search",
+        "web",
+        "documentation"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "technical-writer",
+      "skills": [
+        "doc-research",
+        "doc-write",
+        "canvas-authoring"
+      ],
+      "discussionAgent": true
+    },
+    {
+      "id": "fs-present-slides",
+      "path": "defaults/presentation/agents/fs-present-slides.agent.md",
+      "name": "Scénariste de présentation",
+      "description": "Construire une trame, un support projeté et un guide personnel cohérents.",
+      "tools": [
+        "read",
+        "search",
+        "documentation"
+      ],
+      "policy": "read-only",
+      "model": "",
+      "avatar": "product-owner",
+      "skills": [
+        "presentation-story",
+        "presentation-slides",
+        "presentation-speaker",
+        "canvas-authoring"
+      ],
+      "discussionAgent": true
+    }
+  ],
+  "skills": [
+    {
+      "id": "audit-inspect",
+      "path": "defaults/code-audit/skills/audit-inspect/SKILL.md",
+      "name": "audit-inspect",
+      "description": "Auditer les contrats et chemins de code dans le périmètre convenu, avec preuves, couverture et constats actionnables."
+    },
+    {
+      "id": "audit-method",
+      "path": "defaults/code-audit/skills/audit-method/SKILL.md",
+      "name": "audit-method",
+      "description": "Cadrer et organiser un audit de code, d’architecture ou de consignes IA avec un périmètre et une couverture vérifiables."
+    },
+    {
+      "id": "devops-azure-preflight",
+      "path": "defaults/devops/skills/devops-azure-preflight/SKILL.md",
+      "name": "devops-azure-preflight",
+      "description": "Préparer ou relire les contrôles Bicep, Terraform, azd et RBAC d’un changement Azure ; ne s’active pas pour un simple pipeline sans IaC.",
+      "license": "MIT",
+      "metadata": {
+        "upstream-author": "Microsoft",
+        "upstream-commit": "5aa6e04819634ca4945ef57d6aa059eb4f5944e7",
+        "reviewed-upstream-commit": "2863dac2d3dfe067dfa7cee58fc202dc2044fe16",
+        "adaptation": "KerAI"
+      }
+    },
+    {
+      "id": "devops-implement",
+      "path": "defaults/devops/skills/devops-implement/SKILL.md",
+      "name": "devops-implement",
+      "description": "Modifier localement pipelines, scripts et infrastructure selon un plan approuvé sans déclencher d’opération distante."
+    },
+    {
+      "id": "devops-inspect",
+      "path": "defaults/devops/skills/devops-inspect/SKILL.md",
+      "name": "devops-inspect",
+      "description": "Lire des faits précis Azure DevOps sur les pipelines, builds et tests du dépôt configuré sans modification distante."
+    },
+    {
+      "id": "devops-plan",
+      "path": "defaults/devops/skills/devops-plan/SKILL.md",
+      "name": "devops-plan",
+      "description": "Challenger et planifier une évolution CI/CD ou IaC avec ses cibles, ses effets et une stratégie de test isolée."
+    },
+    {
+      "id": "devops-review",
+      "path": "defaults/devops/skills/devops-review/SKILL.md",
+      "name": "devops-review",
+      "description": "Relire un diff CI/CD ou IaC et préparer le guide de test hors production à partir de ses effets réels."
+    },
+    {
+      "id": "devops-validate",
+      "path": "defaults/devops/skills/devops-validate/SKILL.md",
+      "name": "devops-validate",
+      "description": "Vérifier un test Azure DevOps exécuté manuellement, son commit et ses critères à partir des preuves collectées par le host."
+    },
+    {
+      "id": "doc-research",
+      "path": "defaults/documentation/skills/doc-research/SKILL.md",
+      "name": "doc-research",
+      "description": "Rechercher des faits dans le code et les sources publiques, puis construire un dossier de références traçables pour un document."
+    },
+    {
+      "id": "doc-review",
+      "path": "defaults/documentation/skills/doc-review/SKILL.md",
+      "name": "doc-review",
+      "description": "Vérifier indépendamment les sources, la cohérence et l’adaptation au public d’un document ou d’une présentation."
+    },
+    {
+      "id": "doc-write",
+      "path": "defaults/documentation/skills/doc-write/SKILL.md",
+      "name": "doc-write",
+      "description": "Planifier et rédiger un document technique ou une restitution adaptée à son public, à partir de sources traçables."
+    },
+    {
+      "id": "ai-debug",
+      "path": "defaults/kit/.github/skills/ai-debug/SKILL.md",
+      "name": "ai-debug",
+      "description": "Diagnostiquer un bug, un test rouge ou une panne par reproduction et hypothèses réfutables avant de proposer la correction."
+    },
+    {
+      "id": "ai-implement",
+      "path": "defaults/kit/.github/skills/ai-implement/SKILL.md",
+      "name": "ai-implement",
+      "description": "Réaliser une évolution ou un correctif autorisé, par tranches utiles, avec les vérifications disponibles et un bilan du diff."
+    },
+    {
+      "id": "ai-plan",
+      "path": "defaults/kit/.github/skills/ai-plan/SKILL.md",
+      "name": "ai-plan",
+      "description": "Clarifier une évolution et préparer un plan vérifiable depuis le dépôt ; à utiliser avant un changement de comportement ou d’architecture."
+    },
+    {
+      "id": "ai-relecture",
+      "path": "defaults/kit/.github/skills/ai-relecture/SKILL.md",
+      "name": "ai-relecture",
+      "description": "Relire indépendamment un diff ou un dossier d’audit selon le besoin, les conventions du dépôt et les risques de comportement."
+    },
+    {
+      "id": "ai-tdd",
+      "path": "defaults/kit/.github/skills/ai-tdd/SKILL.md",
+      "name": "ai-tdd",
+      "description": "Concevoir et écrire des tests de comportement, notamment une régression avant correction ; exécuter selon les capacités autorisées du rôle."
+    },
+    {
+      "id": "ai-verifier",
+      "path": "defaults/kit/.github/skills/ai-verifier/SKILL.md",
+      "name": "ai-verifier",
+      "description": "Évaluer la fraîcheur et la portée de preuves de test, de build ou de livraison avant toute affirmation de réussite."
+    },
+    {
+      "id": "canvas-authoring",
+      "path": "defaults/kit/.github/skills/canvas-authoring/SKILL.md",
+      "name": "canvas-authoring",
+      "description": "Créer ou mettre à jour un Canvas partagé pour un plan, une décision, un diagnostic, une restitution ou un prototype interactif."
+    },
+    {
+      "id": "frontend-design",
+      "path": "defaults/kit/.github/skills/frontend-design/SKILL.md",
+      "name": "frontend-design",
+      "description": "Concevoir ou améliorer une interface en respectant le produit, ses références visuelles, ses états et ses interactions."
+    },
+    {
+      "id": "navigation-context",
+      "path": "defaults/kit/.github/skills/navigation-context/SKILL.md",
+      "name": "navigation-context",
+      "description": "Réutiliser un parcours KerAI versionné et relier une observation au code pour développer ou diagnostiquer une application."
+    },
+    {
+      "id": "navigation-discovery",
+      "path": "defaults/kit/.github/skills/navigation-discovery/SKILL.md",
+      "name": "navigation-discovery",
+      "description": "Apprendre, réparer et publier les parcours de l’application confiée au Navigateur avec un reçu de rejeu hôte."
+    },
+    {
+      "id": "navigation-verification",
+      "path": "defaults/kit/.github/skills/navigation-verification/SKILL.md",
+      "name": "navigation-verification",
+      "description": "Vérifier les critères métier d’un parcours KerAI sans confondre arrivée à l’écran, reçu de navigation et acceptation."
+    },
+    {
+      "id": "performance-investigation",
+      "path": "defaults/kit/.github/skills/performance-investigation/SKILL.md",
+      "name": "performance-investigation",
+      "description": "Mesurer une lenteur ou une régression de performance et vérifier le gain dans des conditions comparables avant d’optimiser."
+    },
+    {
+      "id": "task-decomposition",
+      "path": "defaults/kit/.github/skills/task-decomposition/SKILL.md",
+      "name": "task-decomposition",
+      "description": "Découper une mission en tâches cohérentes pour les sous-plans KerAI, avec dépendances, livrables et critères de fin."
+    },
+    {
+      "id": "web-quality",
+      "path": "defaults/kit/.github/skills/web-quality/SKILL.md",
+      "name": "web-quality",
+      "description": "Évaluer les parcours web, l’accessibilité et la qualité visuelle à partir d’un navigateur réel et de critères explicites."
+    },
+    {
+      "id": "presentation-slides",
+      "path": "defaults/presentation/skills/presentation-slides/SKILL.md",
+      "name": "presentation-slides",
+      "description": "Rédiger un support projeté clair et fidèle à une trame validée, exportable dans KerAI."
+    },
+    {
+      "id": "presentation-speaker",
+      "path": "defaults/presentation/skills/presentation-speaker/SKILL.md",
+      "name": "presentation-speaker",
+      "description": "Préparer un guide oral personnel relié aux diapositives et aux sources, avec explications, transitions et questions probables."
+    },
+    {
+      "id": "presentation-story",
+      "path": "defaults/presentation/skills/presentation-story/SKILL.md",
+      "name": "presentation-story",
+      "description": "Cadrer une présentation, analyser ses sources et construire une trame adaptée séparément à l’auditoire et au présentateur."
+    }
+  ],
+  "workflows": [
+    {
+      "id": "code-audit",
+      "name": "Audit de code et restitution",
+      "description": "Contrat et couverture, dossier brut, deux restitutions, puis revue indépendante.",
+      "icon": "shield-check",
+      "steps": [
+        {
+          "id": "plan",
+          "name": "Contrat et plan d’audit",
+          "description": "Phase cadrage et plan uniquement.",
+          "agentId": "fs-audit-inspect",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "plan.md",
+          "dependsOn": [],
+          "initialContext": "Phase cadrage et plan uniquement. Définis périmètre, version, critères Cxx, inventaire et couverture à lire. Sépare les directives reçues des hypothèses et n’anticipe pas les conclusions.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "inspect",
+          "name": "Audit et dossier brut",
+          "description": "Phase audit.",
+          "agentId": "fs-audit-inspect",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "inspect.md",
+          "dependsOn": [
+            "plan"
+          ],
+          "initialContext": "Phase audit. Lis le périmètre convenu avec couverture effective, suis les contrats et rends les constats Axxx étayés, hypothèses séparées et limites. Conserve ce dossier comme référence commune.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "personal",
+          "name": "Guide personnel",
+          "description": "Phase restitution personnelle de l’audit.",
+          "agentId": "fs-doc-write",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "personal.md",
+          "dependsOn": [
+            "plan",
+            "inspect"
+          ],
+          "initialContext": "Phase restitution personnelle de l’audit. Adapte les explications au niveau du demandeur, conserve tous les identifiants, preuves, priorités et réserves du dossier brut. Aucun constat nouveau sans retour à l’audit.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "audience",
+          "name": "Restitution à l’auditoire",
+          "description": "Phase restitution pour un autre public.",
+          "agentId": "fs-doc-write",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "audience.md",
+          "dependsOn": [
+            "plan",
+            "inspect",
+            "personal"
+          ],
+          "initialContext": "Phase restitution pour un autre public. Clarifie la décision attendue et le niveau de ce public indépendamment du demandeur. Rends un document distinct, avec synthèse et correspondance complète des constats, sans changer leurs conclusions.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "review",
+          "name": "Relecture globale de l’audit",
+          "description": "Relis le dossier brut et les restitutions avec la référence audit-review de la compétence de relecture.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "plan",
+            "inspect",
+            "personal",
+            "audience"
+          ],
+          "initialContext": "Relis le dossier brut et les restitutions avec la référence audit-review de la compétence de relecture. Recontrôle les preuves déterminantes et distingue qualité des livrables et situation du code. Rends les limites de couverture, les corrections nécessaires et le verdict structuré.",
+          "askBeforeRun": true
+        }
+      ]
+    },
+    {
+      "id": "devops",
+      "name": "DevOps — du besoin au test vérifié",
+      "description": "Quatre responsabilités : plan, modification, revue et guide, vérification du test manuel.",
+      "icon": "workflow",
+      "steps": [
+        {
+          "id": "plan",
+          "name": "Challenge et plan CI/CD",
+          "description": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan.",
+          "agentId": "fs-devops-plan",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "plan.md",
+          "dependsOn": [],
+          "initialContext": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan. Définis cibles, identités, effets, critères et dispositif de test hors production."
+        },
+        {
+          "id": "implement",
+          "name": "Modifications locales",
+          "description": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux.",
+          "agentId": "fs-devops-implement",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "implement.md",
+          "dependsOn": [
+            "plan"
+          ],
+          "initialContext": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux. Rends les effets du diff et les contrôles réellement observés."
+        },
+        {
+          "id": "review",
+          "name": "Relecture et guide de test",
+          "description": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés.",
+          "agentId": "fs-devops-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "plan",
+            "implement"
+          ],
+          "initialContext": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés. Fournis paramètres, cibles, commandes manuelles, attendus, conditions d’arrêt et preuves. Termine par le verdict structuré."
+        },
+        {
+          "id": "validate",
+          "name": "Vérification du test manuel",
+          "description": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide.",
+          "agentId": "fs-devops-validate",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "validate.md",
+          "dependsOn": [
+            "plan",
+            "implement",
+            "review"
+          ],
+          "initialContext": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide. Un build vert seul ne vaut pas réussite métier.",
+          "requiredDevOpsEvidence": true,
+          "askBeforeRun": true
+        }
+      ]
+    },
+    {
+      "id": "documentation",
+      "name": "Documentation technique",
+      "description": "Un rédacteur garde le fil des sources au document ; un éditeur vérifie indépendamment.",
+      "icon": "book-open",
+      "steps": [
+        {
+          "id": "research",
+          "name": "Sources et plan du document",
+          "description": "Phase recherche et plan uniquement.",
+          "agentId": "fs-doc-write",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "research.md",
+          "dependsOn": [],
+          "initialContext": "Phase recherche et plan uniquement. Constitue le registre des sources réellement lues, clarifie le public et propose la structure et les critères de qualité. Attends l’acceptation avant le document complet.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "write",
+          "name": "Rédaction du document",
+          "description": "Phase rédaction.",
+          "agentId": "fs-doc-write",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "write.md",
+          "dependsOn": [
+            "research"
+          ],
+          "initialContext": "Phase rédaction. Produis le document complet selon le plan accepté, avec exemples, références et limites. Ne répète pas les questions déjà résolues.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "review",
+          "name": "Relecture et sources",
+          "description": "Relis indépendamment le document contre les sources.",
+          "agentId": "fs-doc-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "research",
+            "write"
+          ],
+          "initialContext": "Relis indépendamment le document contre les sources. Rends la version corrigée justifiée par les preuves, une annexe des contrôles et les limites, sans prétendre avoir inspecté un export non vu.",
+          "askBeforeRun": true
+        }
+      ]
+    },
+    {
+      "id": "presentation",
+      "name": "Présentation et préparation",
+      "description": "Une trame, deux livrables distincts et une relecture indépendante.",
+      "icon": "presentation",
+      "steps": [
+        {
+          "id": "story",
+          "name": "Brief et trame sourcée",
+          "description": "Phase brief et trame uniquement.",
+          "agentId": "fs-present-slides",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "story.md",
+          "dependsOn": [],
+          "initialContext": "Phase brief et trame uniquement. Distingue profils auditoire et présentateur, fixe l’objectif et la durée, lis les sources et produis le registre Fxxx/Sxxx et la trame Dxx. Attends son acceptation avant le support.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "slides",
+          "name": "Support projeté",
+          "description": "Phase support.",
+          "agentId": "fs-present-slides",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "slides.md",
+          "dependsOn": [
+            "story"
+          ],
+          "initialContext": "Phase support. Produis uniquement les diapositives Markdown selon la trame acceptée, avec messages, faits et références. Les explications longues restent dans le guide séparé.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "speaker",
+          "name": "Guide du présentateur",
+          "description": "Phase guide personnel.",
+          "agentId": "fs-present-slides",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "speaker.md",
+          "dependsOn": [
+            "story",
+            "slides"
+          ],
+          "initialContext": "Phase guide personnel. Produis un document séparé relié à chaque Dxx, avec fond à comprendre, formulation orale, transitions, temps, questions et inconnues.",
+          "askBeforeRun": true
+        },
+        {
+          "id": "review",
+          "name": "Contrôle croisé des livrables",
+          "description": "Relis sources, trame, support et guide.",
+          "agentId": "fs-doc-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "story",
+            "slides",
+            "speaker"
+          ],
+          "initialContext": "Relis sources, trame, support et guide. Vérifie chiffres, profils, temps et correspondances. Rends un rapport croisé avec corrections localisées ; ne fusionne pas les deux livrables. Signale si le rendu des exports reste non inspecté.",
+          "askBeforeRun": true
+        }
+      ]
+    },
+    {
+      "id": "bugfix",
+      "name": "Correction de bug",
+      "description": "Reproduction et cause, correction, régression puis revue indépendante.",
+      "icon": "layers",
+      "steps": [
+        {
+          "id": "diagnosis",
+          "name": "Diagnostic causal",
+          "description": "Établis la reproduction et les hypothèses réfutables.",
+          "agentId": "fs-debug",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "diagnosis.md",
+          "dependsOn": [],
+          "initialContext": "Établis la reproduction et les hypothèses réfutables. Distingue cause confirmée, hypothèse probable et information manquante. Propose le correctif ciblé et la régression qui le prouvera ; ne modifie pas encore le code de production."
+        },
+        {
+          "id": "dev",
+          "name": "Réalisation",
+          "description": "Implémente le plan validé et les tests utiles.",
+          "agentId": "fs-dev",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "dev.md",
+          "dependsOn": [
+            "diagnosis"
+          ],
+          "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+        },
+        {
+          "id": "tests",
+          "name": "Vérification indépendante",
+          "description": "Confronte indépendamment les critères au résultat réel.",
+          "agentId": "fs-tests",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "tests.md",
+          "dependsOn": [
+            "diagnosis",
+            "dev"
+          ],
+          "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+        },
+        {
+          "id": "review",
+          "name": "Relecture finale",
+          "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "diagnosis",
+            "dev",
+            "tests"
+          ],
+          "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+        }
+      ]
+    },
+    {
+      "id": "code-review",
+      "name": "Code Review",
+      "description": "Une revue du besoin, des conventions et des risques, sans modifier le code.",
+      "icon": "scan-eye",
+      "steps": [
+        {
+          "id": "review",
+          "name": "Relecture finale",
+          "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [],
+          "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+        }
+      ]
+    },
+    {
+      "id": "feature",
+      "name": "Nouvelle feature",
+      "description": "Un cadrage unifié, une réalisation, une vérification indépendante et une relecture.",
+      "icon": "layers",
+      "steps": [
+        {
+          "id": "plan",
+          "name": "Cadrage et plan",
+          "description": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues.",
+          "agentId": "fs-plan",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "plan.md",
+          "dependsOn": [],
+          "initialContext": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues. Réutilise les réponses reçues. Arrête-toi au plan pour son acceptation."
+        },
+        {
+          "id": "dev",
+          "name": "Réalisation",
+          "description": "Implémente le plan validé et les tests utiles.",
+          "agentId": "fs-dev",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "dev.md",
+          "dependsOn": [
+            "plan"
+          ],
+          "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+        },
+        {
+          "id": "tests",
+          "name": "Vérification indépendante",
+          "description": "Confronte indépendamment les critères au résultat réel.",
+          "agentId": "fs-tests",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "tests.md",
+          "dependsOn": [
+            "plan",
+            "dev"
+          ],
+          "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+        },
+        {
+          "id": "review",
+          "name": "Relecture finale",
+          "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "plan",
+            "dev",
+            "tests"
+          ],
+          "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+        }
+      ]
+    },
+    {
+      "id": "interface",
+      "name": "Interface et expérience",
+      "description": "Une direction approuvée, une réalisation et une recette réelle avant la revue.",
+      "icon": "palette",
+      "steps": [
+        {
+          "id": "plan",
+          "name": "Intention et parcours",
+          "description": "Observe le produit et les références.",
+          "agentId": "fs-plan",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "plan.md",
+          "dependsOn": [],
+          "initialContext": "Observe le produit et les références. Définis action principale, critères, états, parcours, limites et direction d’interface proposée. Prépare les décisions visuelles à valider avant la réalisation."
+        },
+        {
+          "id": "design",
+          "name": "Réalisation de l’interface",
+          "description": "Phase de réalisation autorisée : pars du plan et de la référence approuvés.",
+          "agentId": "fs-design",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "design.md",
+          "dependsOn": [
+            "plan"
+          ],
+          "initialContext": "Phase de réalisation autorisée : pars du plan et de la référence approuvés. Implémente l’interface et ses états dans le système de composants existant. Utilise un Canvas si une interaction a besoin d’être explorée. Rends les choix et les vérifications réellement observées."
+        },
+        {
+          "id": "visual",
+          "name": "Recette de l’expérience",
+          "description": "Campagne visual : vérifie les parcours, le clavier, les états, une largeur étroite et la largeur de travail.",
+          "agentId": "fs-tests",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "visual.md",
+          "dependsOn": [
+            "plan",
+            "design"
+          ],
+          "initialContext": "Campagne visual : vérifie les parcours, le clavier, les états, une largeur étroite et la largeur de travail. Utilise les captures et rapports visual réels avec studio_run_test. Signale la portée du contrôle d’accessibilité.",
+          "requiredQuality": "visual"
+        },
+        {
+          "id": "review",
+          "name": "Relecture finale",
+          "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "plan",
+            "design",
+            "visual"
+          ],
+          "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+        }
+      ]
+    },
+    {
+      "id": "quality-feature",
+      "name": "Feature avec recette et contre-exemples",
+      "description": "Six étapes, avec preuves visuelles et contre-exemples conservés dans des campagnes distinctes.",
+      "icon": "layers",
+      "steps": [
+        {
+          "id": "plan",
+          "name": "Cadrage et plan",
+          "description": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues.",
+          "agentId": "fs-plan",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "plan.md",
+          "dependsOn": [],
+          "initialContext": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues. Réutilise les réponses reçues. Arrête-toi au plan pour son acceptation."
+        },
+        {
+          "id": "dev",
+          "name": "Réalisation",
+          "description": "Implémente le plan validé et les tests utiles.",
+          "agentId": "fs-dev",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "dev.md",
+          "dependsOn": [
+            "plan"
+          ],
+          "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+        },
+        {
+          "id": "tests",
+          "name": "Vérification indépendante",
+          "description": "Confronte indépendamment les critères au résultat réel.",
+          "agentId": "fs-tests",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "tests.md",
+          "dependsOn": [
+            "plan",
+            "dev"
+          ],
+          "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+        },
+        {
+          "id": "visual",
+          "name": "Recette visuelle",
+          "description": "Campagne visual : réalise les parcours réels, captures et traces dans le navigateur isolé.",
+          "agentId": "fs-tests",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "visual.md",
+          "dependsOn": [
+            "plan",
+            "dev",
+            "tests"
+          ],
+          "initialContext": "Campagne visual : réalise les parcours réels, captures et traces dans le navigateur isolé. Utilise studio_run_test avec le rapport visual configuré. Un prérequis manquant ne vaut pas réussite.",
+          "requiredQuality": "visual"
+        },
+        {
+          "id": "counterexamples",
+          "name": "Contre-exemples",
+          "description": "Campagne counterexample : repars des critères et cherche indépendamment limites, erreurs et reprises qui les réfutent.",
+          "agentId": "fs-tests",
+          "inheritAgent": true,
+          "policy": "tests",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "counterexamples.md",
+          "dependsOn": [
+            "plan",
+            "dev",
+            "tests",
+            "visual"
+          ],
+          "initialContext": "Campagne counterexample : repars des critères et cherche indépendamment limites, erreurs et reprises qui les réfutent. Utilise le rapport counterexample configuré ; ne modifie ni production ni assertions pour masquer un défaut.",
+          "requiredQuality": "counterexample"
+        },
+        {
+          "id": "review",
+          "name": "Relecture finale",
+          "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "plan",
+            "dev",
+            "tests",
+            "visual",
+            "counterexamples"
+          ],
+          "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+        }
+      ]
+    },
+    {
+      "id": "quick-change",
+      "name": "Petite évolution relue",
+      "description": "Une réalisation courte puis un regard indépendant, sans chaîne de spécialistes superflue.",
+      "icon": "sparkles",
+      "steps": [
+        {
+          "id": "change",
+          "name": "Réalisation courte",
+          "description": "Reprends la demande précise et les décisions déjà acceptées.",
+          "agentId": "fs-dev",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "change.md",
+          "dependsOn": [],
+          "initialContext": "Reprends la demande précise et les décisions déjà acceptées. Pour une évolution simple, annonce un mini-plan proportionné ; si une décision métier manque, attends-la. Réalise la tranche et ses contrôles autorisés sans imposer un dossier complet."
+        },
+        {
+          "id": "review",
+          "name": "Relecture finale",
+          "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+          "agentId": "fs-review",
+          "inheritAgent": true,
+          "policy": "read-only",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "review.md",
+          "dependsOn": [
+            "change"
+          ],
+          "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+        }
+      ]
+    },
+    {
+      "id": "single",
+      "name": "Session libre",
+      "description": "Un ingénieur, un mini-plan approuvé et une réalisation avec vérifications proportionnées.",
+      "icon": "sparkles",
+      "steps": [
+        {
+          "id": "session",
+          "name": "Petite modification",
+          "description": "Propose un mini-plan proportionné à la demande et respecte son point d’accord humain avant les changements.",
+          "agentId": "fs-dev",
+          "inheritAgent": true,
+          "policy": "workspace-write",
+          "model": "",
+          "skills": [],
+          "maxAttempts": 0,
+          "artifact": "session.md",
+          "dependsOn": [],
+          "initialContext": "Propose un mini-plan proportionné à la demande et respecte son point d’accord humain avant les changements. Réalise ensuite le travail autorisé, ses vérifications utiles et rends le résultat avec ses limites."
+        }
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "id": "copilot",
+      "name": "Construire et corriger",
+      "version": "2.0.0",
+      "description": "Du petit changement à la feature vérifiée : diagnostic, réalisation, tests et regard indépendant.",
+      "roots": [
+        "workflow:single",
+        "workflow:quick-change",
+        "workflow:feature",
+        "workflow:bugfix",
+        "workflow:quality-feature",
+        "workflow:code-review",
+        "agent:fs-orchestrator",
+        "agent:fs-observer"
+      ]
+    },
+    {
+      "id": "interface",
+      "name": "Interface et expérience",
+      "version": "2.0.0",
+      "description": "Une direction visuelle, des états utiles, une interface accessible et une recette réelle.",
+      "roots": [
+        "workflow:interface",
+        "agent:fs-navigator"
+      ]
+    },
+    {
+      "id": "devops",
+      "name": "CI/CD et livraison",
+      "version": "2.0.0",
+      "description": "Quatre spécialistes pour les pipelines et leurs preuves, avec les profils de livraison et de PR.",
+      "roots": [
+        "workflow:devops",
+        "agent:fs-delivery",
+        "agent:fs-devops-pr",
+        "agent:fs-devops-pr-admin"
+      ]
+    },
+    {
+      "id": "documentation",
+      "name": "Documenter et transmettre",
+      "version": "2.0.0",
+      "description": "Des sources au document : un rédacteur conserve le fil, un éditeur contrôle les faits et la clarté.",
+      "roots": [
+        "workflow:documentation"
+      ]
+    },
+    {
+      "id": "presentation",
+      "name": "Présenter et convaincre",
+      "version": "2.0.0",
+      "description": "Une trame sourcée, un support projeté, un guide personnel et leur contrôle croisé.",
+      "roots": [
+        "workflow:presentation"
+      ]
+    },
+    {
+      "id": "code-audit",
+      "name": "Auditer et décider",
+      "version": "2.0.0",
+      "description": "Un audit traçable, deux restitutions adaptées et une revue indépendante des constats.",
+      "roots": [
+        "workflow:code-audit"
+      ]
+    }
+  ],
+  "canvases": [
+    {
+      "id": "plan",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Plan de travail",
+      "description": "Du résultat attendu aux tranches vérifiables, avec les décisions à valider.",
+      "kind": "document",
+      "content": "# Le résultat à obtenir\n\nDécrire le changement visible pour l’utilisateur et son contexte.\n\n## Périmètre et décisions\n\n| Élément | Décision ou hypothèse | Source / responsable |\n| --- | --- | --- |\n| Inclus | À préciser | |\n| Hors périmètre | À préciser | |\n| Décision bloquante | Aucune identifiée à ce stade | |\n\n## Critères observables\n\n| Critère | Scénario | Résultat attendu | Preuve prévue |\n| --- | --- | --- | --- |\n| AC01 | À définir | À définir | À définir |\n\n## Tranches de réalisation\n\n- [ ] Première tranche utile — résultat, fichiers, dépendance et vérification.\n- [ ] Relecture du résultat et des preuves.\n\n## Accord et reprise\n\nAccord humain : non renseigné. Une case cochée indique l’avancement déclaré.\n\nDernière décision :\nProchaine action :\n",
+      "cards": []
+    },
+    {
+      "id": "decision",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Décision d’architecture",
+      "description": "Comparer des solutions concrètes et conserver le choix, ses raisons et ses conséquences.",
+      "kind": "document",
+      "content": "# La décision à prendre\n\nQuel problème concret impose un choix maintenant ?\n\n## Ce que l’on sait\n\nFaits et sources :\nContraintes :\nInconnues qui changeraient la décision :\n\n## Options\n\n| Option | Résultat obtenu | Complexité / maintenance | Risques | Réversibilité |\n| --- | --- | --- | --- | --- |\n| Conserver l’existant | À examiner | | | |\n| Évolution ciblée | À examiner | | | |\n| Alternative justifiée | À examiner | | | |\n\n## Recommandation\n\nChoix proposé et raisons :\nCe que cette option ne résout pas :\nPreuve ou expérience encore nécessaire :\n\n## Décision humaine\n\nStatut : proposition.\nDécision, date et auteur :\nConséquences et condition de réexamen :\n",
+      "cards": []
+    },
+    {
+      "id": "diagnostic",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Journal de diagnostic",
+      "description": "Suivre les hypothèses, les expériences et les preuves sans empiler les correctifs.",
+      "kind": "document",
+      "content": "# Le défaut observé\n\nAttendu :\nObservé :\nEnvironnement / version :\nReproduction et fréquence :\n\n## Hypothèses réfutables\n\n| Hypothèse | Si elle est vraie | Ce qui la réfuterait | Expérience minimale | Résultat |\n| --- | --- | --- | --- | --- |\n| H01 — à formuler | | | | Non exécutée |\n\n## Journal des essais\n\n| Essai | Conditions / commande | Observation et preuve | Conclusion limitée |\n| --- | --- | --- | --- |\n| Aucun essai enregistré | | | |\n\n## Cause et correction\n\nCause : non établie.\nPreuves favorables et contraires :\nCorrection proposée :\nTest de régression :\nProchaine expérience :\n",
+      "cards": []
+    },
+    {
+      "id": "board",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Tableau de travail",
+      "description": "Organiser des résultats attendus, leurs dépendances et leurs preuves.",
+      "kind": "board",
+      "content": "",
+      "cards": [
+        {
+          "id": "resultat",
+          "title": "Fixer le résultat et les critères",
+          "description": "Décrire le comportement attendu et les décisions qui bloquent réellement.",
+          "status": "todo"
+        },
+        {
+          "id": "tranche",
+          "title": "Réaliser une tranche utile",
+          "description": "Indiquer ses entrées, dépendances, fichiers et résultat observable.",
+          "status": "todo"
+        },
+        {
+          "id": "preuve",
+          "title": "Recueillir les preuves",
+          "description": "Relier critères et contrôles réellement observés sur la version concernée.",
+          "status": "todo"
+        },
+        {
+          "id": "regard",
+          "title": "Obtenir un regard indépendant",
+          "description": "Conserver les constats et les limites, puis présenter la décision humaine attendue.",
+          "status": "todo"
+        }
+      ]
+    },
+    {
+      "id": "quality",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Matrice de recette",
+      "description": "Relier chaque critère à un scénario, un résultat réel et une preuve actuelle.",
+      "kind": "document",
+      "content": "# Ce que l’on vérifie\n\nCandidat / état de travail :\nEnvironnement et données :\nConditions de la campagne :\n\n| Critère | Préconditions et action | Attendu | Observé | Preuve / date | Statut |\n| --- | --- | --- | --- | --- | --- |\n| AC01 | À définir | À définir | Non observé | Aucune | Non exécuté |\n\n## Cas à ne pas oublier\n\n- Limites ou entrées invalides pertinentes.\n- Erreur, interruption ou reprise.\n- Clavier, largeur étroite et états vides si interface.\n- Régression du comportement corrigé.\n\n## Conclusion\n\nRéussi sur ce périmètre :\nÉchecs :\nNon couvert :\nPreuves devenues obsolètes :\nAcceptation humaine : non renseignée.\n\nUn scénario écrit, un test vert, une capture et une acceptation sont des éléments distincts.\n",
+      "cards": []
+    },
+    {
+      "id": "audit",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Dossier d’audit",
+      "description": "Conserver le périmètre, la couverture réelle et les constats avant la restitution.",
+      "kind": "document",
+      "content": "# Contrat d’audit\n\nObjectif et critères Cxx :\nProjet / révision / changements locaux :\nPérimètre inclus et exclusions justifiées :\nMéthode : lecture statique, sans exécution.\n\n## Couverture effective\n\n| Fichier | Révision | Critère | Portions lues | Reste | Statut |\n| --- | --- | --- | --- | --- | --- |\n| À inventorier | | | | | Non lu |\n\n## Constats étayés\n\n| ID | Critère et scénario | Source exacte | Impact | Priorité | Confiance | Correction proposée |\n| --- | --- | --- | --- | --- | --- | --- |\n| Aucun constat enregistré | | | | | | |\n\n## Hypothèses et reprise\n\nHypothèses non confirmées :\nAccès manquants :\nProchaine lecture :\n\nLa couverture déclarée ne vaut pas lecture indépendante. Aucun constat n’est pas une certification du logiciel.\n",
+      "cards": []
+    },
+    {
+      "id": "presentation",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Trame de présentation",
+      "description": "Relier le message, les sources et le temps de parole, avec deux publics distincts.",
+      "kind": "document",
+      "content": "# L’effet attendu dans la salle\n\nObjectif :\nAuditoire — connaissances, attentes et décision :\nPrésentateur — notions maîtrisées et préparation nécessaire :\nDurée totale / questions :\nFormat et contraintes visuelles :\n\n## Sources et faits\n\n| Source Sxx | Version / section lue | Fait Fxx | Conditions / réserves |\n| --- | --- | --- | --- |\n| À renseigner | | | |\n\n## Trame\n\n| Diapositive | Message | Faits | Exemple / visuel disponible | Temps | Transition |\n| --- | --- | --- | --- | --- | --- |\n| D01 | À définir | | | | |\n\n## Deux livrables\n\n- [ ] Support projeté concis.\n- [ ] Guide personnel avec fond, formulation orale et questions probables.\n- [ ] Contrôle croisé des sources, chiffres et durées.\n- [ ] Inspection du rendu exporté — à effectuer.\n\nSomme des temps :\nQuestions réservées :\n",
+      "cards": []
+    },
+    {
+      "id": "delivery",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Dossier de livraison",
+      "description": "Séparer candidat, contrôles, paquet, publication et résultat réellement disponible.",
+      "kind": "document",
+      "content": "# Le changement livré\n\nProblème et comportement obtenu :\nPérimètre autorisé :\nCandidat — branche / SHA / modifications locales :\n\n## Preuves par état\n\n| État | Référence exacte | Résultat observé | Date / source | Limites |\n| --- | --- | --- | --- | --- |\n| Contrôles locaux | | Non exécutés | | |\n| CI du candidat | | Non consultée | | |\n| Paquet construit | | Non produit | | |\n| Empreinte du fichier | | Non calculée | | |\n| Publication | | Non réalisée | | |\n| Téléchargement / version servie | | Non vérifié | | |\n| Acceptation métier | | Non renseignée | | |\n\n## Publication et reprise\n\nActions autorisées :\nDécision encore nécessaire :\nRetour arrière applicable :\nRisques et opérations restantes :\n\nRemplir ce dossier ne déclenche aucune action.\n",
+      "cards": []
+    },
+    {
+      "id": "retrospective",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Rétrospective de session",
+      "description": "Améliorer la méthode à partir d’événements et de coûts réellement observés.",
+      "kind": "document",
+      "content": "# La session observée\n\nObjectif et résultat :\nPérimètre des traces disponibles :\n\n## Ce que les faits montrent\n\n| Observation | Source / phase | Effet concret | Amélioration proposée |\n| --- | --- | --- | --- |\n| À examiner | | | |\n\n## Passages de relais et contexte\n\nDécisions redemandées :\nLectures ou contrôles répétés sur le même état :\nCompétences disponibles / chargées / réellement invoquées :\nAttentes humaines et blocages techniques :\n\n## Trois essais pour la prochaine session\n\n1. Changement de méthode et résultat à observer.\n2. Changement de contexte et résultat à observer.\n3. Changement de parcours et résultat à observer.\n\nUne session ne suffit pas à classer les modèles ou à chiffrer des économies futures.\n",
+      "cards": []
+    },
+    {
+      "id": "preview",
+      "revision": 2,
+      "updatedAt": "2026-12-08",
+      "bundled": true,
+      "title": "Prototype interactif",
+      "description": "Explorer une interface et ses états dans une maquette autonome, sans enregistrer les interactions.",
+      "kind": "html",
+      "content": "<!doctype html>\n<html lang=\"fr\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Prototype d’interface</title>\n<style>\n:root{color-scheme:light;--ink:#17243c;--paper:#f3f6fb;--accent:#2655b8;--line:#cbd5e6}\n*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,sans-serif}\nmain{max-width:980px;margin:auto;padding:clamp(20px,5vw,64px)}header{display:grid;grid-template-columns:1.6fr 1fr;gap:32px;align-items:end;border-bottom:1px solid var(--line);padding-bottom:32px}\nh1{font-size:clamp(30px,5vw,52px);line-height:1.12;letter-spacing:-.04em;margin:0 0 18px}h2{font-size:21px;margin:0 0 12px}p{margin:0 0 16px;max-width:65ch}\n.note{font-size:14px;color:#42526d}.controls{margin:28px 0;display:flex;gap:12px;flex-wrap:wrap;align-items:center}\nselect,input,button{font:inherit;border:1px solid #8092b0;border-radius:8px;padding:10px 14px;max-width:100%}button{background:var(--accent);color:white;border-color:var(--accent);cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #b76712;outline-offset:3px}\n.workspace{padding:clamp(20px,4vw,36px);background:white;border:1px solid var(--line);border-radius:16px;min-height:230px}\nlabel{font-weight:600}.form{display:flex;align-items:end;gap:14px;flex-wrap:wrap}.form label{display:grid;gap:6px;flex:1}\n#feedback{margin-top:20px;font-weight:600}ul{padding-left:22px}footer{margin-top:28px;font-size:14px;color:#42526d}\n[hidden]{display:none!important}@media(max-width:600px){header{grid-template-columns:1fr;gap:12px}.form button{width:100%}}\n@media print{.controls,button{display:none}main{padding:10px}.workspace{border-color:#777}}\n</style></head><body><main>\n<header><div><h1>Une idée, mise à l’épreuve.</h1><p>Ce prototype sert à discuter du parcours, des libellés et des états avant de réaliser l’interface.</p></div><p class=\"note\">Exemple fictif. Les interactions restent dans cet aperçu et ne sont pas enregistrées.</p></header>\n<div class=\"controls\"><label for=\"state\">État à explorer</label><select id=\"state\"><option value=\"ready\">Prêt à utiliser</option><option value=\"empty\">Liste vide</option><option value=\"loading\">Chargement</option><option value=\"error\">Erreur récupérable</option></select></div>\n<section class=\"workspace\" aria-labelledby=\"title\"><h2 id=\"title\">Préparer une tâche</h2>\n<div id=\"ready\"><p>Essayez un libellé et observez le retour après l’action.</p><div class=\"form\" role=\"group\" aria-label=\"Ajouter une tâche fictive\"><label for=\"task\">Nom de la tâche<input id=\"task\" required maxlength=\"80\" placeholder=\"Par exemple : relire le parcours\"></label><button type=\"button\" id=\"add\">Ajouter à l’aperçu</button></div><ul id=\"tasks\"></ul></div>\n<div id=\"empty\" hidden><p>Votre liste est vide. Commencez par une tâche utile au résultat attendu.</p><button id=\"begin\">Préparer une tâche</button></div>\n<div id=\"loading\" hidden><p role=\"status\">Exemple d’état de chargement. Aucune requête n’est envoyée.</p></div>\n<div id=\"error\" hidden><p>Exemple d’erreur : le service ne répond pas. La saisie reste conservée.</p><button id=\"retry\">Réessayer dans l’aperçu</button></div>\n<p id=\"feedback\" aria-live=\"polite\"></p></section>\n<footer>À remplacer avec le contenu du projet : décision attendue, données, contraintes et références. Un prototype ne prouve pas le fonctionnement de l’application.</footer>\n</main><script>\nconst select=document.getElementById('state'), feedback=document.getElementById('feedback');\nfunction show(value){select.value=value;for(const id of ['ready','empty','loading','error'])document.getElementById(id).hidden=id!==value;feedback.textContent='';}\nselect.addEventListener('change',()=>show(select.value));\nfor(const id of ['begin','retry'])document.getElementById(id).addEventListener('click',()=>{show('ready');document.getElementById('task').focus();});\nfunction addTask(){const input=document.getElementById('task'),value=input.value.trim();if(!value){feedback.textContent='Saisissez un nom de tâche.';input.focus();return;}const item=document.createElement('li');item.textContent=value;document.getElementById('tasks').appendChild(item);feedback.textContent='Tâche ajoutée dans cet aperçu uniquement.';input.value='';input.focus();}\ndocument.getElementById('add').addEventListener('click',addTask);\ndocument.getElementById('task').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();addTask();}});\n</script></body></html>\n",
+      "cards": []
+    }
+  ],
+  "sources": {
+    "reviewedAt": "2026-12-08",
+    "scope": "Entrypoints and selected methods reviewed as data. No external skill activated, dependency installed, hook imported or external script executed. Original KerAI instructions; existing Microsoft adaptation retains its license and original attribution.",
+    "sources": [
+      {
+        "repository": "obra/superpowers",
+        "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+        "committedAt": "2026-11-03T22:17:07Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/systematic-debugging/SKILL.md",
+            "url": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/systematic-debugging/SKILL.md"
+          },
+          {
+            "path": "skills/verification-before-completion/SKILL.md",
+            "url": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/verification-before-completion/SKILL.md"
+          }
+        ],
+        "retained": "Diagnostic causal et preuves avant conclusion.",
+        "notImported": "Procédures rendues proportionnées ; pas de re-test à chaque message ni de restauration forcée du travail."
+      },
+      {
+        "repository": "anthropics/skills",
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "committedAt": "2026-12-04T17:28:56Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/frontend-design/SKILL.md",
+            "url": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design/SKILL.md"
+          },
+          {
+            "path": "skills/pptx/SKILL.md",
+            "url": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pptx/SKILL.md"
+          }
+        ],
+        "retained": "Direction visuelle intentionnelle, états réels et inspection du rendu.",
+        "notImported": "Aucun script Office ni dépendance amont importé ; exports KerAI et limites visuelles explicites."
+      },
+      {
+        "repository": "github/awesome-copilot",
+        "commit": "ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268",
+        "committedAt": "2026-12-08T05:41:08Z",
+        "reviewedFiles": [
+          {
+            "path": "agents/principal-software-engineer.agent.md",
+            "url": "https://github.com/github/awesome-copilot/blob/ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268/agents/principal-software-engineer.agent.md"
+          }
+        ],
+        "retained": "Arbitrages de conception et pragmatisme.",
+        "notImported": "Pas de persona de célébrité, de publication automatique d’issue ni de catalogue d’outils générique."
+      },
+      {
+        "repository": "microsoft/azure-skills",
+        "commit": "2863dac2d3dfe067dfa7cee58fc202dc2044fe16",
+        "committedAt": "2026-12-07T21:36:23Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/azure-validate/SKILL.md",
+            "url": "https://github.com/microsoft/azure-skills/blob/2863dac2d3dfe067dfa7cee58fc202dc2044fe16/skills/azure-validate/SKILL.md"
+          }
+        ],
+        "retained": "Contrôles Azure ciblés, identité/rôle/scope et séparation aperçu/application.",
+        "notImported": "Adaptation existante conservée sous MIT ; orchestration azure-prepare/deploy et scripts amont non importés."
+      },
+      {
+        "repository": "trailofbits/skills",
+        "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+        "committedAt": "2026-11-12T17:48:47Z",
+        "reviewedFiles": [
+          {
+            "path": "plugins/audit-context-building/skills/audit-context-building/SKILL.md",
+            "url": "https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/plugins/audit-context-building/skills/audit-context-building/SKILL.md"
+          }
+        ],
+        "retained": "Comprendre invariants, hypothèses non garanties et chaînes d’appels avant les constats.",
+        "notImported": "Pas de plugin de sous-agents ni de prétention à un scan de vulnérabilités complet."
+      },
+      {
+        "repository": "vercel-labs/agent-skills",
+        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+        "committedAt": "2026-11-20T19:19:46Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/react-best-practices/SKILL.md",
+            "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices/SKILL.md"
+          }
+        ],
+        "retained": "Éviter cascades, coût inutile et état dérivé ; mesurer le rendu.",
+        "notImported": "Pas de 70 règles chargées globalement ; les règles Next.js restent hors des webviews génériques."
+      },
+      {
+        "repository": "addyosmani/agent-skills",
+        "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+        "committedAt": "2026-12-03T05:46:18Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/performance-optimization/SKILL.md",
+            "url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/performance-optimization/SKILL.md"
+          }
+        ],
+        "retained": "Référence mesurée, profilage, variance et comparaison dans les mêmes conditions.",
+        "notImported": "Pas de budget universel arbitraire ou de rollback du travail humain."
+      },
+      {
+        "repository": "mattpocock/skills",
+        "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+        "committedAt": "2026-12-07T11:11:55Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/engineering/code-review/SKILL.md",
+            "url": "https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/code-review/SKILL.md"
+          },
+          {
+            "path": "skills/engineering/tdd/SKILL.md",
+            "url": "https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/tdd/SKILL.md"
+          },
+          {
+            "path": "skills/productivity/grilling/SKILL.md",
+            "url": "https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/productivity/grilling/SKILL.md"
+          }
+        ],
+        "retained": "Revue besoin/conventions, tests aux frontières publiques et décisions dans leur ordre de dépendance.",
+        "notImported": "Pas d’interview exhaustive obligatoire, de tracker imposé ni de délégation native."
+      },
+      {
+        "repository": "wshobson/agents",
+        "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+        "committedAt": "2026-12-02T14:59:18Z",
+        "reviewedFiles": [
+          {
+            "path": "plugins/agent-teams/agents/team-debugger.md",
+            "url": "https://github.com/wshobson/agents/blob/e66c24f24d475dff3d34cc3042038b4003ced44e/plugins/agent-teams/agents/team-debugger.md"
+          }
+        ],
+        "retained": "Hypothèses confirmables et réfutables, chaîne causale, preuves contraires.",
+        "notImported": "Pas de modèle Opus imposé, d’outils de messagerie d’équipe ou de confiance chiffrée artificielle."
+      },
+      {
+        "repository": "addyosmani/web-quality-skills",
+        "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+        "committedAt": "2026-08-24T21:07:33Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/web-quality-audit/SKILL.md",
+            "url": "https://github.com/addyosmani/web-quality-skills/blob/afa8da942115f2961fdbfa80807ea0b232ff6c00/skills/web-quality-audit/SKILL.md"
+          }
+        ],
+        "retained": "Parcours réels, accessibilité manuelle et automatique, distinction score/expérience.",
+        "notImported": "Pas de Lighthouse ou Chrome DevTools MCP installé silencieusement ; SEO seulement si pertinent."
+      },
+      {
+        "repository": "steipete/agent-scripts",
+        "commit": "e060719f310c9b519d3956f2dab009e1fc8902f3",
+        "committedAt": "2026-12-04T22:28:07Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/skill-cleaner/SKILL.md",
+            "url": "https://github.com/steipete/agent-scripts/blob/e060719f310c9b519d3956f2dab009e1fc8902f3/skills/skill-cleaner/SKILL.md"
+          }
+        ],
+        "retained": "Déduplication et descriptions précises ; distinguer inventaire disponible et réellement chargé.",
+        "notImported": "Pas de lecture des journaux personnels ni d’installation des outils de maintenance Mac."
+      },
+      {
+        "repository": "mitsuhiko/agent-stuff",
+        "commit": "0865c849befd2021490679f96a8dee58c84ac857",
+        "committedAt": "2026-09-27T21:10:38Z",
+        "reviewedFiles": [
+          {
+            "path": "skills/librarian/SKILL.md",
+            "url": "https://github.com/mitsuhiko/agent-stuff/blob/0865c849befd2021490679f96a8dee58c84ac857/skills/librarian/SKILL.md"
+          }
+        ],
+        "retained": "Références versionnées et travail isolé des sources de référence.",
+        "notImported": "Cache global et script checkout non importés : KerAI possède déjà ses workspaces et ses lecteurs."
+      },
+      {
+        "repository": "VoltAgent/awesome-claude-code-subagents",
+        "commit": "ed74d115b7fb7026a22a4f816a8e3250f425e3b4",
+        "committedAt": "2026-11-02T06:50:02Z",
+        "reviewedFiles": [
+          {
+            "path": "categories/04-quality-security/code-reviewer.md",
+            "url": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/code-reviewer.md"
+          }
+        ],
+        "retained": "Comparaison des responsabilités revue/qualité/architecture.",
+        "notImported": "Profil générique non importé : outils d’écriture pour une revue, seuils universels et longue checklist sans contrat KerAI."
+      },
+      {
+        "repository": "affaan-m/ECC",
+        "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+        "committedAt": "2026-11-20T01:13:45Z",
+        "reviewedFiles": [
+          {
+            "path": "agents/planner.md",
+            "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/agents/planner.md"
+          },
+          {
+            "path": "skills/eval-harness/SKILL.md",
+            "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/eval-harness/SKILL.md"
+          }
+        ],
+        "retained": "Critères de capacité/régression et séparation des contrôles déterministes de la qualité des réponses.",
+        "notImported": "Aucun hook ni auto-apprentissage importé ; les tests du moteur ne deviennent pas un score de qualité du modèle."
+      }
+    ]
+  }
+}

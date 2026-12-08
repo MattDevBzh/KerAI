@@ -251,6 +251,7 @@ export function KitsUI({
                       {(
                         {
                           copilot: 'CONCEPTION & DÉVELOPPEMENT',
+                          interface: 'INTERFACE & EXPÉRIENCE',
                           devops: 'INFRASTRUCTURE & CI/CD',
                           documentation: 'DOCUMENTATION TECHNIQUE',
                           presentation: 'PRÉSENTATION & TRANSMISSION',

@@ -13,11 +13,23 @@ import { parseMessage } from '../src/host/messages';
 
 describe('presentation and code audit kits', () => {
   it.each([
-    ['presentation', 5, 'fs-present-'],
-    ['code-audit', 6, 'fs-audit-'],
+    [
+      'presentation',
+      4,
+      ['fs-present-slides', 'fs-doc-review'],
+      'presentation-story',
+      'fs-doc-review',
+    ],
+    [
+      'code-audit',
+      5,
+      ['fs-audit-inspect', 'fs-doc-write', 'fs-review'],
+      'audit-method',
+      'fs-review',
+    ],
   ] as const)(
     'installs %s with all shared dependencies in user scope and requires human acceptance',
-    async (id, count, prefix) => {
+    async (id, phaseCount, agentIds, method, reviewer) => {
       const root = await mkdtemp(join(tmpdir(), 'editorial-kits-'));
       try {
         const registry = new AgentRegistry(
@@ -30,15 +42,15 @@ describe('presentation and code audit kits', () => {
         const kits = new KitService(registry);
         const kit = await kits.preset(id);
         const nodes = validateKit(kit).nodes;
-        expect(nodes.filter((n) => n.kind === 'agent')).toHaveLength(count);
-        expect(nodes.filter((n) => n.kind === 'agent').every((n) => n.id.startsWith(prefix))).toBe(
-          true,
-        );
+        expect(
+          nodes
+            .filter((n) => n.kind === 'agent')
+            .map((n) => n.id)
+            .sort(),
+        ).toEqual([...agentIds].sort());
         const selected = resolveKitSelection(nodes, [`workflow:${id}`]);
         expect(selected.errors).toEqual([]);
-        expect(selected.refs).toContain(
-          `skill:${id === 'presentation' ? 'presentation' : 'audit'}-method`,
-        );
+        expect(selected.refs).toContain(`skill:${method}`);
         const preview = await kits.preview(kit);
         expect(preview.canInstall).toBe(true);
         await kits.install(preview.token);
@@ -46,7 +58,10 @@ describe('presentation and code audit kits', () => {
         const data = await registry.load();
         expect(data.notices).toEqual([]);
         const flow = data.workflows.find((w) => w.id === id)!;
-        expect(flow.steps).toHaveLength(count);
+        expect(flow.steps).toHaveLength(phaseCount);
+        expect(new Set(flow.steps.map((step) => step.artifact)).size).toBe(phaseCount);
+        expect(flow.steps.at(-1)?.agentId).toBe(reviewer);
+        expect(flow.steps.at(-2)?.agentId).not.toBe(reviewer);
         const engine = new WorkflowEngine();
         const feature = engine.createFeature(flow, {
           title: 'Évaluation',
@@ -55,8 +70,10 @@ describe('presentation and code audit kits', () => {
         for (const step of feature.steps) {
           const agent = data.agents.find((a) => a.id === step.agentId)!;
           expect(agent.source).toBe('user');
-          expect(agent.tools).toEqual(['read', 'search', 'documentation']);
-          expect(agent.skills).toHaveLength(2);
+          expect(agent.tools).not.toContain('edit');
+          expect(agent.tools).not.toContain('execute');
+          expect(agent.skills.length).toBeGreaterThan(0);
+          expect(step.initialContext?.length).toBeGreaterThan(20);
           expect(step.inheritAgent).toBe(true);
           expect(step.askBeforeRun).toBe(true);
           expect(step.policy).toBe('read-only');
@@ -74,9 +91,14 @@ describe('presentation and code audit kits', () => {
         expect(approvalBlockers(feature, first, 'human')).toEqual([]);
         const solo = await kits.compose(
           { id: 'solo', name: 'Solo', version: '1', description: '' },
-          [`agent:${prefix}review`],
+          [`agent:${reviewer}`],
         );
-        expect(validateKit(solo).nodes.filter((n) => n.kind === 'skill')).toHaveLength(2);
+        expect(
+          validateKit(solo)
+            .nodes.filter((n) => n.kind === 'skill')
+            .map((n) => n.id)
+            .sort(),
+        ).toEqual([...data.agents.find((agent) => agent.id === reviewer)!.skills].sort());
         const old = await kits.preset('copilot');
         expect(
           validateKit(old).nodes.some((n) =>

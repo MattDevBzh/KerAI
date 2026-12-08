@@ -1,3 +1,4 @@
+import { bundledKits } from '../shared/bundledKits';
 import { configurationSteps } from '../shared/subplans';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile, mkdir, writeFile, lstat, unlink, readdir } from 'node:fs/promises';
@@ -43,49 +44,6 @@ const agentSchema = z.object({
   discussionAgent: z.boolean().optional(),
   roastLevel: z.enum(ROAST_LEVELS).optional(),
 });
-const PRESETS: KitMetadata[] = [
-  {
-    id: 'copilot',
-    name: 'Atelier Copilot',
-    version: '2.0.0',
-    description:
-      'Du besoin au code relu. Les agents, méthodes et parcours du kit de développement.',
-  },
-  {
-    id: 'devops',
-    name: 'DevOps',
-    version: '1.1.0',
-    description:
-      'Du challenge au test vérifié, à la préparation et à l’accompagnement de PR. Des spécialistes, des preuves et un test hors production maîtrisé.',
-  },
-  {
-    id: 'documentation',
-    name: 'Documentation technique',
-    version: '1.0.0',
-    description:
-      'Recherche code et web, plan validé, rédaction et relecture des sources. Exports Markdown, Word, PowerPoint, HTML, PDF et texte.',
-  },
-  {
-    id: 'presentation',
-    name: 'Présentation et préparation',
-    version: '1.0.0',
-    description:
-      'Depuis un document : cadrage, sources et trame, support adapté à l’auditoire, guide personnel du présentateur et validation globale.',
-  },
-  {
-    id: 'code-audit',
-    name: 'Audit de code et restitution',
-    version: '1.0.0',
-    description:
-      'Directives affinées, plan, audit statique avec couverture et preuves, guide personnel, restitution pour un auditoire distinct et validation globale.',
-  },
-];
-const specialistFamilies = [
-  { id: 'devops', prefixes: ['fs-devops-', 'devops-'] },
-  { id: 'documentation', prefixes: ['fs-doc-', 'doc-'] },
-  { id: 'presentation', prefixes: ['fs-present-', 'presentation-'] },
-  { id: 'code-audit', prefixes: ['fs-audit-', 'audit-'] },
-];
 const splitMarkdown = (content: string) => {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(content);
   if (!match || !match[2].trim()) throw Error('Frontmatter ou instructions manquants.');
@@ -344,7 +302,7 @@ export class KitService {
     }
   }
   async preset(kitId: string): Promise<KitBundle> {
-    const metadata = PRESETS.find((p) => p.id === kitId);
+    const metadata = bundledKits.find((p) => p.id === kitId);
     if (!metadata) throw Error('Kit prédéfini inconnu.');
     const builder = this.bundledBuilder();
     return builder.composePreset(metadata, await builder.registry.load());
@@ -352,7 +310,7 @@ export class KitService {
   async *presets(): AsyncGenerator<KitBundle> {
     const builder = this.bundledBuilder();
     const data = await builder.registry.load();
-    for (const metadata of PRESETS) yield builder.composePreset(metadata, data);
+    for (const metadata of bundledKits) yield builder.composePreset(metadata, data);
   }
   private bundledBuilder() {
     const registry = new AgentRegistry(
@@ -363,31 +321,10 @@ export class KitService {
     return new KitService(registry);
   }
   private async composePreset(metadata: KitMetadata, data: RegistryData): Promise<KitBundle> {
-    const roots = kitNodes(data)
-      .filter((node) => {
-        const family = specialistFamilies.find(
-          (group) =>
-            node.id === group.id || group.prefixes.some((prefix) => node.id.startsWith(prefix)),
-        );
-        return metadata.id === 'copilot' ? !family : family?.id === metadata.id;
-      })
-      .map((n) => n.ref);
-    const bundle = await this.composeFromRegistry(metadata, roots, data);
-    if (metadata.id !== 'copilot') return bundle;
-    const entries = new Map(bundle.files.map((file) => [file.path, file]));
-    for (const file of await files(this.registry.defaultsPath, 'kit/.github/agents')) {
-      if (!file.endsWith('.agent.md')) continue;
-      await this.addFile(
-        entries,
-        this.registry.defaultsPath,
-        file,
-        `agents/${basename(file)}`,
-        true,
-      );
-      bundle.roots.push(`agent:${basename(file, '.agent.md')}`);
-    }
-    bundle.files = [...entries.values()];
-    return validateKit(bundle).bundle;
+    const definition = bundledKits.find((kit) => kit.id === metadata.id);
+    if (!definition) throw Error('Kit prédéfini inconnu.');
+    const { roots, ...info } = definition;
+    return this.composeFromRegistry(info, roots, data);
   }
   async catalog(): Promise<KitCatalogItem[]> {
     const result: KitCatalogItem[] = [];
@@ -510,7 +447,7 @@ export class KitService {
     bundle = validateKit(bundle).bundle;
     const content = JSON.stringify(bundle, null, 2) + '\n';
     if (
-      PRESETS.some((preset) => preset.id === bundle.metadata.id) &&
+      bundledKits.some((preset) => preset.id === bundle.metadata.id) &&
       content === JSON.stringify(await this.preset(bundle.metadata.id), null, 2) + '\n'
     )
       return;

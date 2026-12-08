@@ -1,22 +1,22 @@
 {
   "id": "code-review",
   "name": "Code Review",
-  "description": "Une relecture indépendante en lecture seule.",
+  "description": "Une revue du besoin, des conventions et des risques, sans modifier le code.",
   "icon": "scan-eye",
   "steps": [
     {
       "id": "review",
-      "name": "Relecture",
-      "description": "Relire indépendamment les changements et les preuves.",
+      "name": "Relecture finale",
+      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
       "agentId": "fs-review",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "ai-relecture"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "review.md",
-      "dependsOn": []
+      "dependsOn": [],
+      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
     }
   ]
 }

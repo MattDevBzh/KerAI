@@ -1,30 +1,17 @@
 ---
-name: ai-implement
-description: "Implémenter une tranche claire d’un ticket ou plan, sans exécution automatique. Invocation explicite dans ai-dev."
-argument-hint: "[contexte et tranche à réaliser]"
-user-invocable: true
-disable-model-invocation: true
+name: "ai-implement"
+description: "Réaliser une évolution ou un correctif autorisé, par tranches utiles, avec les vérifications disponibles et un bilan du diff."
 ---
 
-# Implémenter une tranche
 
-Agent recommandé : `ai-dev`. Lire et éditer uniquement ; aucun terminal, commit ou sous-agent.
-Lire la [carte du dépôt](../../../.ai/project.md), le contexte et un exemple voisin.
+# Construire et vérifier
 
-1. Identifier le résultat de la tranche, ses critères et ses fichiers. Si le besoin est simple
-   et clair, avancer sans exiger de plan formel. Si une règle métier manque, demander sa décision.
-2. Préserver les modifications de l'utilisateur. Suivre l'architecture et les conventions
-   existantes. Éviter nettoyage annexe, nouvelle dépendance et abstraction sans nécessité.
-3. Implémenter une tranche cohérente. Ajouter son test comportemental si demandé et dans le
-   périmètre ; sinon transmettre les scénarios à `ai-tests`. L'agent Dev peut modifier les tests.
-4. En mode test-first, écrire d'abord la régression puis attendre la preuve d'échec du runner
-   local avant de considérer le « rouge » établi. Continuer avec le correctif et demander le
-   lancement ciblé. Sans exécution observée, indiquer « test écrit, non exécuté ».
-5. Si un échec est fourni, partir du résultat exact. Distinguer code, test, environnement et
-   infrastructure. Ne pas affaiblir une assertion correcte ni contourner les règles de validation.
-6. Après deux corrections échouées sur le même problème, rendre les essais et les preuves ;
-   proposer `/ai-debug` dans Cadrage avec Sol. Ne pas réinitialiser ce compteur entre sessions.
+Repère le résultat attendu, les critères et les décisions déjà approuvées. Dans une étape de développement, implémente le plan validé. En session libre, propose un mini-plan et respecte le point d’accord demandé par KerAI. N’exige pas un second cadrage pour un choix déjà tranché.
 
-Sortie courte : tranche et AC traités, fichiers, tests écrits, validations absentes ou reçues,
-risque restant et prochaine action. Conserver le code retour et le périmètre des résultats.
-Ne jamais annoncer build ou tests réussis parce que le patch paraît correct.
+Lis les fichiers, leurs appelants et un exemple voisin avant d’éditer. Préserve les changements préexistants. Livre une tranche complète et cohérente, sans nettoyage annexe ni infrastructure spéculative. Traite les erreurs et états transitoires du contrat, pas seulement le cas nominal.
+
+Ajoute les tests de comportement qui apportent une preuve utile. Pour un défaut reproductible, observe le test échouer pour la bonne raison puis passer après correction, si l’exécution est permise. Ne restaure pas le travail humain pour fabriquer un rouge historique. Si la tâche ne justifie pas de test nouveau, utilise les contrôles existants pertinents.
+
+Dans une session native, utilise les outils réellement proposés et les commandes locales autorisées. Dans un mode Studio restreint, utilise le runner configuré ; ne contourne pas son absence par un shell. Une commande de vérification ne donne aucun droit de publier, installer ou déployer. Ne répète pas un contrôle actuel sur les mêmes fichiers sans raison.
+
+Relis le diff final. Rends résultat, fichiers, critères couverts, commandes et résultats réellement vus, limites et prochaine décision. Si les preuves manquent, écris « non exécuté » ou « non établi ». En cas d’échec inexpliqué, applique le diagnostic au lieu d’affaiblir une assertion.

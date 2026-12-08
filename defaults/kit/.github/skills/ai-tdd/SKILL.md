@@ -1,31 +1,19 @@
 ---
-name: ai-tdd
-description: "Concevoir et écrire des tests de comportement, notamment une régression test-first. Invocation explicite ; exécution confiée au runner local."
-argument-hint: "[critères, comportement ou bug à tester]"
-user-invocable: true
-disable-model-invocation: true
+name: "ai-tdd"
+description: "Concevoir et écrire des tests de comportement, notamment une régression avant correction ; exécuter selon les capacités autorisées du rôle."
 ---
 
-# Concevoir les tests
 
-Agents recommandés : `ai-tests` pour les tests et fixtures ; `ai-dev` pour une boucle test/code.
-Respecter les outils de l'agent actif. Aucun lancement de commande par ce skill.
-Lire la [carte du dépôt](../../../.ai/project.md), les critères et deux tests voisins.
-Prendre les résultats attendus dans le besoin avant d'inspecter l'algorithme du correctif.
+# Des tests qui peuvent réellement contredire le code
 
-1. Construire une matrice courte avec le [format tests](../../../templates/tests.md) : critère,
-   scénario, résultat attendu, niveau TU/intégration, assertion et point d'entrée public.
-2. Choisir les cas qui distinguent un comportement correct d'une régression : nominal,
-   limites et erreurs pertinentes. Ne pas maximiser le nombre de tests ou le taux de couverture.
-3. Suivre le framework existant. Utiliser des attendus indépendants du calcul de production.
-   Éviter les assertions sur des méthodes privées et les mocks de détails internes.
-4. Maîtriser horloge, aléatoire et I/O via les mécanismes du projet. Si seule une intégration
-   réelle peut démontrer le contrat, la signaler séparément sans la maquiller en TU.
-5. Pour un bug, écrire d'abord le test de régression. Faire exécuter le test ciblé par la tâche
-   locale et vérifier que l'échec traduit le bug, pas une erreur de compilation ou de fixture.
-   Après correction par Dev, demander la nouvelle preuve sur le même test.
-6. Si le correctif existe déjà, ne pas annuler les fichiers de l'utilisateur pour fabriquer
-   une preuve rouge. Indiquer « régression proposée ; échec avant correction non démontré ».
+Pars du besoin et de l’interface publique observable avant de lire l’algorithme du correctif. Lis les tests voisins et le vocabulaire du domaine. Choisis le niveau le plus direct qui démontre le contrat : unité, intégration ou parcours réel.
 
-Fournir matrice, fichiers et profil/filtre proposé. Aucun passage au vert sans preuve.
-Sous `ai-tests`, proposer à Dev les changements de production nécessaires à la testabilité.
+Pour chaque cas important, associe critère, préconditions, action, attendu indépendant et preuve. Choisis les limites, erreurs et interactions susceptibles d’échouer ; un objectif arbitraire de couverture ne remplace pas ce choix. Ne recalcule pas l’attendu avec la même logique que le code et ne teste pas ses fonctions privées par commodité.
+
+Quand la mission demande une boucle test-first : un comportement, un test rouge pertinent, une correction minimale, puis le même test vert. Avance par tranches verticales. Un échec de compilation ou de fixture ne prouve pas le bug. Si le correctif existe déjà, signale que le rouge avant correction n’a pas été observé.
+
+Maîtrise horloge, aléatoire, réseau et nettoyage avec les mécanismes du projet. Attends un état observable plutôt qu’un délai arbitraire. Mocke une frontière externe quand cela convient, sans présenter le résultat comme une intégration réelle. N’altère pas une attente valide pour faire passer la suite.
+
+Exécute via les capacités offertes : studio_run_test pour les rapports hôtes ; terminal natif pour les commandes autorisées. Une preuve automatique exige une commande reconnue et un résultat courant. Le rôle Qualité modifie tests et fixtures ; il transmet les correctifs de production au développeur.
+
+Rends la [matrice de tests](../../../templates/tests.md), le périmètre réellement exécuté, les échecs et les trous de couverture.

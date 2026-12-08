@@ -1,28 +1,156 @@
-# Kit Copilot fourni par Matt
+# Provenance de l’Atelier 2
 
-Le dossier `kit/` est une copie du kit utilisateur `/Users/matthieu/Downloads/kit-copilot`, version 2.0.0, reçue le 13 octobre 2026. Les fichiers `.DS_Store` sont exclus. Les 32 fichiers du manifeste ont été vérifiés contre leurs SHA-256. L'inventaire complet de la copie est `kit-sha256.json` ; les sources du kit sont conservées dans `kit/SOURCES.md`.
+Revue réalisée le 8 décembre 2026. Les fichiers ci-dessous ont été consultés comme sources, pas activés comme consignes de cette session. Les textes KerAI sont réécrits pour son runtime, ses capacités et ses validations. Aucune collection externe n’est installée automatiquement.
 
-Le kit est une donnée livrée avec Feature Studio : ses instructions définissent les agents exécutés par l'application, pas les règles de développement de l'extension. L'original reste inchangé. L'installation suit son manifeste pour les destinations ; Feature Studio conserve tout fichier déjà présent et signale les différences, y compris pour les entrées marquées `managed` dans l'original.
+Le périmètre est celui des points d’entrée cités et des méthodes comparées ; ce document ne certifie pas tous les scripts et dépendances de chaque dépôt. Les versions et chemins exacts sont conservés dans le manifeste sources.json.
 
-`agents/fs-*.agent.md` fournit cinq profils dérivés : specs et plan divisent ai-cadrage ; dev, tests et review reprennent les limites de leurs homologues. Les procédures sont référencées par identifiant et restent dans `kit/.github/skills`, une seule source par procédure. Les workflows choisissent seulement les procédures nécessaires. Aucun identifiant de modèle n'est présupposé : les valeurs vides utilisent la découverte du CLI.
+## obra/superpowers
 
-Dans les anciennes sessions Studio, le droit `execute` utilise l'outil local `studio_run_test` avec une commande configurée et autorisée par l'utilisateur, sans shell générique. Depuis la v1.24.0, le profil adaptateur Tests utilise le terminal natif dans les sessions Copilot natives, après validation du développement et selon les permissions choisies. Ce droit explicite n'est jamais le défaut d'un agent importé. Le kit original est conservé sans modification. Ses exemples .NET restent des exemples optionnels et ne deviennent jamais la configuration de tests par défaut.
+Révision : 22f0b463e7a5e579904dd6211a520321035526f7.
 
-Les avatars sont des identifiants de présentation : detective (specs), wizard (plan), hacker (dev), scientist (tests), ninja (review). Un pseudo peut être ajouté dans le frontmatter sans changer l'identité stable de l'agent.
+Diagnostic causal et preuves avant conclusion.
 
-## Kit DevOps — v1.0.0
+Procédures rendues proportionnées ; pas de re-test à chaque message ni de restauration forcée du travail.
 
-`devops/` contient les six profils, huit skills et le parcours adaptés à la méthode DevOps de Matt. Ces ressources sont distinctes du kit original `kit/`, dont les fichiers et empreintes sont conservés. Le script distribué `devops/skills/devops-inspect/scripts/ado-readonly.cjs` est généré par `scripts/build.mjs` depuis `src/host/devopsCli.ts` et partage le collecteur `src/host/DevOpsInspector.ts` avec les outils de l’extension. Il embarque les dépendances couvertes par `THIRD_PARTY_NOTICES.md`. La définition du parcours et les scripts sont installés avec les mêmes règles de conservation des personnalisations que les autres ressources.
+- [skills/systematic-debugging/SKILL.md](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/systematic-debugging/SKILL.md)
+- [skills/verification-before-completion/SKILL.md](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/verification-before-completion/SKILL.md)
 
-Depuis la v0.5.1, `devops-azure-preflight` est une adaptation française ciblée de **azure-validate 1.2.3**, Microsoft, sous licence MIT, révision `5aa6e04819634ca4945ef57d6aa059eb4f5944e7` du dépôt [microsoft/azure-skills](https://github.com/microsoft/azure-skills/tree/5aa6e04819634ca4945ef57d6aa059eb4f5944e7/skills/azure-validate). Les sources consultées sont l’entrée de la skill, les recettes Bicep, Terraform et azd, et la vérification statique des rôles. `sources.json` conserve leurs empreintes ; `LICENSE` reproduit la licence amont. Les procédures sont synthétisées dans la skill pour être disponibles dans le contexte sans dépendance externe. Les runners et l’enchaînement prepare/validate/deploy amont ne sont pas repris : les commandes sont proposées pour le test manuel, les contrôles ne s’appliquent qu’au code Azure concerné et les statuts amont ne sont pas modifiés.
+## anthropics/skills
 
+Révision : c82f95bc9d46711013adb11f692bcd915f559ce0.
 
-## Bibliothèque et avatars de v1
+Direction visuelle intentionnelle, états réels et inspection du rendu.
 
-L’écran Kits expose séparément Atelier Copilot (quatre parcours, les neuf profils Feature Studio et les quatre agents originaux, sept skills) et DevOps. Le format portable inclut les ressources passives et les dépendances choisies, sans consignes utilisateur globales, connexion MCP ni automatisation active. Le kit original et son manifeste restent inchangés.
+Aucun script Office ni dépendance amont importé ; exports KerAI et limites visuelles explicites.
 
-Les six avatars DevOps ont été générés individuellement avec imagegen, puis exportés mécaniquement par `scripts/pack-avatars.mjs --devops`. Les images source et directions artistiques sont dans `design/avatars`. Les identifiants sont `devops-scout`, `devops-architect`, `devops-builder`, `devops-sentinel`, `devops-lab` et `devops-controller`.
+- [skills/frontend-design/SKILL.md](https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design/SKILL.md)
+- [skills/pptx/SKILL.md](https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pptx/SKILL.md)
 
-## Collection de métiers — v1.4.0
+## github/awesome-copilot
 
-Vingt portraits générés individuellement avec imagegen remplacent le catalogue précédent : style pixel art commun, vue de face et alpha transparent. Le premier architecte a été validé par l’utilisateur puis utilisé comme référence des dix-neuf autres. Sources et prompts : `design/avatars/professions/`. `npm run avatars:pack` exporte les PNG et GIF de 256 × 256 pixels sans redessiner les images. Chaque planche contient une pose de repos, quatre images de travail et une pose de réussite ; la réduction des mouvements est respectée. Les anciens identifiants restent acceptés et sont associés aux nouveaux portraits par `src/shared/avatar-catalog.json`, sans migration automatique des fichiers personnels.
+Révision : ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268.
+
+Arbitrages de conception et pragmatisme.
+
+Pas de persona de célébrité, de publication automatique d’issue ni de catalogue d’outils générique.
+
+- [agents/principal-software-engineer.agent.md](https://github.com/github/awesome-copilot/blob/ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268/agents/principal-software-engineer.agent.md)
+
+## microsoft/azure-skills
+
+Révision : 2863dac2d3dfe067dfa7cee58fc202dc2044fe16.
+
+Contrôles Azure ciblés, identité/rôle/scope et séparation aperçu/application.
+
+Adaptation existante conservée sous MIT ; orchestration azure-prepare/deploy et scripts amont non importés.
+
+- [skills/azure-validate/SKILL.md](https://github.com/microsoft/azure-skills/blob/2863dac2d3dfe067dfa7cee58fc202dc2044fe16/skills/azure-validate/SKILL.md)
+
+## trailofbits/skills
+
+Révision : 149d7b21f4067765b82e67029730b42d228ef4b4.
+
+Comprendre invariants, hypothèses non garanties et chaînes d’appels avant les constats.
+
+Pas de plugin de sous-agents ni de prétention à un scan de vulnérabilités complet.
+
+- [plugins/audit-context-building/skills/audit-context-building/SKILL.md](https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/plugins/audit-context-building/skills/audit-context-building/SKILL.md)
+
+## vercel-labs/agent-skills
+
+Révision : 5a37a6329fbad3666c3207392a6a7c0110e92efb.
+
+Éviter cascades, coût inutile et état dérivé ; mesurer le rendu.
+
+Pas de 70 règles chargées globalement ; les règles Next.js restent hors des webviews génériques.
+
+- [skills/react-best-practices/SKILL.md](https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices/SKILL.md)
+
+## addyosmani/agent-skills
+
+Révision : 57d90c8b288b6d87787e6451f24af6e095ef4488.
+
+Référence mesurée, profilage, variance et comparaison dans les mêmes conditions.
+
+Pas de budget universel arbitraire ou de rollback du travail humain.
+
+- [skills/performance-optimization/SKILL.md](https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/performance-optimization/SKILL.md)
+
+## mattpocock/skills
+
+Révision : b2fb44151ea2afdfc7a15b5928eff495285e2dc4.
+
+Revue besoin/conventions, tests aux frontières publiques et décisions dans leur ordre de dépendance.
+
+Pas d’interview exhaustive obligatoire, de tracker imposé ni de délégation native.
+
+- [skills/engineering/code-review/SKILL.md](https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/code-review/SKILL.md)
+- [skills/engineering/tdd/SKILL.md](https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/tdd/SKILL.md)
+- [skills/productivity/grilling/SKILL.md](https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/productivity/grilling/SKILL.md)
+
+## wshobson/agents
+
+Révision : e66c24f24d475dff3d34cc3042038b4003ced44e.
+
+Hypothèses confirmables et réfutables, chaîne causale, preuves contraires.
+
+Pas de modèle Opus imposé, d’outils de messagerie d’équipe ou de confiance chiffrée artificielle.
+
+- [plugins/agent-teams/agents/team-debugger.md](https://github.com/wshobson/agents/blob/e66c24f24d475dff3d34cc3042038b4003ced44e/plugins/agent-teams/agents/team-debugger.md)
+
+## addyosmani/web-quality-skills
+
+Révision : afa8da942115f2961fdbfa80807ea0b232ff6c00.
+
+Parcours réels, accessibilité manuelle et automatique, distinction score/expérience.
+
+Pas de Lighthouse ou Chrome DevTools MCP installé silencieusement ; SEO seulement si pertinent.
+
+- [skills/web-quality-audit/SKILL.md](https://github.com/addyosmani/web-quality-skills/blob/afa8da942115f2961fdbfa80807ea0b232ff6c00/skills/web-quality-audit/SKILL.md)
+
+## steipete/agent-scripts
+
+Révision : e060719f310c9b519d3956f2dab009e1fc8902f3.
+
+Déduplication et descriptions précises ; distinguer inventaire disponible et réellement chargé.
+
+Pas de lecture des journaux personnels ni d’installation des outils de maintenance Mac.
+
+- [skills/skill-cleaner/SKILL.md](https://github.com/steipete/agent-scripts/blob/e060719f310c9b519d3956f2dab009e1fc8902f3/skills/skill-cleaner/SKILL.md)
+
+## mitsuhiko/agent-stuff
+
+Révision : 0865c849befd2021490679f96a8dee58c84ac857.
+
+Références versionnées et travail isolé des sources de référence.
+
+Cache global et script checkout non importés : KerAI possède déjà ses workspaces et ses lecteurs.
+
+- [skills/librarian/SKILL.md](https://github.com/mitsuhiko/agent-stuff/blob/0865c849befd2021490679f96a8dee58c84ac857/skills/librarian/SKILL.md)
+
+## VoltAgent/awesome-claude-code-subagents
+
+Révision : ed74d115b7fb7026a22a4f816a8e3250f425e3b4.
+
+Comparaison des responsabilités revue/qualité/architecture.
+
+Profil générique non importé : outils d’écriture pour une revue, seuils universels et longue checklist sans contrat KerAI.
+
+- [categories/04-quality-security/code-reviewer.md](https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/code-reviewer.md)
+
+## affaan-m/ECC
+
+Révision : 4adeee6732a12d1540f49a4d50a38ce8c97f9a53.
+
+Critères de capacité/régression et séparation des contrôles déterministes de la qualité des réponses.
+
+Aucun hook ni auto-apprentissage importé ; les tests du moteur ne deviennent pas un score de qualité du modèle.
+
+- [agents/planner.md](https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/agents/planner.md)
+- [skills/eval-harness/SKILL.md](https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/eval-harness/SKILL.md)
+
+## Licence et adaptation
+
+Les nouvelles instructions sont des textes originaux du projet KerAI sous sa licence MIT ; aucune bibliothèque de scripts tierce n’est copiée. L’adaptation Microsoft déjà distribuée garde sa licence MIT, ses sources originelles et le commit amont comparé. Les références documentaires ne constituent pas une copie de leurs implémentations.
+
+La qualité comparative des réponses de modèles n’est pas déduite des noms des auteurs, de leurs étoiles GitHub ou des vérifications structurelles du catalogue.

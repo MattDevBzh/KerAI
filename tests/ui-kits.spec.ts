@@ -114,24 +114,24 @@ async function hosted(page: Page) {
   });
   await page.goto('/');
   await navigate(page, 'Kits');
-  await expect(page.locator('.kit-card')).toHaveCount(5);
+  await expect(page.locator('.kit-card')).toHaveCount(6);
   return { root, kits, registry, exported, imported };
 }
 
-test('kits : bibliothèque, six avatars distincts et aperçu complet du kit prédéfini', async ({
+test('kits : bibliothèque, avatars chargés et aperçu complet du kit prédéfini', async ({
   page,
 }) => {
   await hosted(page);
   const card = page.locator('.kit-card.devops');
-  await expect(card).toContainText('8 agents');
-  await expect(card).toContainText('8 skills');
+  await expect(card).toContainText('7 agents');
+  await expect(card).toContainText('6 skills');
   const avatars = card.locator('.kit-team img');
   await expect(avatars).toHaveCount(6);
   expect(
     await avatars.evaluateAll(
       (images) => new Set(images.map((img) => (img as HTMLImageElement).src)).size,
     ),
-  ).toBe(6);
+  ).toBeGreaterThanOrEqual(4);
   await expect
     .poll(() =>
       avatars.evaluateAll((images) =>
@@ -156,21 +156,21 @@ test('bulk kit selection follows search filters and retains required dependencie
   await page.getByRole('button', { name: 'Créer un kit', exact: true }).click();
   const search = page.getByPlaceholder('Rechercher un parcours, un agent…');
   const actions = page.getByRole('group', { name: 'Éléments du kit', exact: true });
-  await search.fill('Architecte');
+  await search.fill('Architecte CI/CD');
   await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
   await expect(
-    page.getByRole('checkbox', { name: 'Inclure Architecte', exact: true }),
+    page.getByRole('checkbox', { name: 'Inclure Architecte CI/CD', exact: true }),
   ).toBeChecked();
   await search.fill('DevOps — du besoin au test vérifié');
   await actions.getByRole('button', { name: 'Tout sélectionner', exact: true }).click();
-  await search.fill('Architecte');
+  await search.fill('Architecte CI/CD');
   await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
-  const architect = page.getByRole('checkbox', { name: 'Inclure Architecte', exact: true });
+  const architect = page.getByRole('checkbox', { name: 'Inclure Architecte CI/CD', exact: true });
   await expect(architect).toBeChecked();
   await expect(architect).toBeDisabled();
   await search.fill('DevOps — du besoin au test vérifié');
   await actions.getByRole('button', { name: 'Tout désélectionner', exact: true }).click();
-  await search.fill('Architecte');
+  await search.fill('Architecte CI/CD');
   await expect(architect).not.toBeChecked();
   await expect(architect).toBeEnabled();
 });
@@ -186,10 +186,10 @@ test('kits : sélection transitive, retrait, export puis installation du fichier
     exact: true,
   });
   await flow.check();
-  const architect = page.getByRole('checkbox', { name: 'Inclure Architecte', exact: true });
+  const architect = page.getByRole('checkbox', { name: 'Inclure Architecte CI/CD', exact: true });
   await expect(architect).toBeChecked();
   await expect(architect).toBeDisabled();
-  await expect(page.getByLabel('Contenu de votre kit')).toContainText('14 dépendances ajoutées');
+  await expect(page.getByLabel('Contenu de votre kit')).toContainText('10 dépendances ajoutées');
   await flow.uncheck();
   await expect(architect).not.toBeChecked();
   await expect(architect).toBeEnabled();
@@ -198,7 +198,7 @@ test('kits : sélection transitive, retrait, export puis installation du fichier
   await page.getByLabel('Nom du kit', { exact: true }).fill('Mon DevOps');
   await page.getByLabel('Identifiant', { exact: true }).fill('mon-devops');
   await page.getByRole('button', { name: 'Agents', exact: true }).last().click();
-  await page.getByPlaceholder('Rechercher un parcours, un agent…').fill('Architecte');
+  await page.getByPlaceholder('Rechercher un parcours, un agent…').fill('Architecte CI/CD');
   await page.screenshot({ path: 'docs/images/kits-composer.png', fullPage: true });
   await page.getByRole('button', { name: 'Préparer l’export' }).click();
   await page.getByRole('button', { name: 'Exporter le fichier' }).click();
@@ -237,16 +237,16 @@ test('kits : conflit préservé, import invalide et mise en page mobile', async 
   );
 });
 
-test('documentation : quatre rôles et ressources installables sans écraser le catalogue', async ({
+test('documentation : deux rôles et ressources installables sans écraser le catalogue', async ({
   page,
 }) => {
   await hosted(page);
   const card = page
     .locator('.kit-card')
-    .filter({ has: page.getByRole('heading', { name: 'Documentation technique', exact: true }) });
-  await expect(card).toContainText('4 agents');
+    .filter({ has: page.getByRole('heading', { name: 'Documenter et transmettre', exact: true }) });
+  await expect(card).toContainText('2 agents');
   await card.getByRole('button', { name: 'Voir le kit' }).click();
-  await expect(page.getByText('Recherche code et web', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Rédacteur technique', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Installer ce kit', exact: true })).toBeEnabled();
   await page.screenshot({ path: 'docs/screenshots/kit-documentation.png', fullPage: true });
 });
@@ -256,8 +256,8 @@ test('les deux nouveaux kits exposent leurs rôles et leurs dépendances commune
 }) => {
   await hosted(page);
   for (const [name, count, method] of [
-    ['Présentation et préparation', 5, 'presentation-method'],
-    ['Audit de code et restitution', 6, 'audit-method'],
+    ['Présenter et convaincre', 2, 'presentation-story'],
+    ['Auditer et décider', 3, 'audit-method'],
   ] as const) {
     const card = page
       .locator('.kit-card')

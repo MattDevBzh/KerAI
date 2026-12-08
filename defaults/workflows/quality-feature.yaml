@@ -1,121 +1,114 @@
 {
   "id": "quality-feature",
   "name": "Feature avec recette et contre-exemples",
-  "description": "Développement, tests, vrais parcours Playwright, contre-exemples indépendants et relecture humaine.",
+  "description": "Six étapes, avec preuves visuelles et contre-exemples conservés dans des campagnes distinctes.",
   "icon": "layers",
   "steps": [
     {
-      "id": "specs",
-      "name": "Spécifications",
-      "description": "Clarifier le besoin et ses critères avant développement.",
-      "agentId": "fs-specs",
-      "policy": "read-only",
-      "model": "",
-      "skills": [
-        "ai-ticket"
-      ],
-      "maxAttempts": 0,
-      "artifact": "specs.md",
-      "dependsOn": []
-    },
-    {
       "id": "plan",
-      "name": "Plan technique",
-      "description": "Préparer une tranche cohérente et vérifiable.",
+      "name": "Cadrage et plan",
+      "description": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues.",
       "agentId": "fs-plan",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "ai-plan"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "plan.md",
-      "dependsOn": [
-        "specs"
-      ]
+      "dependsOn": [],
+      "initialContext": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues. Réutilise les réponses reçues. Arrête-toi au plan pour son acceptation."
     },
     {
       "id": "dev",
-      "name": "Développement",
-      "description": "Implémenter la tranche définie dans le plan validé.",
+      "name": "Réalisation",
+      "description": "Implémente le plan validé et les tests utiles.",
       "agentId": "fs-dev",
+      "inheritAgent": true,
       "policy": "workspace-write",
       "model": "",
-      "skills": [
-        "ai-implement"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "dev.md",
       "dependsOn": [
         "plan"
-      ]
+      ],
+      "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
     },
     {
       "id": "tests",
-      "name": "Tests",
-      "description": "Écrire les tests de comportement et interpréter les preuves.",
+      "name": "Vérification indépendante",
+      "description": "Confronte indépendamment les critères au résultat réel.",
       "agentId": "fs-tests",
+      "inheritAgent": true,
       "policy": "tests",
       "model": "",
-      "skills": [
-        "ai-tdd",
-        "ai-verifier"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "tests.md",
       "dependsOn": [
+        "plan",
         "dev"
-      ]
+      ],
+      "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
     },
     {
       "id": "visual",
       "name": "Recette visuelle",
-      "description": "Vrais parcours Playwright et captures liés aux critères.",
-      "agentId": "fs-visual-tests",
-      "requiredQuality": "visual",
+      "description": "Campagne visual : réalise les parcours réels, captures et traces dans le navigateur isolé.",
+      "agentId": "fs-tests",
+      "inheritAgent": true,
       "policy": "tests",
-      "skills": [
-        "ai-tdd",
-        "ai-verifier"
-      ],
+      "model": "",
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "visual.md",
       "dependsOn": [
+        "plan",
+        "dev",
         "tests"
-      ]
+      ],
+      "initialContext": "Campagne visual : réalise les parcours réels, captures et traces dans le navigateur isolé. Utilise studio_run_test avec le rapport visual configuré. Un prérequis manquant ne vaut pas réussite.",
+      "requiredQuality": "visual"
     },
     {
       "id": "counterexamples",
       "name": "Contre-exemples",
-      "description": "Recherche indépendante de cas reproductibles après implémentation.",
-      "agentId": "fs-counterexamples",
-      "requiredQuality": "counterexample",
+      "description": "Campagne counterexample : repars des critères et cherche indépendamment limites, erreurs et reprises qui les réfutent.",
+      "agentId": "fs-tests",
+      "inheritAgent": true,
       "policy": "tests",
-      "skills": [
-        "ai-tdd",
-        "ai-verifier"
-      ],
+      "model": "",
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "counterexamples.md",
       "dependsOn": [
+        "plan",
+        "dev",
+        "tests",
         "visual"
-      ]
+      ],
+      "initialContext": "Campagne counterexample : repars des critères et cherche indépendamment limites, erreurs et reprises qui les réfutent. Utilise le rapport counterexample configuré ; ne modifie ni production ni assertions pour masquer un défaut.",
+      "requiredQuality": "counterexample"
     },
     {
       "id": "review",
-      "name": "Relecture",
-      "description": "Relire indépendamment les changements et les preuves.",
+      "name": "Relecture finale",
+      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
       "agentId": "fs-review",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "ai-relecture"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "review.md",
       "dependsOn": [
+        "plan",
+        "dev",
+        "tests",
+        "visual",
         "counterexamples"
-      ]
+      ],
+      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
     }
   ]
 }

@@ -1,22 +1,22 @@
 {
   "id": "single",
   "name": "Session libre",
-  "description": "Un seul agent, une conversation, un livrable.",
+  "description": "Un ingénieur, un mini-plan approuvé et une réalisation avec vérifications proportionnées.",
   "icon": "sparkles",
   "steps": [
     {
       "id": "session",
-      "name": "Session",
-      "description": "Un seul agent, une conversation, un livrable.",
+      "name": "Petite modification",
+      "description": "Propose un mini-plan proportionné à la demande et respecte son point d’accord humain avant les changements.",
       "agentId": "fs-dev",
+      "inheritAgent": true,
       "policy": "workspace-write",
       "model": "",
-      "skills": [
-        "ai-implement"
-      ],
+      "skills": [],
       "maxAttempts": 0,
       "artifact": "session.md",
-      "dependsOn": []
+      "dependsOn": [],
+      "initialContext": "Propose un mini-plan proportionné à la demande et respecte son point d’accord humain avant les changements. Réalise ensuite le travail autorisé, ses vérifications utiles et rends le résultat avec ses limites."
     }
   ]
 }

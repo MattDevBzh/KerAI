@@ -379,7 +379,7 @@ try {
     'canvasResult',
   );
   assert.equal(canvases.error, undefined);
-  assert.equal(canvases.templates.filter((t) => t.bundled).length, 3);
+  assert.equal(canvases.templates.filter((t) => t.bundled).length, 10);
   const canvasId = randomUUID();
   const addedCanvas = await request(
     cockpit,
@@ -407,7 +407,7 @@ try {
   await cockpit.getByRole('button', { name: 'Ouvrir l’aperçu interactif' }).click();
   const preview = cockpit.locator('iframe[title="Aperçu de Prototype interactif"]');
   const previewFrame = preview.contentFrame();
-  const previewButton = previewFrame.getByRole('button', { name: 'Essayer une interaction' });
+  const previewButton = previewFrame.getByRole('button', { name: 'Ajouter à l’aperçu' });
   await expect(previewButton).toBeVisible();
   // The frame can be taller than a small desktop viewport. Align its start, then
   // check the button in main-frame coordinates instead of requiring the whole frame.
@@ -457,8 +457,9 @@ try {
       },
     )
     .toBe(true);
+  await previewFrame.getByLabel('Nom de la tâche').fill('Vérifier le prototype livré');
   await previewButton.click();
-  await expect(previewFrame.getByRole('button', { name: 'Ça fonctionne !' })).toBeVisible();
+  await expect(previewFrame.getByRole('listitem')).toHaveText('Vérifier le prototype livré');
   const previewPage = cockpit.frames().find((frame) => frame.url().startsWith('kerai://canvas/'));
   assert.ok(previewPage);
   assert.deepEqual(

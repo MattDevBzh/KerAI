@@ -61,19 +61,24 @@ describe('portable kit dependency and file contracts', () => {
     expect(restored.steps[1].optional).toBeUndefined();
   });
 
-  it('offers five independent presets including original Copilot profiles and DevOps resources', async () => {
+  it('offers six curated presets sharing the same specialists', async () => {
     const f = await fixture();
     const catalog = await f.kits.catalog();
     expect(catalog.map((k) => k.metadata.id)).toEqual([
       'copilot',
+      'interface',
       'devops',
       'documentation',
       'presentation',
       'code-audit',
     ]);
-    expect(catalog[0].nodes.filter((n) => n.kind === 'agent')).toHaveLength(15);
-    expect(catalog[1].nodes.filter((n) => n.kind === 'agent')).toHaveLength(8);
-    expect(catalog[1].nodes.filter((n) => n.kind === 'skill')).toHaveLength(8);
+    expect(catalog[0].nodes.filter((n) => n.kind === 'agent')).toHaveLength(7);
+    expect(
+      catalog.find((k) => k.metadata.id === 'devops')!.nodes.filter((n) => n.kind === 'agent'),
+    ).toHaveLength(7);
+    expect(
+      catalog.find((k) => k.metadata.id === 'devops')!.nodes.filter((n) => n.kind === 'skill'),
+    ).toHaveLength(6);
     expect(catalog.every((k) => !k.installed)).toBe(true);
     const copilot = await f.kits.preset('copilot');
     expect(copilot.files.some((f) => f.path === 'feature-studio/kit/templates/plan.md')).toBe(true);
@@ -92,7 +97,7 @@ describe('portable kit dependency and file contracts', () => {
       return bundles;
     };
     const before = await collect();
-    expect(before).toHaveLength(5);
+    expect(before).toHaveLength(6);
 
     const source = join(defaults, 'devops/workflows/devops.yaml');
     const workflow = parse(await readFile(source, 'utf8'));
@@ -116,8 +121,8 @@ describe('portable kit dependency and file contracts', () => {
       nodes = kitNodes(await f.registry.load());
     const all = resolveKitSelection(nodes, ['workflow:devops']);
     expect(all.errors).toEqual([]);
-    expect(all.refs).toHaveLength(15);
-    expect(all.reasons['skill:devops-inspect']).toHaveLength(5);
+    expect(all.refs).toHaveLength(11);
+    expect(all.reasons['skill:devops-inspect']).toHaveLength(3);
     const shared = resolveKitSelection(nodes, ['agent:fs-devops-plan', 'agent:fs-devops-review']);
     expect(shared.refs.filter((r) => r === 'skill:devops-azure-preflight')).toHaveLength(1);
     const remaining = resolveKitSelection(nodes, ['agent:fs-devops-review']);
@@ -223,7 +228,7 @@ describe('portable kit dependency and file contracts', () => {
     await f.kits.remember(second);
     await writeFile(join(f.registry.userPath, 'feature-studio/kits/broken.fskit.json'), '{}');
     const catalog = await f.kits.catalog();
-    expect(catalog.filter((k) => k.source === 'bundled')).toHaveLength(5);
+    expect(catalog.filter((k) => k.source === 'bundled')).toHaveLength(6);
     const revisions = catalog.filter((k) => k.metadata.id === metadata.id);
     expect(revisions).toHaveLength(2);
     expect(new Set(revisions.map((k) => k.storageId)).size).toBe(2);
@@ -236,7 +241,7 @@ describe('portable kit dependency and file contracts', () => {
     const preview = await f.kits.preview(await f.kits.preset('devops'));
     await f.kits.install(preview.token);
     const catalog = await f.kits.catalog();
-    expect(catalog).toHaveLength(5);
+    expect(catalog).toHaveLength(6);
     expect(catalog.find((k) => k.metadata.id === 'devops')?.installed).toBe(true);
   });
   it('exports the installed shared template revision instead of reverting to the bundled version', async () => {

@@ -146,15 +146,13 @@ describe('DevOps kit integration', () => {
     expect(f.mock.calls.length).toBeGreaterThan(0);
     expect(f.mock.calls.every((call) => call.init?.method === 'GET')).toBe(true);
   });
-  it('loads six steps and installs agents, skills and the runnable script without overwriting personal files', async () => {
+  it('loads four steps and installs agents, skills and the runnable script without overwriting personal files', async () => {
     const f = await fixture();
     expect(f.data.notices).toEqual([]);
     expect(f.workflow.steps.map((step) => step.id)).toEqual([
-      'challenge',
       'plan',
       'implement',
       'review',
-      'test-guide',
       'validate',
     ]);
     expect(
@@ -166,7 +164,7 @@ describe('DevOps kit integration', () => {
     expect(report.installed).toContain(join('skills/devops-azure-preflight/sources.json'));
     const installed = await f.registry.load();
     for (const data of [f.data, installed]) {
-      for (const id of ['plan', 'review', 'test-guide', 'validate']) {
+      for (const id of ['plan', 'review', 'validate']) {
         const step = f.feature.steps.find((step) => step.id === id)!;
         const agent = data.agents.find((agent) => agent.id === step.agentId)!;
         const sections = promptSections({
@@ -181,7 +179,7 @@ describe('DevOps kit integration', () => {
           (section) => section.id === 'skill:devops-azure-preflight',
         );
         expect(preflight).toHaveLength(1);
-        expect(preflight[0].content).toContain('azure-validate de Microsoft');
+        expect(preflight[0].content).toContain('references/checks.md');
         expect(agent.tools).not.toContain('execute');
       }
     }

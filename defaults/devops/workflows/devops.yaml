@@ -1,106 +1,73 @@
 {
   "id": "devops",
   "name": "DevOps — du besoin au test vérifié",
-  "description": "Challenge, plan, modifications locales, relecture, guide hors production et vérification du test manuel.",
+  "description": "Quatre responsabilités : plan, modification, revue et guide, vérification du test manuel.",
   "icon": "workflow",
   "steps": [
     {
-      "id": "challenge",
-      "name": "Challenge de la demande",
-      "description": "Confronter le besoin au code DevOps du dépôt et clarifier les décisions.",
-      "agentId": "fs-devops-challenge",
-      "policy": "read-only",
-      "model": "",
-      "skills": [
-        "devops-challenge"
-      ],
-      "maxAttempts": 0,
-      "artifact": "devops-challenge.md",
-      "dependsOn": []
-    },
-    {
       "id": "plan",
-      "name": "Plan technique",
-      "description": "Définir les changements, les faits Azure DevOps utiles et les critères de test.",
+      "name": "Challenge et plan CI/CD",
+      "description": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan.",
       "agentId": "fs-devops-plan",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "devops-plan",
-        "devops-azure-preflight"
-      ],
+      "skills": [],
       "maxAttempts": 0,
-      "artifact": "devops-plan.md",
-      "dependsOn": [
-        "challenge"
-      ]
+      "artifact": "plan.md",
+      "dependsOn": [],
+      "initialContext": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan. Définis cibles, identités, effets, critères et dispositif de test hors production."
     },
     {
       "id": "implement",
       "name": "Modifications locales",
-      "description": "Implémenter le plan approuvé sans publication ni exécution distante.",
+      "description": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux.",
       "agentId": "fs-devops-implement",
+      "inheritAgent": true,
       "policy": "workspace-write",
       "model": "",
-      "skills": [
-        "devops-implement"
-      ],
+      "skills": [],
       "maxAttempts": 0,
-      "artifact": "devops-implement.md",
+      "artifact": "implement.md",
       "dependsOn": [
         "plan"
-      ]
+      ],
+      "initialContext": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux. Rends les effets du diff et les contrôles réellement observés."
     },
     {
       "id": "review",
-      "name": "Relecture indépendante",
-      "description": "Relire le diff réel, les effets CI/CD et les chemins d’échec.",
+      "name": "Relecture et guide de test",
+      "description": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés.",
       "agentId": "fs-devops-review",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "devops-review",
-        "devops-azure-preflight"
-      ],
+      "skills": [],
       "maxAttempts": 0,
-      "artifact": "devops-review.md",
+      "artifact": "review.md",
       "dependsOn": [
+        "plan",
         "implement"
-      ]
-    },
-    {
-      "id": "test-guide",
-      "name": "Guide de test hors production",
-      "description": "Préparer la procédure manuelle, les cibles isolées, les preuves attendues et le nettoyage.",
-      "agentId": "fs-devops-test-guide",
-      "policy": "read-only",
-      "model": "",
-      "skills": [
-        "devops-test-guide",
-        "devops-azure-preflight"
       ],
-      "maxAttempts": 0,
-      "artifact": "devops-test-guide.md",
-      "dependsOn": [
-        "review"
-      ]
+      "initialContext": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés. Fournis paramètres, cibles, commandes manuelles, attendus, conditions d’arrêt et preuves. Termine par le verdict structuré."
     },
     {
       "id": "validate",
-      "name": "Validation du test",
-      "description": "Après le test manuel, vérifier le commit, le build et les résultats depuis les preuves hôte.",
+      "name": "Vérification du test manuel",
+      "description": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide.",
       "agentId": "fs-devops-validate",
+      "inheritAgent": true,
       "policy": "read-only",
       "model": "",
-      "skills": [
-        "devops-validate",
-        "devops-azure-preflight"
-      ],
+      "skills": [],
       "maxAttempts": 0,
-      "artifact": "devops-validate.md",
+      "artifact": "validate.md",
       "dependsOn": [
-        "test-guide"
+        "plan",
+        "implement",
+        "review"
       ],
+      "initialContext": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide. Un build vert seul ne vaut pas réussite métier.",
       "requiredDevOpsEvidence": true,
       "askBeforeRun": true
     }

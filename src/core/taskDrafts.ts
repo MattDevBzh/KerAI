@@ -2,13 +2,14 @@ import { z } from 'zod';
 import { imagesSchema } from './imageSchemas';
 import { nativePermissionModeSchema } from './nativeSchemas';
 import { discussionFeaturePlanSchema } from './discussionSchemas';
+import { sessionStarters } from '../shared/sessionStarters';
 export const taskDraftSchema = z
   .object({
     id: z.string().uuid(),
     revision: z.number().int().nonnegative(),
     title: z.string().max(200),
     description: z.string().max(500000),
-    starter: z.enum(['bugfix', 'feature', 'code-review', 'presentation', 'code-audit', 'custom']),
+    starter: z.enum(sessionStarters.map(({ id }) => id)),
     projectIds: z.array(z.string().min(1).max(150)).max(30),
     isolated: z.boolean(),
     permissionMode: nativePermissionModeSchema,

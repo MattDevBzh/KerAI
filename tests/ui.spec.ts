@@ -1320,8 +1320,7 @@ test('captures documentées : lancement avec US/MCP et éditeur de parcours', as
     .getByRole('button', { name: 'Ouvrir l’éditeur' })
     .click();
   const design = state.workflows.find((workflow) => workflow.name === 'Feature complète')!.steps[1];
-  const designer = state.agents.find((agent) => agent.id === design.agentId)!;
-  await page.getByRole('button', { name: `Régler ${designer.name}`, exact: true }).click();
+  await page.getByRole('button', { name: `Régler ${design.name}`, exact: true }).click();
   await page.setViewportSize({ width: 1440, height: 1320 });
   await labelCapture(page);
   await page.evaluate(() => window.scrollTo(0, 0));

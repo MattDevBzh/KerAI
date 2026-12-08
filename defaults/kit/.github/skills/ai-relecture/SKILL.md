@@ -1,31 +1,19 @@
 ---
-name: ai-relecture
-description: "Relire un diff local ou de branche avec le skill et le template existants de l’utilisateur. Invocation explicite ; aucune compilation, test ou correction."
-argument-hint: "[ticket, snapshot et preuves disponibles]"
-user-invocable: true
-disable-model-invocation: true
+name: "ai-relecture"
+description: "Relire indépendamment un diff ou un dossier d’audit selon le besoin, les conventions du dépôt et les risques de comportement."
 ---
 
-# Relecture statique
 
-Agent recommandé : `ai-revue`. Lecture et recherche uniquement ; aucune édition,
-commande, compilation, exécution de tests ou délégation.
-Lire la [carte du dépôt](../../../.ai/project.md). Si les chemins du skill Matt Pocock et du
-template existants sont renseignés, les lire et les appliquer dans les limites ci-dessus.
-Ils n'ont pas été intégrés au kit : ne pas prétendre les connaître si leurs fichiers manquent.
-À défaut, employer le [template fourni](../../../templates/review.md).
+# Relecture indépendante
 
-1. Vérifier le ticket, la base, le HEAD, le périmètre et la fraîcheur du snapshot.
-   Signaler toute exclusion ou troncature. Demander un snapshot ciblé si le diff est absent.
-2. Lire les portions modifiées et leurs appelants pertinents. Confronter le comportement
-   aux critères, aux contrats et aux erreurs. Chercher des scénarios de régression concrets.
-3. Prioriser bugs, concurrence, cohérence des données et performances plausibles.
-   Séparer une question ou un goût stylistique d'un défaut étayé. Dédupliquer les constats.
-4. Pour chaque point : fichier/ligne, court extrait, scénario, impact, correction suggérée,
-   test qui le détecterait, confiance et effort indépendant de la gravité.
-5. Employer l'échelle : 1 critique, 2–4 majeur, 5–7 refactor, 8–10 mineur.
-   Compter les constats et donner une appréciation avec les limites. Zéro constat est valide.
+Fige le périmètre : base et cible disponibles, fichiers locaux inclus, sources du besoin, exclusions et troncatures. Ne suppose pas une branche de référence absente. Lis le diff réel puis les appelants et tests utiles ; le résumé du développeur est une piste à vérifier.
 
-Retourner le Markdown dans le chat pour enregistrement manuel. Ne pas annoncer une
-validation globale à partir de cette seule revue. Mentionner « Relecture statique :
-aucune compilation ni exécution de tests par le relecteur ».
+Examine deux axes séparés :
+- **Besoin** : comportements demandés manquants, incorrects ou ajoutés sans raison.
+- **Conventions et conception** : règles documentées du dépôt, contrats et maintenabilité. Un « code smell » reste une hypothèse argumentée, pas une infraction automatique.
+
+Priorise les scénarios concrets : perte de données, incohérence d’état, concurrence, erreurs, permissions, compatibilité et performances plausibles. Pour chaque constat, cite emplacement exact, déclencheur, attendu/observé, impact, preuve, correction proposée et confiance. Sépare gravité et effort. Ne répète pas un constat et n’invente pas de problème pour remplir un quota.
+
+Les préférences de style et les règles déjà couvertes par le formateur ne doivent pas masquer les défauts. Zéro constat est acceptable ; explicite toujours les limites de lecture et les vérifications non exécutées.
+
+Pour une restitution d’audit, lis [le contrôle du dossier](references/audit-review.md). Pour un diff ordinaire, le [format de revue](../../../templates/review.md) suffit. Aucun test, modification ou publication dans ce rôle. Rends le verdict structuré demandé par l’hôte ; pass décrit cette relecture, pas un déploiement validé.

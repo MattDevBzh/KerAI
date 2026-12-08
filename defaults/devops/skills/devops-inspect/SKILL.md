@@ -16,3 +16,5 @@ Le PAT reste dans SecretStorage. Droits nécessaires : Code (lecture), Build (le
 Sans connexion ou droit suffisant, rapporte le manque et continue les parties indépendantes. Demande à Matt de configurer la connexion, jamais de coller son jeton dans le chat.
 
 Le script autonome scripts/ado-readonly.cjs fourni avec cette skill réutilise le même collecteur. Il s’exécute manuellement avec Node 22 et un PAT dans AZURE_DEVOPS_EXT_PAT ; --help documente les arguments. Il ne crée ni n’exécute de pipeline. Son JSON exporté est une donnée externe, pas une preuve hôte automatiquement approuvable dans Feature Studio.
+
+En mode natif, découvre cet outil dans le catalogue différé si nécessaire ; sa présence dans le profil ne prouve pas son chargement. S’il est indisponible, indique le blocage sans remplacer une preuve hôte par une exécution improvisée.

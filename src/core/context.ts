@@ -38,7 +38,15 @@ function artifactContext(input: RunInput): { ids: Set<string>; review: boolean }
   const review =
     input.automation?.reviewStepId === input.step.id ||
     input.feature.workflowId === 'code-review' ||
-    (['feature', 'quality-feature', 'devops'].includes(input.feature.workflowId) &&
+    ([
+      'feature',
+      'quality-feature',
+      'bugfix',
+      'quick-change',
+      'interface',
+      'devops',
+      'code-audit',
+    ].includes(input.feature.workflowId) &&
       input.step.id === 'review') ||
     ['fs-devops-review', 'fs-devops-validate'].includes(input.step.agentId) ||
     needsDevOpsEvidence(input.step);
@@ -400,7 +408,15 @@ export function promptSections(input: RunInput): PromptSection[] {
   if (
     input.automation?.reviewStepId === input.step.id ||
     input.feature.workflowId === 'code-review' ||
-    (['feature', 'quality-feature', 'devops'].includes(input.feature.workflowId) &&
+    ([
+      'feature',
+      'quality-feature',
+      'bugfix',
+      'quick-change',
+      'interface',
+      'devops',
+      'code-audit',
+    ].includes(input.feature.workflowId) &&
       input.step.id === 'review') ||
     ['fs-devops-review', 'fs-devops-validate'].includes(input.step.agentId) ||
     needsDevOpsEvidence(input.step)

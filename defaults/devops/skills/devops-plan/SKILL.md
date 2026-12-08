@@ -1,12 +1,15 @@
 ---
-name: devops-plan
-description: Planifier une modification CI/CD ou IaC et ses critères de test avec les données exactes du dépôt et d’Azure DevOps.
+name: "devops-plan"
+description: "Challenger et planifier une évolution CI/CD ou IaC avec ses cibles, ses effets et une stratégie de test isolée."
 ---
 
-Repars du challenge approuvé, des fichiers et de leurs appelants. Si une conclusion dépend de la configuration distante, utilise studio_devops_inspect : pipeline exact, révision, chemin YAML, branche par défaut, déclencheurs, pool et runs pertinents. Cite chaque collecte avec organisation/projet/dépôt, identifiant, date et source. Signale les résultats partiels et droits manquants.
 
-Décris les fichiers et contrats à changer, l’ordre des modifications, la compatibilité, les modes d’échec et la restauration. Prévois les cas positifs et négatifs : branche non autorisée, paramètres absents, artefact absent, étape ignorée, erreur de commande, reprise/idempotence et différence entre validation et application IaC.
+# Du besoin au plan d’exploitation
 
-Définis déjà le dispositif de test hors production : périmètre des ressources, identité et droits, déclencheurs à couper, données de test, critères, sortie attendue, budget éventuel et nettoyage. Une branche, un nom « test », un dry-run ou un what-if ne prouve pas l’isolation des connexions, backends Terraform, registres, bases ou ressources partagés.
+Lis pipelines, templates, scripts appelés, IaC et documentation utile. Reformule le résultat attendu ; confronte-le au système actuel. Une solution plus simple sans nouvelle ressource reste une option. Les faits Azure DevOps sont à collecter seulement si nécessaires, avec les identifiants réellement observés.
 
-Sépare les actions locales de l’agent des opérations manuelles de Matt. Le plan ne vaut pas autorisation de publication ou de lancement distant. N’intègre aucune valeur secrète. Rends un plan exécutable et les inconnues qui empêchent encore d’établir un test sûr.
+Décris sources et artefacts, déclencheurs, identités, environnements, dépendances, reprise et rollback. Un nom « test », une branche ou un what-if ne prouve pas l’isolation des connexions, backends, registres, données et ressources. Distingue changement local, collecte distante et mutation distante.
+
+Le plan réunit critères observables, alternatives et choix, fichiers/contrats à modifier, ordre des tranches et dispositif de test. Couvre les échecs pertinents : branche interdite, paramètres absents, artefact manquant, stage ignoré, code retour et relance. Identifie ressources et identités de test, budget éventuel, nettoyage et preuves attendues.
+
+Consulte devops-azure-preflight pour une infrastructure Azure ; un pipeline Azure DevOps sans IaC ne le rend pas applicable. Demande uniquement les décisions ou accès indispensables. Le livrable reste en lecture seule et ne lance aucun pipeline.
