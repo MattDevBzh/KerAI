@@ -986,6 +986,7 @@ export default function App() {
             view === 'delivery') && (
             <div hidden={view !== 'devops' && view !== 'delivery'}>
               <DevOpsUI
+                onNavigate={chooseView}
                 agents={state.agents}
                 draftScope={state.workspace.path}
                 key={state.projectCatalog?.activeProjectId ?? 'default'}
@@ -1013,6 +1014,17 @@ export default function App() {
                   features={state.features}
                   dispatch={dispatch}
                   onConfigure={() => chooseView('devops')}
+                  onMission={(title, description, reviewUrl) =>
+                    dispatch({
+                      type: 'createFeature',
+                      requestId: crypto.randomUUID(),
+                      title,
+                      description,
+                      ...(reviewUrl
+                        ? { reviewTarget: { kind: 'pull-request', url: reviewUrl } }
+                        : {}),
+                    })
+                  }
                   onOpenFeature={(id) => {
                     setView('sessions');
                     setFeatureId(id);

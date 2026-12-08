@@ -1,3 +1,12 @@
+export function safeDevOpsLink(value: unknown): string | undefined {
+  try {
+    const u = new URL(String(value));
+    return u.protocol === 'https:' && !u.username && !u.password ? u.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+import { devOpsPlainText } from '../shared/devopsText';
 import { PrAdministrationApi } from './PrAdministrationApi';
 import { AzureDevOpsHttpError } from './DevOpsErrors';
 import { redact } from './process';
@@ -121,7 +130,7 @@ export function detectAzureRemote(remote: string): Omit<DevOpsConfig, 'remote'> 
   }
 }
 export const projectKey = (c: DevOpsConfig) =>
-  `${c.organization}/${c.project}/${c.repository}`.toLowerCase();
+  `${c.provider === 'github' ? 'github/' : ''}${c.organization}/${c.project}/${c.repository}`.toLowerCase();
 export class AzureDevOps {
   private projectName?: string;
   constructor(
@@ -171,7 +180,10 @@ export class AzureDevOps {
         method: method ?? (body === undefined ? 'GET' : 'POST'),
         headers: {
           Authorization: `Basic ${Buffer.from(':' + token).toString('base64')}`,
-          'Content-Type': 'application/json',
+          'Content-Type':
+            Array.isArray(body) && method === 'PATCH'
+              ? 'application/json-patch+json'
+              : 'application/json',
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: signal
@@ -371,6 +383,153 @@ export class AzureDevOps {
     )
       throw new Error('Identité du projet Azure DevOps incohérente.');
     this.projectName = str(result.data.name);
+  }
+  async searchPullRequests(scope: 'mine' | 'review' | 'all', page: number, status: string) {
+    const query = new URLSearchParams({
+      'searchCriteria.status': status,
+      $top: '50',
+      $skip: String((page - 1) * 50),
+      'api-version': '7.1',
+    });
+    if (scope !== 'all') {
+      const connection = await this.request(
+        `https://dev.azure.com/${encodeURIComponent(this.config.organization)}/_apis/connectionData?api-version=7.1-preview.1`,
+      );
+      const user = object.parse(connection.data.authenticatedUser);
+      query.set(
+        scope === 'mine' ? 'searchCriteria.creatorId' : 'searchCriteria.reviewerId',
+        z.string().parse(user.id),
+      );
+    }
+    const result = await this.request(`${this.repo()}/pullrequests?${query}`);
+    const rows = z.array(object).parse(result.data.value);
+    return {
+      pullRequests: rows.map((row) => this.pr(row)),
+      hasMore: rows.length === 50,
+      notices: [] as string[],
+    };
+  }
+  async inspectPullRequest(id: number): Promise<import('../shared/devops').PrInspection> {
+    const route = `${this.repo()}/pullrequests/${id}`;
+    const current = (await this.request(`${route}?api-version=7.1`)).data;
+    const head = z
+      .string()
+      .regex(/^[a-f0-9]{40}$/i)
+      .parse(object.parse(current.lastMergeSourceCommit).commitId);
+    const detail: import('../shared/devops').PrInspection = {
+      id,
+      head,
+      fetchedAt: new Date().toISOString(),
+      description: str(current.description),
+      checks: [],
+      comments: [],
+      warnings: [],
+    };
+    const parts = await Promise.allSettled([
+      this.request(`${this.repo()}/commits/${head}/statuses?api-version=7.1`),
+      this.request(`${route}/threads?api-version=7.1`),
+      this.request(
+        `${this.base()}/_apis/build/builds?repositoryId=${encodeURIComponent(str(object.parse(current.repository).id))}&repositoryType=TfsGit&branchName=${encodeURIComponent(str(current.sourceRefName))}&$top=30&api-version=7.1`,
+      ),
+    ]);
+    for (const [index, result] of parts.entries()) {
+      if (result.status === 'rejected') {
+        detail.warnings.push(
+          [
+            'Statuts du commit indisponibles.',
+            'Discussions indisponibles.',
+            'Exécutions CI indisponibles.',
+          ][index],
+        );
+        continue;
+      }
+      const rows = z.array(object).parse(result.value.data.value);
+      if (result.value.continuation || (index === 2 && rows.length === 30))
+        detail.warnings.push(
+          'Résultats partiels : consulte le fournisseur pour les éléments plus anciens.',
+        );
+      if (index === 0)
+        detail.checks.push(
+          ...rows.map((row) => ({
+            name: str(object.parse(row.context).name),
+            status: str(row.state),
+            head,
+            url: safeDevOpsLink(row.targetUrl),
+          })),
+        );
+      if (index === 1)
+        for (const thread of rows) {
+          if (thread.isDeleted) continue;
+          for (const raw of z.array(object).parse(thread.comments ?? []))
+            if (!raw.isDeleted && str(raw.content))
+              detail.comments.push({
+                id: `${thread.id}/${raw.id}`,
+                author: identityName(raw.author) ?? 'Auteur',
+                text: str(raw.content),
+                path: thread.threadContext
+                  ? str(object.parse(thread.threadContext).filePath)
+                  : undefined,
+              });
+        }
+      if (index === 2)
+        detail.checks.push(
+          ...rows.map((row) => ({
+            name: str(object.parse(row.definition).name),
+            status: str(row.result) || str(row.status),
+            head: str(row.sourceVersion),
+            url: `${this.base()}/_build/results?buildId=${Number(row.id)}`,
+          })),
+        );
+    }
+    const refreshed = (await this.request(`${route}?api-version=7.1`)).data;
+    if (object.parse(refreshed.lastMergeSourceCommit).commitId !== head)
+      throw new Error('La PR a changé pendant la lecture. Actualise ses contrôles.');
+    return detail;
+  }
+  async updateTicket(
+    ticket: DevOpsTicket,
+    changes: { title: string; description: string; acceptanceCriteria: string },
+  ) {
+    if (!ticket.revision) throw new Error('Actualise le ticket avant de le modifier.');
+    const html = (value: string) =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+    await this.request(
+      `${this.base()}/_apis/wit/workitems/${ticket.id}?api-version=7.1`,
+      [
+        { op: 'test', path: '/rev', value: ticket.revision },
+        { op: 'add', path: '/fields/System.Title', value: changes.title },
+        ...(changes.description !== devOpsPlainText(ticket.description)
+          ? [{ op: 'add', path: '/fields/System.Description', value: html(changes.description) }]
+          : []),
+        ...(changes.acceptanceCriteria !== devOpsPlainText(ticket.acceptanceCriteria)
+          ? [
+              {
+                op: 'add',
+                path: '/fields/Microsoft.VSTS.Common.AcceptanceCriteria',
+                value: html(changes.acceptanceCriteria),
+              },
+            ]
+          : []),
+      ],
+      undefined,
+      'PATCH',
+    );
+  }
+  async replyPullRequest(id: number, head: string, text: string) {
+    const current = (await this.request(`${this.repo()}/pullrequests/${id}?api-version=7.1`)).data;
+    if (
+      current.status !== 'active' ||
+      object.parse(current.lastMergeSourceCommit).commitId !== head
+    )
+      throw new Error('La PR a changé. Actualise avant de publier.');
+    await this.request(`${this.repo()}/pullrequests/${id}/threads?api-version=7.1`, {
+      comments: [{ parentCommentId: 0, content: text, commentType: 1 }],
+      status: 'active',
+    });
   }
   async dashboardPullRequests(status: string, signal?: AbortSignal) {
     const pullRequests: DevOpsPullRequest[] = [];
@@ -819,6 +978,8 @@ export class AzureDevOps {
     description: string;
     ticketId?: number;
   }) {
+    if (input.reviewers?.some((r) => !z.string().uuid().safeParse(r.id).success))
+      throw new Error('Choisis des relecteurs Azure DevOps pour ce dépôt.');
     const response = await this.request(`${this.repo()}/pullrequests?api-version=7.1`, {
       sourceRefName: `refs/heads/${input.branch}`,
       targetRefName: `refs/heads/${input.target}`,

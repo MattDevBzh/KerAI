@@ -1,3 +1,8 @@
+import { DevOpsHeading } from './DevOpsHeading';
+import { savedTicketViews, saveTicketViews } from './bridge';
+import { TicketAssistant } from './TicketAssistant';
+import type { DevOpsMission } from './PrDesk';
+import './devops-workspace.css';
 import { SessionGitPreparation, type GitSelection } from './SessionGitPreparation';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -34,6 +39,7 @@ type Props = {
   dispatch: DevOpsUIProps['dispatch'];
   onOpenFeature: DevOpsUIProps['onOpenFeature'];
   onConfigure: () => void;
+  onMission?: DevOpsMission;
 };
 export function TicketsUI({
   active,
@@ -42,17 +48,25 @@ export function TicketsUI({
   dispatch,
   onOpenFeature,
   onConfigure,
+  onMission,
 }: Props) {
   const scopeKey = state.config ? ticketProjectKey(state.config) : '';
   const [filters, setFilters] = useState<TicketFilters>(() =>
     structuredClone(state.ticketFilters ?? defaultTicketFilters),
   );
+  const [views, setViews] = useState(() => savedTicketViews(scopeKey));
+  const [viewName, setViewName] = useState('');
+  const [sort, setSort] = useState('number');
+  const [viewNotice, setViewNotice] = useState('');
   const [modal, setModal] = useState<{ ticketId: number; kind: 'detail' | 'prepare' } | null>(null);
   const autoSearch = useRef('');
   useEffect(() => {
     setFilters(structuredClone(state.ticketFilters ?? defaultTicketFilters));
     setModal(null);
     autoSearch.current = '';
+    setViews(savedTicketViews(scopeKey));
+    setViewName('');
+    setViewNotice('');
   }, [scopeKey]);
   useEffect(() => {
     if (!active) setModal(null);
@@ -119,26 +133,27 @@ export function TicketsUI({
     state.ticketDetailError && state.ticketDetailError.ticketId === modal?.ticketId
       ? state.ticketDetailError.message
       : undefined;
+  const provider = state.config?.provider === 'github' ? 'GitHub' : 'Azure DevOps';
+  const sortedTickets = [...(search?.tickets ?? [])].sort((a, b) =>
+    sort === 'title'
+      ? a.title.localeCompare(b.title, 'fr')
+      : sort === 'changed'
+        ? (b.changedDate ?? '').localeCompare(a.changedDate ?? '')
+        : b.id - a.id,
+  );
   if (!active) return null;
   return (
     <div className="devops-panel devops-dashboard devops-dashboard-tickets tickets-panel">
-      <header className="tickets-heading">
-        <div>
-          <span className="devops-eyebrow">
-            <Tickets size={14} /> AZURE DEVOPS · {state.config?.project || 'TON PROJET'}
-          </span>
-          <h1>Tes tickets, au clair.</h1>
-          <p>Explore le projet, choisis le bon contexte et prépare ta prochaine session.</p>
-          <p className="devops-muted">
-            {state.config
-              ? `${state.config.organization} / ${state.config.project} · Tickets de tout le projet`
-              : 'Configure ton projet pour commencer.'}
-          </p>
-        </div>
+      <DevOpsHeading
+        kind="tickets"
+        title="Tickets"
+        subtitle="Le bon contexte, pour lancer le bon travail."
+        state={state}
+      >
         <button onClick={onConfigure}>
           Configuration <ArrowUpRight size={14} />
         </button>
-      </header>
+      </DevOpsHeading>
       {!ready ? (
         <section className="devops-empty">
           <Tickets size={30} />
@@ -147,14 +162,14 @@ export function TicketsUI({
           </h2>
           <p>La connexion donne accès aux tickets du projet, quel que soit leur type.</p>
           <button onClick={onConfigure}>
-            {state.config ? 'Ouvrir la connexion' : 'Configurer Azure DevOps'}
+            {state.config ? 'Ouvrir la connexion' : 'Configurer le dépôt'}
           </button>
         </section>
       ) : (
         <>
           <form
             className="ticket-search-form"
-            aria-label="Recherche Azure DevOps"
+            aria-label={`Recherche ${provider}`}
             onSubmit={(event) => {
               event.preventDefault();
               runSearch();
@@ -210,126 +225,208 @@ export function TicketsUI({
               ))}
               <span>Recherche enregistrée par projet</span>
             </div>
-            <div className="ticket-filter-grid">
-              <label>
-                Type
-                <select
-                  aria-label="Type de ticket"
-                  value={filters.types[0] ?? ''}
-                  onChange={(event) =>
-                    edit({ types: event.target.value ? [event.target.value] : [], states: [] })
-                  }
-                >
-                  <option value="">Tous les types</option>
-                  {[...new Set([...typeOptions.map((type) => type.name), ...filters.types])].map(
+            <details className="ticket-advanced-filters">
+              <summary>
+                Filtres avancés ·{' '}
+                {filters.types.length +
+                  filters.states.length +
+                  filters.tags.filter(Boolean).length +
+                  Number(!!filters.areaPath) +
+                  Number(!!filters.iterationPath)}{' '}
+                sélectionné(s)
+              </summary>
+              <div className="ticket-filter-grid">
+                <fieldset>
+                  <legend>Types · vide = tous</legend>
+                  {[...new Set([...typeOptions.map((t) => t.name), ...filters.types])].map(
                     (name) => (
-                      <option key={name}>{name}</option>
+                      <label className="filter-choice" key={name}>
+                        <input
+                          type="checkbox"
+                          checked={filters.types.includes(name)}
+                          onChange={(e) =>
+                            edit({
+                              types: e.target.checked
+                                ? [...filters.types, name]
+                                : filters.types.filter((t) => t !== name),
+                            })
+                          }
+                        />
+                        {name}
+                      </label>
                     ),
                   )}
-                </select>
-              </label>
-              <label>
-                État
-                <select
-                  aria-label="État du ticket"
-                  value={filters.states[0] ?? ''}
-                  onChange={(event) =>
-                    edit({ states: event.target.value ? [event.target.value] : [] })
-                  }
-                >
-                  <option value="">Tous les états</option>
+                </fieldset>
+                <fieldset>
+                  <legend>États · vide = tous</legend>
                   {[...new Set([...states, ...filters.states])].map((name) => (
-                    <option key={name}>{name}</option>
+                    <label className="filter-choice" key={name}>
+                      <input
+                        type="checkbox"
+                        checked={filters.states.includes(name)}
+                        onChange={(e) =>
+                          edit({
+                            states: e.target.checked
+                              ? [...filters.states, name]
+                              : filters.states.filter((t) => t !== name),
+                          })
+                        }
+                      />
+                      {name}
+                    </label>
                   ))}
-                </select>
-              </label>
-              <label>
-                Assignation
-                <select
-                  value={filters.assignment}
-                  onChange={(event) =>
-                    edit({ assignment: event.target.value as TicketFilters['assignment'] })
-                  }
-                >
-                  <option value="me">Moi</option>
-                  <option value="unassigned">Non assignés</option>
-                  <option value="all">Tout le monde</option>
-                  <option value="identity">Une autre personne</option>
-                </select>
-              </label>
-              {filters.assignment === 'identity' && (
+                </fieldset>
                 <label>
-                  Identité Azure DevOps
+                  Assignation
+                  <select
+                    value={filters.assignment}
+                    onChange={(event) =>
+                      edit({ assignment: event.target.value as TicketFilters['assignment'] })
+                    }
+                  >
+                    <option value="me">Moi</option>
+                    <option value="unassigned">Non assignés</option>
+                    <option value="all">Tout le monde</option>
+                    <option value="identity">Une autre personne</option>
+                  </select>
+                </label>
+                {filters.assignment === 'identity' && (
+                  <label>
+                    Identité du compte
+                    <input
+                      required
+                      maxLength={500}
+                      value={filters.identity}
+                      onChange={(event) => edit({ identity: event.target.value })}
+                      placeholder="Nom ou adresse du compte"
+                    />
+                  </label>
+                )}
+                <label>
+                  Tags
                   <input
-                    required
-                    maxLength={500}
-                    value={filters.identity}
-                    onChange={(event) => edit({ identity: event.target.value })}
-                    placeholder="Nom ou adresse du compte"
+                    maxLength={2000}
+                    value={filters.tags.join(';')}
+                    onChange={(event) =>
+                      edit({
+                        tags: event.target.value.split(';'),
+                      })
+                    }
+                    placeholder="UX ; navigation"
                   />
                 </label>
-              )}
-              <label>
-                Tags
-                <input
-                  maxLength={2000}
-                  value={filters.tags.join(';')}
-                  onChange={(event) =>
-                    edit({
-                      tags: event.target.value.split(';'),
-                    })
+                {state.config?.provider !== 'github' && (
+                  <>
+                    <label>
+                      Zone
+                      <input
+                        maxLength={500}
+                        list="ticket-areas"
+                        value={filters.areaPath}
+                        onChange={(event) => edit({ areaPath: event.target.value })}
+                        placeholder="Toutes les zones"
+                      />
+                      <datalist id="ticket-areas">
+                        {state.ticketMetadata?.areas.map((area) => (
+                          <option key={area} value={area} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <label>
+                      Sprint / itération
+                      <input
+                        maxLength={500}
+                        list="ticket-iterations"
+                        value={filters.iterationPath}
+                        onChange={(event) => edit({ iterationPath: event.target.value })}
+                        placeholder="Toutes les itérations"
+                      />
+                      <datalist id="ticket-iterations">
+                        {state.ticketMetadata?.iterations.map((iteration) => (
+                          <option key={iteration} value={iteration} />
+                        ))}
+                      </datalist>
+                    </label>
+                  </>
+                )}
+              </div>
+              <div className="ticket-filter-footer">
+                <p>
+                  Les filtres sont combinés chez {provider}. Les types et états sélectionnés sont
+                  des alternatives dans leur catégorie.
+                </p>
+                <button
+                  type="button"
+                  disabled={state.busy}
+                  onClick={() => {
+                    const next = structuredClone(defaultTicketFilters);
+                    setFilters(next);
+                    runSearch(next);
+                  }}
+                >
+                  <FilterX size={14} /> Réinitialiser
+                </button>
+              </div>
+            </details>
+            <details className="ticket-saved-views">
+              <summary>Mes vues enregistrées ({views.length}/20)</summary>
+              <div className="devops-actions">
+                <label>
+                  Nom de la vue
+                  <input
+                    value={viewName}
+                    maxLength={60}
+                    onChange={(e) => setViewName(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={
+                    !viewName.trim() ||
+                    (views.length >= 20 && !views.some((v) => v.name === viewName.trim()))
                   }
-                  placeholder="UX ; navigation"
-                />
-              </label>
-              <label>
-                Zone
-                <input
-                  maxLength={500}
-                  list="ticket-areas"
-                  value={filters.areaPath}
-                  onChange={(event) => edit({ areaPath: event.target.value })}
-                  placeholder="Toutes les zones"
-                />
-                <datalist id="ticket-areas">
-                  {state.ticketMetadata?.areas.map((area) => (
-                    <option key={area} value={area} />
-                  ))}
-                </datalist>
-              </label>
-              <label>
-                Sprint / itération
-                <input
-                  maxLength={500}
-                  list="ticket-iterations"
-                  value={filters.iterationPath}
-                  onChange={(event) => edit({ iterationPath: event.target.value })}
-                  placeholder="Toutes les itérations"
-                />
-                <datalist id="ticket-iterations">
-                  {state.ticketMetadata?.iterations.map((iteration) => (
-                    <option key={iteration} value={iteration} />
-                  ))}
-                </datalist>
-              </label>
-            </div>
-            <div className="ticket-filter-footer">
-              <p>
-                Les filtres sont combinés dans Azure DevOps. Zones et itérations incluent leurs
-                sous-chemins.
-              </p>
-              <button
-                type="button"
-                disabled={state.busy}
-                onClick={() => {
-                  const next = structuredClone(defaultTicketFilters);
-                  setFilters(next);
-                  runSearch(next);
-                }}
-              >
-                <FilterX size={14} /> Réinitialiser
-              </button>
-            </div>
+                  onClick={() => {
+                    const name = viewName.trim();
+                    const next = [
+                      ...views.filter((v) => v.name !== name),
+                      { name, filters: structuredClone(filters) },
+                    ];
+                    setViews(next);
+                    saveTicketViews(scopeKey, next);
+                    setViewNotice(`Vue « ${name} » enregistrée.`);
+                    setViewName('');
+                  }}
+                >
+                  Enregistrer les filtres
+                </button>
+              </div>
+              {views.map((view) => (
+                <div className="devops-actions" key={view.name}>
+                  <button
+                    type="button"
+                    disabled={state.busy}
+                    onClick={() => {
+                      setFilters(structuredClone(view.filters));
+                      runSearch(view.filters);
+                    }}
+                  >
+                    {view.name}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Supprimer la vue ${view.name}`}
+                    onClick={() => {
+                      const next = views.filter((v) => v.name !== view.name);
+                      setViews(next);
+                      saveTicketViews(scopeKey, next);
+                    }}
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              ))}
+              <p role="status">{viewNotice}</p>
+            </details>
           </form>
           {state.ticketMetadata?.notices.length ? (
             <details className="ticket-metadata-notices">
@@ -353,13 +450,21 @@ export function TicketsUI({
                 ? `${search.tickets.length} ticket${search.tickets.length > 1 ? 's' : ''} chargé${search.tickets.length > 1 ? 's' : ''}`
                 : 'Tickets du projet'}
             </h2>
+            <label className="ticket-sort">
+              Trier les résultats chargés
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="number">Numéro décroissant</option>
+                <option value="changed">Dernière modification</option>
+                <option value="title">Titre</option>
+              </select>
+            </label>
             <p role="status">
               {state.busy ? (
                 <>
                   <LoaderCircle size={14} className="ticket-spinner" /> Chargement…
                 </>
               ) : search?.searchedAt ? (
-                `N° décroissant · ${devOpsDate(search.searchedAt)}`
+                `${devOpsDate(search.searchedAt)}`
               ) : (
                 'Recherche en attente'
               )}
@@ -380,7 +485,7 @@ export function TicketsUI({
                 <span>Modifié</span>
                 <span>Actions</span>
               </div>
-              {search.tickets.map((ticket) => {
+              {sortedTickets.map((ticket) => {
                 const links = linksFor(ticket.id);
                 return (
                   <article
@@ -390,7 +495,11 @@ export function TicketsUI({
                   >
                     <div className="ticket-id-type">
                       <strong>#{ticket.id}</strong>
-                      <span>{ticket.workItemType || 'Type inconnu'}</span>
+                      <span
+                        className={`ticket-type ${ticket.workItemType?.toLowerCase().includes('bug') ? 'ticket-type-bug' : 'ticket-type-work'}`}
+                      >
+                        {ticket.workItemType || 'Type inconnu'}
+                      </span>
                     </div>
                     <div className="ticket-title">
                       <strong>{ticket.title}</strong>
@@ -408,7 +517,7 @@ export function TicketsUI({
                     <time className="ticket-date">{devOpsDate(ticket.changedDate)}</time>
                     <div className="ticket-row-actions">
                       <button
-                        className="icon-button"
+                        className="ticket-action"
                         aria-label={`Voir le détail du ticket ${ticket.id}`}
                         title="Voir le détail"
                         disabled={state.busy}
@@ -417,16 +526,17 @@ export function TicketsUI({
                           dispatch({ type: 'devopsLoadTicket', ticketId: ticket.id });
                         }}
                       >
-                        <Eye size={18} />
+                        <Eye size={16} /> Détail
                       </button>
                       <button
-                        className="icon-button"
+                        className="ticket-action"
                         aria-label={`${links.length ? 'Reprendre la session du' : 'Préparer le développement du'} ticket ${ticket.id}`}
                         title={links.length ? 'Reprendre la session' : 'Préparer le développement'}
                         disabled={state.busy}
                         onClick={() => prepare(ticket.id)}
                       >
-                        {links.length ? <ArrowUpRight size={18} /> : <Code2 size={18} />}
+                        {links.length ? <ArrowUpRight size={16} /> : <Code2 size={16} />}{' '}
+                        {links.length ? 'Reprendre' : 'Préparer'}
                       </button>
                     </div>
                   </article>
@@ -495,7 +605,7 @@ export function TicketsUI({
           subtitle={
             modal.kind === 'prepare'
               ? 'Prépare le contexte et le dépôt. Tu choisiras l’équipe dans la session.'
-              : 'Les informations sont lues dans Azure DevOps ; aucune modification du ticket.'
+              : `Informations lues dans ${provider}. Les propositions restent modifiables avant publication.`
           }
           className="ticket-dialog"
           onClose={() => setModal(null)}
@@ -523,6 +633,14 @@ export function TicketsUI({
           ) : modal.kind === 'detail' ? (
             <>
               <TicketDetail ticket={detail} />
+              <TicketAssistant
+                key={detail.snapshotId}
+                ticket={detail}
+                state={state}
+                dispatch={dispatch}
+                onMission={onMission}
+                onCreated={() => setModal(null)}
+              />
               {(() => {
                 const linked = features.find((feature) =>
                   linksFor(detail.id).some((link) => link.featureId === feature.id),
@@ -532,6 +650,7 @@ export function TicketsUI({
                     feature={linked}
                     state={state}
                     active="ticket"
+                    currentTicket={detail}
                     disabled={state.busy}
                     onOpenSession={() => prepare(detail.id)}
                   />
@@ -539,7 +658,7 @@ export function TicketsUI({
               })()}
               <div className="ticket-dialog-footer">
                 <a href={detail.url} target="_blank" rel="noreferrer">
-                  Ouvrir dans Azure DevOps <ArrowUpRight size={14} />
+                  Ouvrir dans {provider} <ArrowUpRight size={14} />
                 </a>
                 <button
                   className="primary"

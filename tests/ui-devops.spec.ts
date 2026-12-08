@@ -30,11 +30,29 @@ const base: DevOpsState = {
   },
 };
 async function hosted(page: Page, devops: DevOpsState = structuredClone(base), features = false) {
+  if (devops.tickets.length)
+    devops.ticketSearch = {
+      tickets: devops.tickets,
+      filters: {
+        query: '',
+        types: [],
+        states: [],
+        tags: [],
+        assignment: 'all',
+        identity: '',
+        areaPath: '',
+        iterationPath: '',
+      },
+      hasMore: false,
+      omitted: 0,
+      limitReached: false,
+    };
   const state = structuredClone(demoState);
   if (!features) state.features = [];
   await page.addInitScript(
     ({ state, devops }) => {
       const messages: unknown[] = [];
+      const allPrs = structuredClone(devops.pullRequests);
       Object.assign(window, {
         devopsMessages: messages,
         devopsState: devops,
@@ -48,6 +66,35 @@ async function hosted(page: Page, devops: DevOpsState = structuredClone(base), f
                 window.postMessage({ type: 'state', state }, '*');
                 window.postMessage({ type: 'devopsState', state: devops }, '*');
               }, 0);
+            if (message.type === 'devopsSearchPrs') {
+              devops.prInbox = {
+                scope: message.scope,
+                page: message.page,
+                status: message.status,
+                hasMore: false,
+              };
+              devops.pullRequests = allPrs.filter(
+                (pr) => message.status === 'all' || pr.status === message.status,
+              );
+              window.postMessage({ type: 'devopsState', state: devops }, '*');
+            }
+            if (message.type === 'devopsInspectPr') {
+              const pr = allPrs.find((pr) => pr.id === message.id)!;
+              devops.prInspection = {
+                id: pr.id,
+                head: 'a'.repeat(40),
+                fetchedAt: '2026-12-08T10:00:00Z',
+                description: pr.description ?? '',
+                checks: [{ name: 'Tests', status: 'failed', head: 'a'.repeat(40) }],
+                comments: [{ id: '1/1', author: 'Camille', text: 'Corriger le focus.' }],
+                warnings: [],
+              };
+              window.postMessage({ type: 'devopsState', state: devops }, '*');
+            }
+            if (message.type === 'devopsLoadTicket') {
+              devops.ticketDetail = devops.tickets.find((t) => t.id === message.ticketId);
+              window.postMessage({ type: 'devopsState', state: devops }, '*');
+            }
             if (message.type === 'deliveryPreviewCommit')
               setTimeout(() => {
                 devops.preview = {
@@ -107,8 +154,10 @@ test('menus Azure DevOps et livraison fonctionnent sans session, configuration l
   page,
 }) => {
   await hosted(page);
-  await navigate(page, 'Azure DevOps');
-  await expect(page.getByRole('heading', { name: 'Azure DevOps', exact: true })).toBeVisible();
+  await navigate(page, 'Vue d’ensemble');
+  await expect(
+    page.getByRole('heading', { name: 'Vue d’ensemble DevOps', exact: true }),
+  ).toBeVisible();
   await page.getByLabel('Organisation', { exact: true }).fill('my-org');
   await page.getByLabel('Projet', { exact: true }).fill('My Project');
   await page.getByLabel('Dépôt', { exact: true }).fill('repo');
@@ -119,12 +168,13 @@ test('menus Azure DevOps et livraison fonctionnent sans session, configuration l
   });
   await expect(page.locator('input[type=password]')).toHaveCount(0);
   await navigate(page, 'Livraison');
-  await expect(page.getByRole('heading', { name: 'Agent de livraison' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Livraison', exact: true })).toBeVisible();
   await expect(
     page.locator('#delivery-commit').getByText('codex/my-feature', { exact: true }),
   ).toBeVisible();
-  await page.getByText('Nouveaux fichiers', { exact: true }).click();
-  await expect(page.getByText('new content', { exact: true })).toBeVisible();
+  await page.getByText('Relire les changements par fichier', { exact: true }).click();
+  await page.getByLabel('Comparaison', { exact: true }).selectOption('untrackedDiff');
+  await expect(page.locator('pre.delivery-diff').filter({ hasText: 'new content' })).toBeVisible();
 });
 test('commit : deux boutons visibles, génération renouvelable et validation du titre modifié', async ({
   page,
@@ -220,14 +270,22 @@ test('tickets lisibles et inertes, critères/commentaires, liens feature et PR',
     },
   ];
   await hosted(page, state, true);
-  await navigate(page, 'Azure DevOps');
-  await page.getByText('Description et critères d’acceptation').click();
-  await expect(page.getByText('Créer le tableau\nSans script', { exact: true })).toBeVisible();
-  await expect(page.getByText('• Le menu fonctionne', { exact: true })).toBeVisible();
-  await page.getByText('Commentaires (1)', { exact: true }).click();
+  await navigate(page, 'Tickets');
+  await page.getByRole('button', { name: 'Voir le détail du ticket 42' }).click();
+  await expect(
+    page
+      .locator('.ticket-detail-content')
+      .getByText('Créer le tableau\nSans script', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('.ticket-detail-content').getByText('• Le menu fonctionne', { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Commentaires (1)' })).toBeVisible();
   await expect(page.getByText('Prêt pour revue', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => Reflect.get(window, 'injected'))).toBeUndefined();
-  await page.getByRole('button', { name: /Ouvrir la feature/ }).click();
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await navigate(page, 'Sessions');
+  await page.getByText(demoState.features[0].title, { exact: true }).first().click();
   await expect(page.locator('.feature-page')).toBeVisible({ timeout: 15000 });
   const links = page.getByLabel('Liens Azure DevOps', { exact: true });
   await expect(links.getByRole('link', { name: 'Ticket #42', exact: true })).toBeVisible();
@@ -268,8 +326,13 @@ test('une PR externe brouillon peut être liée sans ticket, modifiée ou dissoc
     },
   ];
   await hosted(page, state, true);
-  await navigate(page, 'Azure DevOps');
-  const card = page.getByRole('article', { name: 'PR 21', exact: true });
+  await navigate(page, 'PR');
+  await page
+    .getByRole('article', { name: 'PR 21', exact: true })
+    .getByRole('button', { name: 'Ouvrir', exact: true })
+    .click();
+  await page.getByText('Session associée et relecteurs', { exact: true }).click();
+  const card = page.getByRole('dialog').getByRole('article', { name: 'PR 21', exact: true });
   await expect(card.getByText('Brouillon', { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Lier cette PR', exact: true })).toBeDisabled();
   const featureId = demoState.features[0].id;
@@ -326,7 +389,7 @@ test('configuration ouverte à 390px et URLs/branches longues gardent le documen
     },
   ];
   await hosted(page, state, true);
-  await navigate(page, 'Azure DevOps');
+  await navigate(page, 'Vue d’ensemble');
   await page.getByText('Configuration et connexion', { exact: true }).click();
   await expect(page.getByLabel('Organisation', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

@@ -1,3 +1,4 @@
+import { GitHubDevOps, detectGitHubRemote } from './GitHubDevOps';
 import { PrAdministrationService } from './PrAdministrationService';
 import { devOpsErrorMessage } from './DevOpsErrors';
 import { deliveryGitError } from './DeliveryGitErrors';
@@ -39,6 +40,7 @@ import type {
   DeliveryChatEntry,
   DevOpsLink,
 } from '../shared/devops';
+import { parsePullRequestUrl } from '../shared/reviews';
 import { AzureDevOps, detectAzureRemote, projectKey, type SecretStore } from './AzureDevOps';
 import { DeliveryService } from './DeliveryService';
 const linkSchema = z
@@ -56,7 +58,7 @@ const linkSchema = z
         z
           .string()
           .url()
-          .regex(/^https:\/\/dev\.azure\.com\//),
+          .regex(/^https:\/\/(dev\.azure\.com|github\.com)\//),
       )
       .optional(),
   })
@@ -242,25 +244,49 @@ export class DevOpsController {
     this.state.history = this.state.history.slice(-200);
   }
   private api() {
-    if (!this.state.config)
-      throw new Error('Configure l’organisation, le projet et le dépôt Azure DevOps dans ce menu.');
-    return new AzureDevOps(this.state.config, this.options.secrets, this.options.http);
+    if (!this.state.config) throw new Error('Configure le fournisseur et le dépôt dans ce menu.');
+    return this.state.config.provider === 'github'
+      ? new GitHubDevOps(
+          this.state.config,
+          this.options.secrets,
+          this.options.root,
+          this.options.http,
+        )
+      : new AzureDevOps(this.state.config, this.options.secrets, this.options.http);
+  }
+  githubReviewReader(url: string, signal: AbortSignal) {
+    this.options.assertReadable?.();
+    const target = parsePullRequestUrl(url);
+    if (this.disposed) throw new Error('Connexion fermée.');
+    if (
+      this.state.config?.provider !== 'github' ||
+      target.provider !== 'github' ||
+      target.owner.toLowerCase() !== this.state.config.organization.toLowerCase() ||
+      target.repository.toLowerCase() !== this.state.config.repository.toLowerCase()
+    )
+      return undefined;
+    return (this.api() as GitHubDevOps).githubReader(signal);
   }
   reviewReader(url: string, signal: AbortSignal) {
     this.options.assertReadable?.();
     if (this.disposed) throw new Error('La connexion Azure DevOps est fermée.');
+    if (this.state.config?.provider === 'github')
+      throw new Error('Cette relecture Azure DevOps nécessite une connexion Azure DevOps.');
     return this.api().reviewReader(url, signal);
   }
   inspector(signal?: AbortSignal) {
     if (this.disposed) throw new Error('La connexion Azure DevOps est fermée.');
+    if (this.state.config?.provider === 'github')
+      throw new Error(
+        'Le kit Azure Build/Test nécessite un projet Azure DevOps. Pour GitHub, consulte les contrôles depuis Pull requests.',
+      );
     return this.api().inspector(signal);
   }
   async dashboardRead(module: import('../shared/dashboard').DashboardModule, signal?: AbortSignal) {
     this.options.assertReadable?.();
     if (this.disposed) throw new Error('Connexion fermée.');
-    if (!this.state.config) throw new Error('Configure Azure DevOps dans ce projet.');
-    if (!this.state.authenticated)
-      throw new Error('Connecte ton compte Azure DevOps dans ce projet.');
+    if (!this.state.config) throw new Error('Configure le fournisseur DevOps dans ce projet.');
+    if (!this.state.authenticated) throw new Error('Connecte ton compte DevOps dans ce projet.');
     const api = this.api();
     if (module.kind === 'tickets') {
       const result = await api.searchTickets(
@@ -318,7 +344,7 @@ export class DevOpsController {
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
           this.state.notices.push(
-            'Configuration sauvegardée illisible : configure à nouveau Azure DevOps.',
+            'Configuration sauvegardée illisible : configure à nouveau le fournisseur DevOps.',
           );
       }
       this.options.guard();
@@ -326,7 +352,7 @@ export class DevOpsController {
       if (inspect) this.state.snapshot = await this.delivery.inspect();
       const remoteUrl = this.state.snapshot?.remoteUrl ?? (await this.delivery.remoteUrl());
       if (!this.state.config && remoteUrl) {
-        const detected = detectAzureRemote(remoteUrl);
+        const detected = detectAzureRemote(remoteUrl) ?? detectGitHubRemote(remoteUrl);
         if (detected) {
           this.state.config = { ...detected, remote: 'origin' };
           await this.save();
@@ -400,7 +426,10 @@ export class DevOpsController {
     if (!/^[a-f0-9]{40}$/i.test(head)) throw new Error('Commit cible invalide.');
     if ((await this.delivery.run(['cat-file', '-e', `${head}^{commit}`])).code === 0) return;
     const config = this.state.config!;
-    const url = `https://dev.azure.com/${encodeURIComponent(config.organization)}/${encodeURIComponent(config.project)}/_git/${encodeURIComponent(config.repository)}`;
+    const url =
+      config.provider === 'github'
+        ? `https://github.com/${encodeURIComponent(config.organization)}/${encodeURIComponent(config.repository)}.git`
+        : `https://dev.azure.com/${encodeURIComponent(config.organization)}/${encodeURIComponent(config.project)}/_git/${encodeURIComponent(config.repository)}`;
     const fetched = await this.delivery.run([
       'fetch',
       '--no-tags',
@@ -458,7 +487,7 @@ export class DevOpsController {
   }
   private assertTicketScope(key?: string) {
     if (!this.state.config || (key && key !== ticketProjectKey(this.state.config)))
-      throw new Error('Le projet Azure DevOps a changé. Rouvre le ticket dans le projet voulu.');
+      throw new Error('Le projet DevOps a changé. Rouvre le ticket dans le projet voulu.');
   }
   private syncTicketLinks() {
     // The session is the durable source of truth, including after a link-save/response failure.
@@ -570,7 +599,8 @@ export class DevOpsController {
   private featureLink(featureId: string, ticketId?: number): DevOpsLink {
     if (!this.options.features().some((f) => f.id === featureId))
       throw new Error('Feature inconnue.');
-    if (!this.state.config) throw new Error('Configure Azure DevOps avant de lier une feature.');
+    if (!this.state.config)
+      throw new Error('Configure le fournisseur DevOps avant de lier une feature.');
     const ticket = ticketId === undefined ? undefined : this.ticket(ticketId);
     const key = projectKey(this.state.config);
     let link = this.state.links.find(
@@ -593,7 +623,8 @@ export class DevOpsController {
     return pr;
   }
   private pullRequestLink(id: number, featureId: string, ticketId?: number) {
-    if (!this.state.config) throw new Error('Configure Azure DevOps avant de modifier un lien.');
+    if (!this.state.config)
+      throw new Error('Configure le fournisseur DevOps avant de modifier un lien.');
     const key = projectKey(this.state.config);
     const link = this.state.links.find(
       (l) =>
@@ -637,6 +668,8 @@ export class DevOpsController {
     this.state.refreshedAt = new Date().toISOString();
   }
   private clearDashboard() {
+    this.state.prInbox = undefined;
+    this.state.prInspection = undefined;
     this.state.tickets = [];
     this.state.pullRequests = [];
     this.state.account = undefined;
@@ -718,6 +751,10 @@ export class DevOpsController {
         case 'deliveryPrAdminSettings':
         case 'deliveryPrAdminPreview':
         case 'deliveryPrAdminApply':
+          if (this.state.config?.provider === 'github')
+            throw new Error(
+              'Les annotations de code depuis la livraison utilisent Azure DevOps. Pour GitHub, ouvre la PR pour préparer une relecture et publier une réponse.',
+            );
           await this.administration.handle(message);
           break;
         case 'deliverySelectSession':
@@ -725,7 +762,7 @@ export class DevOpsController {
           break;
         case 'deliverySavePrSettings':
           if (!this.state.config)
-            throw new Error('Configure Azure DevOps avant les réglages de PR.');
+            throw new Error('Configure le fournisseur DevOps avant les réglages de PR.');
           await this.delivery.validateBranch(message.settings.target);
           this.prSettingsByRepository[projectKey(this.state.config)] = structuredClone(
             message.settings,
@@ -764,7 +801,7 @@ export class DevOpsController {
               if (signal.aborted) throw new Error('Rédaction arrêtée. Ton brouillon est conservé.');
               if (await this.findExistingPr(snapshot.branch, message.target, signal)) return;
               const targetHead = await this.api().branchHead(message.target, signal);
-              if (!targetHead) throw new Error('Branche cible absente du dépôt Azure DevOps.');
+              if (!targetHead) throw new Error('Branche cible absente du dépôt distant.');
               this.state.prProgress =
                 'Récupération de la branche cible et comparaison des changements…';
               this.publish();
@@ -812,7 +849,10 @@ export class DevOpsController {
           break;
         }
         case 'devopsConfigure':
-          this.state.config = message.config;
+          this.state.config =
+            message.config.provider === 'github'
+              ? { ...message.config, project: message.config.repository }
+              : message.config;
           this.restorePrSettings();
           this.administration.reset();
           this.state.prGeneration = undefined;
@@ -828,6 +868,15 @@ export class DevOpsController {
           );
           break;
         case 'devopsAuthenticate': {
+          if (
+            this.state.config?.provider === 'github' &&
+            message.method !== 'token' &&
+            (await (this.api() as GitHubDevOps).connectCli())
+          ) {
+            this.state.authenticated = true;
+            await this.refresh();
+            break;
+          }
           const token = await this.options.requestToken();
           if (token) {
             await this.api().authenticate(token);
@@ -844,6 +893,64 @@ export class DevOpsController {
           this.state.authenticated = false;
           this.clearDashboard();
           this.state.preview = undefined;
+          break;
+        case 'devopsSearchPrs': {
+          const result = await this.api().searchPullRequests(
+            message.scope,
+            message.page,
+            message.status,
+          );
+          this.state.pullRequests = result.pullRequests;
+          this.state.notices = result.notices;
+          this.state.prInbox = {
+            scope: message.scope,
+            page: message.page,
+            status: message.status,
+            hasMore: result.hasMore,
+          };
+          this.state.prInspection = undefined;
+          this.state.refreshedAt = new Date().toISOString();
+          break;
+        }
+        case 'devopsInspectPr':
+          this.state.prInspection = undefined;
+          this.state.prInspection = await this.api().inspectPullRequest(message.id);
+          break;
+        case 'devopsUpdateTicket': {
+          this.assertTicketScope(message.sourceProjectKey);
+          const ticket = this.state.ticketDetail;
+          if (!ticket || ticket.id !== message.ticketId || ticket.snapshotId !== message.snapshotId)
+            throw new Error('Le ticket a changé. Recharge son détail avant publication.');
+          if (
+            await this.options.confirm(
+              `Mettre à jour le ticket #${ticket.id} ?`,
+              `Titre : ${message.title}\n\nDescription :\n${message.description}\n\nCritères :\n${message.acceptanceCriteria}`,
+            )
+          ) {
+            await this.api().updateTicket(ticket, message);
+            this.state.notices = [`Ticket #${ticket.id} mis à jour.`];
+            try {
+              await this.loadTicket(ticket.id);
+            } catch {
+              this.state.notices.push(
+                'Mise à jour publiée ; recharge le détail pour consulter la nouvelle version.',
+              );
+            }
+          }
+          break;
+        }
+        case 'devopsReplyPr':
+          if (await this.options.confirm('Publier cette réponse sur la PR ?', message.text)) {
+            await this.api().replyPullRequest(message.id, message.head, message.text);
+            this.state.notices = ['Réponse publiée sur la PR.'];
+            try {
+              this.state.prInspection = await this.api().inspectPullRequest(message.id);
+            } catch {
+              this.state.notices.push(
+                'La réponse est publiée, mais le rechargement a échoué. Actualise les discussions.',
+              );
+            }
+          }
           break;
         case 'devopsRefresh':
           await this.refresh();
@@ -942,7 +1049,7 @@ export class DevOpsController {
           )
             throw new Error('La sélection de commentaires a changé. Rouvre la préparation.');
           const source = ticketSourceSnapshotSchema.parse({
-            provider: 'azure-devops',
+            provider: this.state.config?.provider ?? 'azure-devops',
             projectKey: ticketProjectKey(this.state.config!),
             repositoryKey: projectKey(this.state.config!),
             ticketId: ticket.id,
@@ -980,7 +1087,7 @@ export class DevOpsController {
           else if (/pull|\bpr\b/.test(text))
             this.chat(
               'assistant',
-              'Pour créer une PR Azure DevOps : pousse la branche, indique la branche cible, le titre et la description puis prépare l’aperçu. La PR sera un brouillon.',
+              'Pour créer une PR : pousse la branche, indique la branche cible, le titre et la description puis prépare l’aperçu. La PR sera un brouillon.',
             );
           else if (/titre|commit|livr/.test(text))
             this.chat(
@@ -990,7 +1097,7 @@ export class DevOpsController {
           else
             this.chat(
               'assistant',
-              'Je peux préparer un commit, publier ta branche et créer une PR Azure DevOps. Les opérations Git sont déterministes. Pour faire rédiger une PR par un agent IA, ouvre sa préparation depuis la fin de session. Utilise la sélection et les formulaires ci-dessous ; une demande en conversation ne déclenche jamais une publication.',
+              'Je peux préparer un commit, publier ta branche et créer une PR. Les opérations Git sont déterministes. Pour faire rédiger une PR par un agent IA, ouvre sa préparation depuis la fin de session. Utilise la sélection et les formulaires ci-dessous ; une demande en conversation ne déclenche jamais une publication.',
             );
           break;
         }
@@ -1059,7 +1166,7 @@ export class DevOpsController {
             throw new Error('Feature inconnue.');
           if ((await this.api().branchHead(snapshot.branch)) !== snapshot.head)
             throw new Error(
-              'Pousse le commit courant vers le dépôt Azure DevOps configuré avant de créer la PR.',
+              'Pousse le commit courant vers le dépôt configuré avant de créer la PR.',
             );
           const targetHead = await this.api().branchHead(message.target);
           if (!targetHead) throw new Error('Branche cible absente du dépôt configuré.');
@@ -1123,7 +1230,7 @@ export class DevOpsController {
                 preview.target
                   ? `Cible : ${preview.target}${preview.targetHead ? ` · ${preview.targetHead}` : ''}`
                   : '',
-                preview.kind === 'pr' ? `Azure DevOps : ${projectKey(this.state.config!)}` : '',
+                preview.kind === 'pr' ? `Dépôt : ${projectKey(this.state.config!)}` : '',
                 preview.kind === 'pr'
                   ? `Statut : ${preview.isDraft === false ? 'Prête à relire' : 'Brouillon'}\nRelecteurs : ${(preview.reviewers ?? []).map((r) => r.name + (r.required ? ' (obligatoire)' : '')).join(', ') || 'aucun'}`
                   : '',
@@ -1136,7 +1243,7 @@ export class DevOpsController {
                 .join('\n');
               this.state.deliveryProgress = {
                 kind: preview.kind,
-                message: 'Confirme l’action dans la boîte de dialogue VS Code pour continuer.',
+                message: 'Confirme l’action dans la boîte de dialogue KerAI pour continuer.',
               };
               this.publish();
               if (
@@ -1146,8 +1253,8 @@ export class DevOpsController {
                     : preview.kind === 'push'
                       ? 'Publier cette branche ?'
                       : preview.isDraft === false
-                        ? 'Créer cette PR prête à relire Azure DevOps ?'
-                        : 'Créer cette PR brouillon Azure DevOps ?',
+                        ? 'Créer cette PR prête à relire ?'
+                        : 'Créer cette PR brouillon ?',
                   detail,
                 ))
               ) {
@@ -1165,7 +1272,7 @@ export class DevOpsController {
                     ? 'Création du commit local…'
                     : preview.kind === 'push'
                       ? 'Envoi du commit vers le dépôt distant…'
-                      : 'Création de la PR dans Azure DevOps…',
+                      : 'Création de la PR chez le fournisseur…',
               };
               this.publish();
               await this.assertSession();
@@ -1191,7 +1298,7 @@ export class DevOpsController {
                 };
                 this.chat(
                   'assistant',
-                  `Branche ${preview.branch} publiée vers ${preview.remote}. Veux-tu créer une PR Azure DevOps ? Renseigne la cible puis « Préparer la PR brouillon ».`,
+                  `Branche ${preview.branch} publiée vers ${preview.remote}. Veux-tu créer une PR ? Renseigne la cible puis « Préparer la PR brouillon ».`,
                 );
               } else {
                 const snapshot = await this.delivery.inspect(this.state.config?.remote ?? 'origin');
@@ -1233,11 +1340,12 @@ export class DevOpsController {
                   throw error;
                 }
                 this.state.existingPr = pr;
+                this.state.notices.push(...(pr.notices ?? []));
                 this.state.deliveryResults!.pr = {
                   status: 'success',
                   head: preview.head,
                   branch: preview.branch,
-                  message: `PR #${pr.id} créée dans Azure DevOps.`,
+                  message: `PR #${pr.id} créée dans ${this.state.config?.provider === 'github' ? 'GitHub' : 'Azure DevOps'}.`,
                 };
                 this.state.pullRequests.unshift(pr);
                 if (preview.featureId)

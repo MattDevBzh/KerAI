@@ -8,6 +8,11 @@ interface PersistedView extends Record<string, unknown> {
   taskDraft?: import('../src/shared/taskDrafts').TaskDraft;
   taskDrafts?: import('../src/shared/taskDrafts').TaskDraft[];
   sessionStarter?: import('../src/shared/sessionStarters').SessionStarterId;
+  ticketViews?: Record<
+    string,
+    { name: string; filters: import('../src/shared/devopsTickets').TicketFilters }[]
+  >;
+  deliveryEvidence?: Record<string, import('../src/shared/deliveryEvidence').DeliveryEvidence>;
   deliveryDrafts?: Record<string, import('../src/shared/deliveryDraft').DeliveryDraft>;
   hqFeatureId?: string;
   statistics?: import('../src/shared/statistics').StatsFilters;
@@ -243,3 +248,17 @@ export function saveSessionGitDefaults(
 ) {
   persistView({ sessionGitDefaults: { ...persistedView.sessionGitDefaults, [projectId]: value } });
 }
+
+export const savedTicketViews = (scope: string) => persistedView.ticketViews?.[scope] ?? [];
+export const saveTicketViews = (scope: string, views: ReturnType<typeof savedTicketViews>) =>
+  persistView({ ticketViews: { ...persistedView.ticketViews, [scope]: views.slice(0, 20) } });
+export const savedDeliveryEvidence = (scope: string) => persistedView.deliveryEvidence?.[scope];
+export const saveDeliveryEvidence = (
+  scope: string,
+  value: import('../src/shared/deliveryEvidence').DeliveryEvidence,
+) =>
+  persistView({
+    deliveryEvidence: Object.fromEntries(
+      Object.entries({ ...persistedView.deliveryEvidence, [scope]: value }).slice(-50),
+    ),
+  });

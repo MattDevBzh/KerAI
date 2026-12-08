@@ -192,7 +192,7 @@ test('navigation order and project selector match each page; common settings pre
     'Travail',
     'Décisions',
     'Applications',
-    'Livraison',
+    'DevOps',
     'Bibliothèque',
   ]);
   await expect(nav.locator('.nav-child:visible')).toHaveText([
@@ -213,7 +213,7 @@ test('navigation order and project selector match each page; common settings pre
     await navigate(page, name);
     await expect(page.getByLabel('Projet actif', { exact: true })).toHaveCount(0);
   }
-  for (const name of ['Mémoire', 'Agents', 'Azure DevOps']) {
+  for (const name of ['Mémoire', 'Agents', 'Vue d’ensemble']) {
     await navigate(page, name);
     await expect(page.getByLabel('Projet actif', { exact: true })).toBeVisible();
   }

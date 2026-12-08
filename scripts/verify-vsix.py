@@ -31,6 +31,11 @@ def verify(vsix, root, extract=None, match_build=False):
         ui_members = [name for name in names if name.startswith('extension/dist/webview/assets/') and name.endswith('.js')]
         assert 'extension/dist/webview/assets/app.js' in ui_members
         ui = b'\n'.join(archive.read(name) for name in ui_members)
+        for marker in ('devopsSearchPrs', 'devopsInspectPr', 'devopsUpdateTicket', 'devopsReplyPr'):
+            assert marker.encode() in host and marker.encode() in ui, f'{marker} missing from DevOps package'
+        for marker in ('pr-desk', 'ticket-assistant', 'delivery-dossier', 'delivery-diff-view'):
+            assert marker.encode() in ui, f'{marker} missing from DevOps interface'
+        assert archive.read('extension/docs/DEVOPS.md') == (root / 'docs/DEVOPS.md').read_bytes()
         for marker in ('setReward', 'unlockDragonBall', 'setLivingHq', 'resolveOptionalStep', 'pairAction', 'setPermissionMode', 'previewAutopilot', 'autopilotSaved'):
             for label, bundle in (('host', host), ('webview', ui)):
                 assert marker.encode() in bundle, f'{marker} missing from {label}'

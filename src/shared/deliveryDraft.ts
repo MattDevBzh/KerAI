@@ -18,7 +18,7 @@ export interface DeliveryDraft {
 }
 export function deliveryScope(state?: DevOpsState): string {
   return state?.config
-    ? `${state.config.organization}/${state.config.project}/${state.config.repository}`.toLowerCase()
+    ? `${state.config.provider === 'github' ? 'github/' : ''}${state.config.organization}/${state.config.project}/${state.config.repository}`.toLowerCase()
     : '';
 }
 /** Only unambiguous persisted associations in this repository may preselect a ticket. */

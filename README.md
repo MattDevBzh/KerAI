@@ -8,15 +8,19 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.0.0`                                                                                            |
+| Système                               | Version `v2.1.0`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/KerAI-2.0.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.1.0/KerAI-2.1.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.1.0/KerAI-2.1.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.1.0/KerAI-2.1.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
-[Version 2.0.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.0.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.0.0/SHA256SUMS) · [Notes de version](docs/releases/v2.0.0.md)
+[Version 2.1.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.1.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.1.0/SHA256SUMS) · [Notes de version](docs/releases/v2.1.0.md)
+
+## DevOps, du ticket à la livraison
+
+Un espace commun pour **Azure DevOps et GitHub** : listes compactes, vues de tickets enregistrées, PR personnelles ou à relire, contrôles liés au commit et discussions sélectionnables. Prépare une session de cadrage, de correction ou de diagnostic CI avec une demande modifiable. Consulte les changements fichier par fichier et conserve un dossier de livraison daté. Les écritures distantes restent soumises à confirmation. [Découvrir le nouvel espace DevOps](docs/DEVOPS.md)
 
 ## L’Atelier 2
 
@@ -43,7 +47,7 @@ L’application embarque son runtime. Utilise `gh` pour les fonctions GitHub qui
 
 Le contrôle **Zoom** de l’en-tête et **Réglages → Apparence → Taille de l’interface** agrandissent ensemble les textes, boutons et avatars. **Auto** suit l’espace disponible ; un pourcentage fixe est conservé entre les projets et les réouvertures. Le compteur **Copilot** affiche les crédits du compte ; clique dessus pour consulter le renouvellement et les détails disponibles.
 
-Le menu regroupe les écrans dans **Travail**, **Décisions**, **Applications**, **Livraison** et **Bibliothèque**. **Décisions** réunit le centre de validation, les statistiques et la consommation ; **Applications** donne accès aux Canvas ; **Livraison** rassemble Azure DevOps, les tickets et les PR ; **Bibliothèque** conserve les équipes, agents, skills et kits. Un seul groupe se déplie à la fois ; celui de la page restaurée s’ouvre automatiquement. La roue dentée de l’en-tête, à côté du compteur Copilot, ouvre les **Réglages**. La recherche retrouve aussi les pages des groupes repliés.
+Le menu regroupe les écrans dans **Travail**, **Décisions**, **Applications**, **DevOps** et **Bibliothèque**. **Décisions** réunit le centre de validation, les statistiques et la consommation ; **Applications** donne accès aux Canvas ; **DevOps** rassemble la vue d’ensemble, les tickets, les PR et la livraison ; **Bibliothèque** conserve les équipes, agents, skills et kits. Un seul groupe se déplie à la fois ; celui de la page restaurée s’ouvre automatiquement. La roue dentée de l’en-tête, à côté du compteur Copilot, ouvre les **Réglages**. La recherche retrouve aussi les pages des groupes repliés.
 
 ## Sessions et Dashboard
 

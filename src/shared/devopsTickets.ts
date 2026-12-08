@@ -21,10 +21,16 @@ export const defaultTicketFilters: TicketFilters = {
   areaPath: '',
   iterationPath: '',
 };
-export const ticketProjectKey = (config: Pick<DevOpsConfig, 'organization' | 'project'>) =>
-  `${config.organization}/${config.project}`.toLowerCase();
+export const ticketProjectKey = (
+  config: Pick<DevOpsConfig, 'organization' | 'project' | 'provider'>,
+) =>
+  `${config.provider === 'github' ? 'github/' : ''}${config.organization}/${config.project}`.toLowerCase();
 export const ticketLinkProjectKey = (link: DevOpsLink) =>
-  link.ticketProjectKey ?? link.projectKey.split('/').slice(0, 2).join('/');
+  link.ticketProjectKey ??
+  link.projectKey
+    .split('/')
+    .slice(0, link.projectKey.startsWith('github/') ? 3 : 2)
+    .join('/');
 export interface TicketMetadata {
   types: { name: string; states: string[] }[];
   areas: string[];
@@ -73,7 +79,7 @@ export interface TicketDevelopmentPlan {
 }
 /** Immutable source actually supplied to the agents, retained when the editable need changes. */
 export interface TicketSourceSnapshot {
-  provider: 'azure-devops';
+  provider: 'azure-devops' | 'github';
   projectKey: string;
   repositoryKey: string;
   ticketId: number;
@@ -105,7 +111,7 @@ export function ticketContext(
 ): string {
   const comments = ticket.comments.filter((comment) => commentIds.includes(comment.id));
   const content = [
-    `Ticket Azure DevOps #${ticket.id} — ${ticket.title}`,
+    `Ticket #${ticket.id} — ${ticket.title}`,
     `Source : ${ticket.url}\nRévision : ${ticket.revision ?? 'inconnue'}\nCopie consultée le : ${ticket.fetchedAt ?? 'date inconnue'}`,
     `Type : ${ticket.workItemType || 'Non renseigné'}\nÉtat : ${ticket.state || 'Non renseigné'}\nAssignation : ${ticket.assignedTo || 'Non assigné'}\nZone : ${ticket.areaPath || 'Non renseignée'}\nItération : ${ticket.iterationPath || 'Non renseignée'}\nTags : ${ticket.tags?.join(', ') || 'Aucun'}`,
     `Description\n${devOpsPlainText(ticket.description) || 'Non renseignée.'}`,

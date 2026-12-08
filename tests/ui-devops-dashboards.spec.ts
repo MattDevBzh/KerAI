@@ -132,6 +132,7 @@ async function hosted(
   await page.addInitScript(
     ({ devops, state, view }) => {
       const messages: ClientMessage[] = [];
+      const allPrs = structuredClone(devops.pullRequests);
       Object.assign(window, {
         dashboardMessages: messages,
         dashboardState: devops,
@@ -142,6 +143,32 @@ async function hosted(
             // VS Code's view export mirror is handled before application commands.
             if (String(message.type) === 'persistViewForMigration') return;
             messages.push(message);
+            if (message.type === 'devopsSearchPrs') {
+              devops.prInbox = {
+                scope: message.scope,
+                page: message.page,
+                status: message.status,
+                hasMore: false,
+              };
+              devops.pullRequests = allPrs.filter(
+                (pr) => message.status === 'all' || pr.status === message.status,
+              );
+              window.postMessage({ type: 'devopsState', state: devops }, '*');
+            }
+            if (message.type === 'devopsInspectPr') {
+              const pr = allPrs.find((pr) => pr.id === message.id)!;
+              devops.prInspection = {
+                id: pr.id,
+                head: 'a'.repeat(40),
+                fetchedAt: '2026-12-08T10:00:00Z',
+                description: pr.description ?? '',
+                checks: [{ name: 'Tests', status: 'failed', head: 'a'.repeat(40) }],
+                comments: [{ id: '1/1', author: 'Camille', text: 'Corriger le focus.' }],
+                warnings: [],
+              };
+              window.postMessage({ type: 'devopsState', state: devops }, '*');
+            }
+
             if (message.type === 'ready')
               setTimeout(() => {
                 window.postMessage({ type: 'state', state }, '*');
@@ -179,17 +206,21 @@ test('groupe DevOps, reprise de vue et configuration/livraison préservées', as
     },
     'devops-prs',
   );
-  await expect(panel(page).getByRole('heading', { name: 'Tes PR, en mouvement.' })).toBeVisible();
+  await expect(panel(page).getByRole('heading', { name: 'Pull requests' })).toBeVisible();
   await expect(page.locator('[aria-current=page]')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Configurer Azure DevOps', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Configurer Azure DevOps ou GitHub', exact: true })
+    .click();
   await page.getByLabel('Organisation', { exact: true }).fill('configuration-en-cours');
   await navigate(page, 'Tickets');
   await expect(panel(page).getByText('Ton dashboard attend son projet')).toBeVisible();
-  await navigate(page, 'Azure DevOps');
+  await navigate(page, 'Vue d’ensemble');
   await expect(page.getByLabel('Organisation', { exact: true })).toHaveValue(
     'configuration-en-cours',
   );
-  await expect(page.getByRole('heading', { name: 'À faire', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'À traiter en premier', exact: true }),
+  ).toBeVisible();
   await navigate(page, 'Livraison');
   await page.getByLabel('Intention du changement').fill('garder mon brouillon');
   await navigate(page, 'PR');
@@ -198,7 +229,7 @@ test('groupe DevOps, reprise de vue et configuration/livraison préservées', as
   await navigate(page, 'Réglages');
   await page
     .getByRole('navigation', { name: 'Navigation principale' })
-    .getByRole('button', { name: 'Livraison, navigation', exact: true })
+    .getByRole('button', { name: 'DevOps, navigation', exact: true })
     .click();
   await expect(page.getByRole('button', { name: 'PR', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Tickets', exact: true })).toBeVisible();
@@ -215,9 +246,14 @@ test('PR : branches, revue honnête, aperçu texte sûr et actions locales incha
   await hosted(page);
   await navigate(page, 'PR');
   const dashboard = panel(page);
-  await dashboard.getByLabel('Rechercher une PR').fill('feature/tickets');
-  const card = dashboard.getByRole('article', { name: 'PR 7', exact: true });
+  await dashboard.getByLabel('Rechercher dans cette page').fill('feature/tickets');
   await expect(dashboard.getByRole('article')).toHaveCount(1);
+  await dashboard
+    .getByRole('article', { name: 'PR 7', exact: true })
+    .getByRole('button', { name: 'Ouvrir', exact: true })
+    .click();
+  await page.getByText('Session associée et relecteurs', { exact: true }).click();
+  const card = page.getByRole('dialog').getByRole('article', { name: 'PR 7', exact: true });
   await card.getByText('Aperçu de la description').click();
   await expect(card.getByText('Des cartes plus lisibles', { exact: true })).toBeVisible();
   await card.getByText('Relecteurs (3)', { exact: true }).click();
@@ -244,12 +280,18 @@ test('PR : branches, revue honnête, aperçu texte sûr et actions locales incha
     featureId: demoState.features[0].id,
     ticketId: 42,
   });
-  await dashboard.getByRole('button', { name: 'Réinitialiser', exact: true }).click();
-  await dashboard.getByLabel('État', { exact: true }).selectOption('completed');
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await dashboard.getByLabel('Rechercher dans cette page').fill('');
+  await dashboard.getByLabel('État des PR', { exact: true }).selectOption('completed');
   await expect(dashboard.getByRole('article')).toHaveAttribute('aria-label', 'PR 31');
   expect(await page.evaluate(() => Reflect.get(window, 'injected'))).toBeUndefined();
   await dashboard.getByRole('button', { name: 'Actualiser', exact: true }).click();
-  expect(await messages(page)).toContainEqual({ type: 'devopsRefresh' });
+  expect(await messages(page)).toContainEqual({
+    type: 'devopsSearchPrs',
+    scope: 'mine',
+    page: 1,
+    status: 'completed',
+  });
 });
 
 for (const theme of ['vscode-light', 'vscode-high-contrast', 'vscode-high-contrast-light'])
@@ -274,3 +316,53 @@ for (const theme of ['vscode-light', 'vscode-high-contrast', 'vscode-high-contra
       await expect(page.locator('[aria-current=page]')).toHaveCount(1);
     }
   });
+
+test('PR : périmètre distant, CI et correction préparée sans publication implicite', async ({
+  page,
+}) => {
+  await hosted(page, structuredClone(connected), 'devops-prs');
+  await page.getByRole('button', { name: 'À relire', exact: true }).click();
+  expect(await messages(page)).toContainEqual({
+    type: 'devopsSearchPrs',
+    scope: 'review',
+    page: 1,
+    status: 'active',
+  });
+  await page.getByRole('button', { name: '#7 · Les tickets prennent vie', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('En échec', { exact: true })).toBeVisible();
+  await dialog.getByRole('checkbox', { name: 'Camille Corriger le focus.' }).check();
+  await dialog.getByRole('button', { name: 'Préparer la correction (1)', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(page.getByLabel('Demande', { exact: true })).toHaveValue(/Corriger le focus/);
+  await page
+    .getByLabel('Demande', { exact: true })
+    .fill('Corriger le focus, après validation du plan.');
+  await page.getByRole('button', { name: 'Créer la session préparée', exact: true }).click();
+  expect((await messages(page)).filter((m) => m.type === 'createFeature')).toEqual([
+    expect.objectContaining({ description: 'Corriger le focus, après validation du plan.' }),
+  ]);
+  expect((await messages(page)).some((m) => m.type === 'devopsReplyPr')).toBe(false);
+});
+
+test('PR : URL directe validée et réponse envoyée avec le commit consulté', async ({ page }) => {
+  await hosted(page, structuredClone(connected), 'devops-prs');
+  await page.getByText('Relire une PR depuis son lien', { exact: true }).click();
+  await page.getByLabel('Lien de la pull request').fill('https://github.com/owner/repo/pull/42');
+  await page.getByRole('button', { name: 'Préparer la relecture', exact: true }).click();
+  await expect(page.getByLabel('Demande', { exact: true })).toHaveValue(/owner\/repo\/pull\/42/);
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click();
+  await page
+    .getByRole('article', { name: 'PR 7', exact: true })
+    .getByRole('button', { name: 'Ouvrir', exact: true })
+    .click();
+  await page.getByText('Rédiger une réponse', { exact: true }).click();
+  await page.getByLabel('Réponse à publier').fill('Réponse relue et vérifiée.');
+  await page.getByRole('button', { name: 'Publier cette réponse', exact: true }).click();
+  expect(await messages(page)).toContainEqual({
+    type: 'devopsReplyPr',
+    id: 7,
+    head: 'a'.repeat(40),
+    text: 'Réponse relue et vérifiée.',
+  });
+});

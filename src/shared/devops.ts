@@ -6,6 +6,7 @@ import type {
   TicketDevelopmentPlan,
 } from './devopsTickets';
 export interface DevOpsConfig {
+  provider?: 'azure-devops' | 'github';
   organization: string;
   project: string;
   repository: string;
@@ -62,6 +63,7 @@ export interface DevOpsPullRequest {
   createdBy?: string;
   reviewers?: { id: string; displayName: string; vote: number; isRequired?: boolean }[];
   mergeStatus?: string;
+  notices?: string[];
 }
 export interface DevOpsLink {
   ticketProjectKey?: string;
@@ -118,7 +120,19 @@ export interface DeliveryChatEntry {
   text: string;
   at: string;
 }
+export interface PrInspection {
+  id: number;
+  head: string;
+  fetchedAt: string;
+  description: string;
+  checks: { name: string; status: string; url?: string; head?: string }[];
+  comments: { id: string; author: string; text: string; path?: string }[];
+  warnings: string[];
+}
 export interface DevOpsState {
+  prInspection?: PrInspection;
+  prInbox?: { scope: 'mine' | 'review' | 'all'; page: number; hasMore: boolean; status: string };
+
   deliveryProgress?: { kind: DeliveryPreview['kind']; message: string };
   deliveryResults?: Partial<
     Record<
@@ -163,6 +177,24 @@ export interface DevOpsState {
   truncated?: boolean;
 }
 export type DevOpsClientMessage =
+  | { type: 'devopsAuthenticate'; method?: 'cli' | 'token' }
+  | {
+      type: 'devopsUpdateTicket';
+      ticketId: number;
+      snapshotId: string;
+      sourceProjectKey: string;
+      title: string;
+      description: string;
+      acceptanceCriteria: string;
+    }
+  | {
+      type: 'devopsSearchPrs';
+      scope: 'mine' | 'review' | 'all';
+      page: number;
+      status: 'active' | 'completed' | 'abandoned' | 'all';
+    }
+  | { type: 'devopsInspectPr'; id: number }
+  | { type: 'devopsReplyPr'; id: number; head: string; text: string }
   | import('./prAdministration').PrAdministrationMessage
   | { type: 'deliverySelectSession'; featureId?: string }
   | {
@@ -172,7 +204,7 @@ export type DevOpsClientMessage =
   | { type: 'deliveryGeneratePr'; featureId: string; target: string }
   | { type: 'deliveryCancelGeneration' }
   | { type: 'deliverySearchReviewers'; query: string }
-  | { type: 'devopsRefresh' | 'devopsAuthenticate' | 'devopsDisconnect' | 'deliveryInspect' }
+  | { type: 'devopsRefresh' | 'devopsDisconnect' | 'deliveryInspect' }
   | { type: 'devopsConfigure'; config: DevOpsConfig }
   | { type: 'devopsLoadTicket'; ticketId: number }
   | { type: 'devopsLinkFeature'; featureId: string; ticketId: number }

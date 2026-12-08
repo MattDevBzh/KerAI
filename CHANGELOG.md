@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1.0 — 2026-12-08
+
+- Refonte des quatre écrans DevOps : vue d’ensemble orientée actions, tickets et PR en listes compactes, en-têtes communs, statuts contrastés et détail de ticket à actions fixes.
+- Tickets : filtres multitypes et multiétats, vingt vues enregistrées par projet, tri des résultats chargés, session de cadrage et proposition modifiable comparée avant publication.
+- PR : périmètres Mes PR / À relire / Toutes, pagination distante, relecture par URL, contrôles liés au commit, sélection des remarques pour préparer une session de correction et réponse relue avant publication.
+- Livraison : diff fichier par fichier, guide repliable et dossier daté réunissant session, ticket, commit, PR, tests et CI. Une ancienne CI ou une preuve absente ne vaut jamais réussite.
+- GitHub rejoint Azure DevOps pour les tickets, PR, relectures, contrôles, réponses et création de PR. Connexion CLI existante ou jeton conservé dans le coffre de KerAI.
+- Protection des mises à jour de tickets périmés et des réponses à une PR ayant changé ; correction du parcours quand plusieurs tickets partagent une session.
+
 ## 2.0.0 — 2026-12-08
 
 - Rupture du catalogue Atelier : 20 agents, 28 skills, 6 kits, 11 parcours et 10 modèles Canvas. Les doublons historiques ne sont plus installés ; aucun fichier personnel n’est effacé.

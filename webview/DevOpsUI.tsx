@@ -1,3 +1,8 @@
+import { DevOpsHeading } from './DevOpsHeading';
+import { DevOpsOverview } from './DevOpsOverview';
+import { DeliveryDossier } from './DeliveryDossier';
+import { DeliveryDiff } from './DeliveryDiff';
+import './devops-workspace.css';
 import { SelectionActions } from './SelectionActions';
 import { hostName, isDesktop } from './environment';
 import { PrAdministration } from './PrAdministration';
@@ -37,6 +42,7 @@ export interface DevOpsUIProps {
   onOpenFeature: (id: string) => void;
   mode: 'dashboard' | 'delivery';
   visible?: boolean;
+  onNavigate?: (view: 'devops-tickets' | 'devops-prs' | 'delivery') => void;
 }
 export function PullRequestCard({
   pr,
@@ -427,6 +433,7 @@ export function DevOpsUI(props: DevOpsUIProps) {
   return <DevOpsContent key={draftKey} {...props} draftKey={draftKey} />;
 }
 function DevOpsContent({
+  onNavigate,
   state,
   agents = [],
   features,
@@ -498,6 +505,7 @@ function DevOpsContent({
       setConfig(state.config);
     }
   }, [
+    state?.config?.provider,
     state?.config?.organization,
     state?.config?.project,
     state?.config?.repository,
@@ -544,14 +552,14 @@ function DevOpsContent({
   if (!state)
     return (
       <div className="devops-panel">
-        <h1>{mode === 'dashboard' ? 'Azure DevOps' : 'Livraison'}</h1>
+        <h1>{mode === 'dashboard' ? 'Vue d’ensemble DevOps' : 'Livraison'}</h1>
         <p>Initialisation…</p>
       </div>
     );
   const send = (message: DevOpsClientMessage) => dispatch(message),
     busy = state.busy,
     scopeKey = state.config
-      ? `${state.config.organization}/${state.config.project}/${state.config.repository}`.toLowerCase()
+      ? `${state.config.provider === 'github' ? 'github/' : ''}${state.config.organization}/${state.config.project}/${state.config.repository}`.toLowerCase()
       : '';
   const previewNeedsRefresh =
     !!state.preview &&
@@ -717,28 +725,29 @@ function DevOpsContent({
     <div
       className={`devops-panel ${mode === 'delivery' ? 'delivery-workspace' : ''} ${state.deliverySession ? 'delivery-with-session' : ''}`}
     >
-      <header>
-        <div>
-          <h1>
-            {mode === 'dashboard'
-              ? 'Azure DevOps'
-              : state.deliverySession
-                ? `Préparer la PR · ${state.deliverySession.title}`
-                : 'Agent de livraison'}
-          </h1>
-          <p>
-            {mode === 'dashboard'
-              ? 'Tes tickets, tes PR et leurs liens avec les features.'
-              : 'Prépare le code à livrer, fais rédiger la PR par ton agent, puis relis et publie.'}
-          </p>
-        </div>
+      <DevOpsHeading
+        kind={mode === 'dashboard' ? 'overview' : 'delivery'}
+        title={
+          mode === 'dashboard'
+            ? 'Vue d’ensemble DevOps'
+            : state.deliverySession
+              ? `Livraison · ${state.deliverySession.title}`
+              : 'Livraison'
+        }
+        subtitle={
+          mode === 'dashboard'
+            ? 'Du ticket à la revue, garde le fil de ton travail.'
+            : 'Prépare tes changements. Relis les preuves. Publie sereinement.'
+        }
+        state={state}
+      >
         <button
           disabled={busy}
           onClick={() => send({ type: mode === 'dashboard' ? 'devopsRefresh' : 'deliveryInspect' })}
         >
           Actualiser
         </button>
-      </header>
+      </DevOpsHeading>
       {state.error && (
         <div className="devops-error" role="alert">
           {state.error}
@@ -753,23 +762,47 @@ function DevOpsContent({
           {n}
         </p>
       ))}
-      <details className="devops-card" open={!state.config}>
+      <details
+        className="devops-card devops-configuration"
+        hidden={mode === 'delivery' && !!state.config}
+        open={!state.config}
+      >
         <summary>Configuration et connexion {state.account ? `· ${state.account}` : ''}</summary>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            send({ type: 'devopsConfigure', config });
+            send({
+              type: 'devopsConfigure',
+              config:
+                config.provider === 'github' ? { ...config, project: config.repository } : config,
+            });
           }}
         >
           <div className="devops-fields">
-            {inputConfig('organization', 'Organisation')}
-            {inputConfig('project', 'Projet')}
+            <label>
+              Fournisseur
+              <select
+                value={config.provider ?? 'azure-devops'}
+                onChange={(e) =>
+                  setConfig({ ...config, provider: e.target.value as DevOpsConfig['provider'] })
+                }
+              >
+                <option value="azure-devops">Azure DevOps</option>
+                <option value="github">GitHub</option>
+              </select>
+            </label>
+            {inputConfig(
+              'organization',
+              config.provider === 'github' ? 'Propriétaire / organisation' : 'Organisation',
+            )}
+            {config.provider !== 'github' && inputConfig('project', 'Projet')}
             {inputConfig('repository', 'Dépôt')}
             {inputConfig('remote', 'Remote Git')}
           </div>
           <p>
-            Exemple : https://dev.azure.com/<strong>organisation</strong>/<strong>projet</strong>
-            /_git/<strong>dépôt</strong>. Ces champs sont configurables ici.
+            {config.provider === 'github'
+              ? 'Exemple : github.com/propriétaire/dépôt. La connexion GitHub CLI existante peut être réutilisée.'
+              : 'Exemple : dev.azure.com/organisation/projet/_git/dépôt.'}
           </p>
           <div className="devops-actions">
             <button disabled={busy} type="submit">
@@ -780,8 +813,21 @@ function DevOpsContent({
               type="button"
               onClick={() => send({ type: 'devopsAuthenticate' })}
             >
-              {state.authenticated ? 'Remplacer le jeton' : 'Connecter Azure DevOps'}
+              {state.config?.provider === 'github'
+                ? 'Connecter GitHub'
+                : state.authenticated
+                  ? 'Remplacer le jeton'
+                  : 'Connecter Azure DevOps'}
             </button>
+            {state.authenticated && state.config?.provider === 'github' && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => send({ type: 'devopsAuthenticate', method: 'token' })}
+              >
+                Remplacer le jeton GitHub
+              </button>
+            )}
             {state.authenticated && (
               <button
                 type="button"
@@ -796,104 +842,25 @@ function DevOpsContent({
             {isDesktop
               ? 'Le jeton est saisi dans une fenêtre KerAI dédiée et chiffré avec le coffre du système.'
               : 'Le jeton est saisi dans une fenêtre sécurisée VS Code et conservé dans SecretStorage.'}
-            Lecture : Work Items et Code ; Build et Test Management pour le kit DevOps ; Identity en
-            lecture pour rechercher les relecteurs. Écriture Code uniquement pour créer des PR. Les
-            identifiants Git du push restent ceux de ton environnement.
+            {config.provider === 'github'
+              ? 'Accès limités au dépôt : Pull requests, Issues, Contents et contrôles selon les actions souhaitées. Déconnecter ici désactive la connexion KerAI sans déconnecter gh.'
+              : 'Lecture : Work Items, Code, Build et Test Management ; Identity pour les relecteurs. Écriture Code pour les PR et commentaires ; Work Items pour modifier un ticket.'}{' '}
+            Les identifiants Git du push restent ceux de ton environnement.
           </p>
         </form>
       </details>
       {mode === 'dashboard' ? (
-        <>
-          <section className="devops-card">
-            <h2>À faire</h2>
-            <ul>
-              {!state.config && <li>Renseigner l’organisation, le projet et le dépôt.</li>}
-              {state.config && !state.authenticated && <li>Connecter ton compte Azure DevOps.</li>}
-              {state.config && state.authenticated && !state.refreshedAt && (
-                <li>Actualiser pour charger tes tickets et tes PR.</li>
-              )}
-              {state.tickets
-                .filter((t) => !['Closed', 'Done', 'Removed'].includes(t.state))
-                .slice(0, 8)
-                .map((t) => (
-                  <li key={t.id}>
-                    <a href={t.url} target="_blank" rel="noreferrer">
-                      #{t.id} — {t.title}
-                    </a>
-                    <span>
-                      {' '}
-                      ·{' '}
-                      {state.links.some((l) => l.ticketId === t.id && l.projectKey === scopeKey)
-                        ? 'Feature liée'
-                        : 'Feature à créer ou lier'}
-                    </span>
-                  </li>
-                ))}
-              {state.pullRequests
-                .filter((p) => p.status === 'active')
-                .slice(0, 8)
-                .map((p) => (
-                  <li key={'pr' + p.id}>
-                    <a href={p.url} target="_blank" rel="noreferrer">
-                      PR #{p.id} — {p.title}
-                    </a>{' '}
-                    · {p.isDraft ? 'Brouillon' : 'En attente de revue'}
-                  </li>
-                ))}
-              {state.refreshedAt &&
-                state.tickets.length === 0 &&
-                state.pullRequests.length === 0 && (
-                  <li>Aucun ticket assigné ni PR créée pour ce compte dans ce périmètre.</li>
-                )}
-            </ul>
-          </section>
-          <div className="devops-columns">
-            <section>
-              <h2>Mes tickets assignés ({state.tickets.length})</h2>
-              {state.tickets.map((ticket) => (
-                <TicketCard
-                  key={scopeKey + ':' + ticket.id}
-                  ticket={ticket}
-                  links={state.links.filter(
-                    (l) => l.ticketId === ticket.id && l.projectKey === scopeKey,
-                  )}
-                  features={features}
-                  busy={busy}
-                  dispatch={send}
-                  onOpenFeature={onOpenFeature}
-                />
-              ))}
-            </section>
-            <section>
-              <h2>Mes PR créées ({state.pullRequests.length})</h2>
-              {state.pullRequests.map((pr) => (
-                <PullRequestCard
-                  key={scopeKey + ':' + pr.id}
-                  pr={pr}
-                  links={state.links.filter(
-                    (l) => l.projectKey === scopeKey && l.pullRequestIds.includes(pr.id),
-                  )}
-                  tickets={state.tickets}
-                  features={features}
-                  busy={busy}
-                  dispatch={send}
-                  onOpenFeature={onOpenFeature}
-                />
-              ))}
-            </section>
-          </div>
-          {state.truncated && (
-            <p>
-              Vue limitée à 200 tickets et 200 PR. Consulte Azure DevOps pour la liste complète.
-            </p>
-          )}
-          {state.refreshedAt && (
-            <p>Actualisé le {new Date(state.refreshedAt).toLocaleString('fr-FR')}.</p>
-          )}
-        </>
+        <DevOpsOverview
+          state={state}
+          features={features}
+          onNavigate={onNavigate}
+          onOpenFeature={onOpenFeature}
+        />
       ) : (
         <>
-          <section className="devops-card delivery-session-context">
+          <DeliveryStages state={state} />
+          <details className="devops-card delivery-session-context" open={!!state.deliverySession}>
+            <summary>Contexte · {state.snapshot?.branch ?? 'dépôt à inspecter'}</summary>
             {state.deliverySession && (
               <SessionDeliveryJourney
                 feature={
@@ -914,8 +881,7 @@ function DevOpsContent({
                 }}
               />
             )}
-            <span className="delivery-eyebrow">Du code à la revue</span>
-            <h2>Ta livraison, une étape à la fois</h2>
+            <h2 className="delivery-context-title">Périmètre de la livraison</h2>
             {state.deliverySession && (
               <details className="delivery-workspace-location">
                 <summary>Espace de travail de la session</summary>
@@ -936,14 +902,14 @@ function DevOpsContent({
                 </a>
               </p>
             )}
-            <DeliveryStages state={state} />
+
             <dl className="devops-metadata">
               <div>
                 <dt>Dépôt configuré</dt>
                 <dd>
                   {state.config
                     ? `${state.config.organization} / ${state.config.project} / ${state.config.repository}`
-                    : 'Aucun dépôt Azure DevOps configuré'}
+                    : 'Aucun dépôt configuré'}
                 </dd>
               </div>
               <div>
@@ -955,10 +921,11 @@ function DevOpsContent({
                 </dd>
               </div>
             </dl>
-          </section>
+          </details>
+          <DeliveryDossier state={state} feature={chosenFeature} dispatch={send} />
           {!state.deliverySession && (
-            <section className="devops-card">
-              <h2>Conversation</h2>
+            <details className="devops-card delivery-guide">
+              <summary>Guide de livraison</summary>
               <div className="delivery-conversation" aria-live="polite">
                 {!state.history.length && (
                   <p>
@@ -984,7 +951,7 @@ function DevOpsContent({
                 }}
               >
                 <input
-                  aria-label="Message à l’agent de livraison"
+                  aria-label="Question au guide de livraison"
                   placeholder="Aide-moi à préparer mon commit…"
                   value={chat}
                   maxLength={4000}
@@ -993,10 +960,10 @@ function DevOpsContent({
                 <button disabled={busy || !chat.trim()}>Envoyer</button>
               </form>
               <p>
-                Profil éditable : <code>fs-delivery</code> dans le catalogue Agents. Les échanges
-                restent locaux et n’autorisent aucune action Git.
+                Aide locale pour les étapes Git. Pour rédiger la PR avec un agent, utilise la
+                préparation de PR ci-dessous.
               </p>
-            </section>
+            </details>
           )}
           <details
             id="delivery-commit"
@@ -1052,28 +1019,7 @@ function DevOpsContent({
               ))}
               {state.snapshot?.files.length === 0 && <p>Aucun fichier modifié.</p>}
             </div>
-            <details>
-              <summary>Diff des fichiers suivis (HEAD → travail)</summary>
-              <pre className="delivery-diff">
-                {state.snapshot?.diff ||
-                  'Aucun diff suivi. Les fichiers nouveaux sont listés au-dessus.'}
-              </pre>
-              {state.snapshot?.diffTruncated && (
-                <p>Diff tronqué à 100 000 caractères. Inspecte le diff complet dans Git.</p>
-              )}
-            </details>
-            {(
-              [
-                ['Indexé', state.snapshot?.stagedDiff],
-                ['Non indexé', state.snapshot?.unstagedDiff],
-                ['Nouveaux fichiers', state.snapshot?.untrackedDiff],
-              ] as const
-            ).map(([name, content]) => (
-              <details key={name}>
-                <summary>{name}</summary>
-                <pre className="delivery-diff">{content || 'Aucun changement.'}</pre>
-              </details>
-            ))}
+            <DeliveryDiff snapshot={state.snapshot} />
             <label>
               Intention du changement
               <input
@@ -1176,11 +1122,11 @@ function DevOpsContent({
                 !!prTitle
               }
             >
-              <summary>3. Créer une PR Azure DevOps</summary>
+              <summary>3. Préparer la pull request</summary>
               <p>
                 {state.config
                   ? `${state.config.organization} / ${state.config.project} / ${state.config.repository}`
-                  : 'Configure Azure DevOps dans son menu dédié.'}
+                  : 'Configure le fournisseur dans la vue d’ensemble DevOps.'}
               </p>
               <label>
                 Session associée
@@ -1322,7 +1268,7 @@ function DevOpsContent({
               {state.preview?.kind === 'pr' && deliveryPreview}
             </details>
           </div>
-          {state.deliverySession && (
+          {state.deliverySession && state.config?.provider !== 'github' && (
             <PrAdministration state={state} agents={agents} dispatch={send} />
           )}
         </>
@@ -1357,7 +1303,7 @@ export function DevOpsFeatureLinks({
               (p) =>
                 p.id === id &&
                 state?.config &&
-                `${state.config.organization}/${state.config.project}/${state.config.repository}`.toLowerCase() ===
+                `${state.config.provider === 'github' ? 'github/' : ''}${state.config.organization}/${state.config.project}/${state.config.repository}`.toLowerCase() ===
                   link.projectKey,
             );
             return pr || link.pullRequestUrls?.[id] ? (

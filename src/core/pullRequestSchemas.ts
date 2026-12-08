@@ -3,7 +3,10 @@ export const prReviewersSchema = z
   .array(
     z
       .object({
-        id: z.string().uuid(),
+        id: z.union([
+          z.string().uuid(),
+          z.string().regex(/^github:[A-Za-z0-9][A-Za-z0-9-]{0,38}$/),
+        ]),
         name: z.string().min(1).max(300),
         required: z.boolean(),
       })

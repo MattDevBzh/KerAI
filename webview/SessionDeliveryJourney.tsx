@@ -1,9 +1,11 @@
+import { deliveryScope } from '../src/shared/deliveryDraft';
 import type { DevOpsState } from '../src/shared/devops';
 import type { DeliveryFeature } from '../src/shared/deliveryDraft';
 
 /** One scope follows the work from its source ticket to the delivered branch. */
 export function SessionDeliveryJourney({
   feature,
+  currentTicket,
   state,
   active,
   onOpenSession,
@@ -12,6 +14,7 @@ export function SessionDeliveryJourney({
   disabled = false,
 }: {
   feature: DeliveryFeature;
+  currentTicket?: { id: number; url: string };
   state: DevOpsState;
   active: 'ticket' | 'session' | 'delivery';
   onOpenSession: () => void;
@@ -19,16 +22,26 @@ export function SessionDeliveryJourney({
   onPrepareDelivery?: () => void;
   disabled?: boolean;
 }) {
-  const links = state.links.filter((link) => link.featureId === feature.id);
-  const ticket = feature.ticketSource ?? links.find((link) => link.ticketId);
+  const links = state.links.filter(
+    (link) => link.featureId === feature.id && link.projectKey === deliveryScope(state),
+  );
+  const ticket = currentTicket
+    ? { ticketId: currentTicket.id, url: currentTicket.url }
+    : (feature.ticketSource ??
+      (links.filter((link) => link.ticketId).length === 1
+        ? links.find((link) => link.ticketId)
+        : undefined));
   const ticketId = ticket && 'ticketId' in ticket ? ticket.ticketId : undefined;
   const ticketUrl = ticket && ('url' in ticket ? ticket.url : ticket.ticketUrl);
   const pr = state.deliverySession?.featureId === feature.id ? state.existingPr : undefined;
-  const linkedPr = links.flatMap((link) =>
-    link.pullRequestIds.map((id) => ({ id, url: link.pullRequestUrls?.[id] })),
-  )[0];
+  const linkedPr = links
+    .filter((link) => !currentTicket || link.ticketId === currentTicket.id)
+    .flatMap((link) =>
+      link.pullRequestIds.map((id) => ({ id, url: link.pullRequestUrls?.[id] })),
+    )[0];
   const prId = pr?.id ?? linkedPr?.id;
-  const prUrl = pr?.url ?? linkedPr?.url;
+  const prUrl =
+    pr?.url ?? linkedPr?.url ?? state.pullRequests.find((item) => item.id === prId)?.url;
   const action =
     active === 'delivery'
       ? 'Relire les changements, puis préparer la PR.'
@@ -65,7 +78,9 @@ export function SessionDeliveryJourney({
               <span>Ticket #{ticketId}</span>
             )
           ) : (
-            <span>Besoin direct</span>
+            <span>
+              {links.some((l) => l.ticketId) ? 'Plusieurs tickets associés' : 'Besoin direct'}
+            </span>
           )}
         </li>
         <li aria-current={active === 'session' ? 'step' : undefined}>

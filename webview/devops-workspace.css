@@ -1,0 +1,820 @@
+.devops-panel.pr-desk,
+.devops-panel.tickets-panel {
+  max-width: 1500px;
+  gap: 16px;
+}
+.pr-desk > header p,
+.tickets-heading p {
+  margin: 6px 0;
+}
+.pr-desk > header,
+.tickets-heading {
+  margin-bottom: 0;
+}
+.devops-overview-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.devops-overview-intro h2 {
+  font-size: 26px;
+  margin: 10px 0;
+}
+.devops-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.devops-overview-grid section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.devops-overview-grid section p {
+  flex: 1;
+}
+.devops-next-actions {
+  list-style: none;
+  padding: 0;
+}
+.devops-next-actions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.devops-next-actions li span,
+.pr-comment > span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.devops-next-actions small {
+  color: var(--muted);
+}
+.pr-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.pr-toolbar label {
+  margin: 0;
+  flex: 1;
+  min-width: 150px;
+}
+.pr-toolbar .devops-actions {
+  margin: 0;
+  padding-bottom: 1px;
+}
+.pr-toolbar button[aria-pressed='true'] {
+  border-color: var(--coral);
+  background: color-mix(in srgb, var(--coral) 12%, var(--panel));
+  color: var(--coral);
+}
+.pr-list {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.pr-row {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) 100px 135px 160px auto;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.pr-row:last-child {
+  border-bottom: 0;
+}
+.pr-row p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 7px 0 0;
+}
+.pr-row .pr-title {
+  text-align: left;
+  background: none;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--link);
+}
+.pr-inspection.modal.wide {
+  width: min(1100px, 94vw);
+}
+.pr-checks {
+  list-style: none;
+  padding: 0;
+}
+.pr-checks li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.devops-panel .pr-comment {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.pr-comment input {
+  margin-top: 5px;
+}
+.pr-comment .devops-text {
+  margin-top: 5px;
+}
+.devops-panel details > summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 600;
+}
+.ticket-advanced-filters,
+.ticket-saved-views,
+.ticket-assistant {
+  border-top: 1px solid var(--border);
+}
+.ticket-filter-grid fieldset {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+  max-height: 220px;
+  overflow: auto;
+}
+.ticket-filter-grid .filter-choice {
+  flex-direction: row;
+  align-items: center;
+  font-weight: 400;
+  margin: 8px 0;
+}
+.ticket-filter-grid .filter-choice input {
+  width: auto;
+}
+.ticket-list-row,
+.ticket-list-heading {
+  grid-template-columns: 90px minmax(180px, 1fr) 110px 110px 110px 190px;
+}
+.ticket-row-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ticket-row-actions .ticket-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  font-size: 11px;
+}
+.devops-panel .ticket-sort {
+  margin: 0;
+  max-width: 270px;
+  font-size: 12px;
+}
+.ticket-results-header {
+  margin: 5px 0 0;
+}
+.ticket-assistant {
+  margin: 16px 0;
+  padding: 12px 0;
+}
+.ticket-proposal-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.ticket-dialog.modal.wide,
+.pr-inspection.modal.wide,
+.devops-mission.modal.wide {
+  padding-top: 0;
+  scroll-padding-top: 110px;
+}
+.ticket-dialog > .modal-heading,
+.pr-inspection > .modal-heading,
+.devops-mission > .modal-heading {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 22px 0 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.ticket-dialog .ticket-dialog-footer {
+  position: sticky;
+  bottom: -29px;
+  z-index: 2;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+}
+.delivery-workspace > .delivery-stages {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 18px #0001;
+  border-radius: 12px;
+  margin: 0;
+  padding: 8px;
+}
+.delivery-step {
+  scroll-margin-top: 100px;
+}
+.delivery-guide {
+  order: 10;
+}
+.delivery-dossier textarea {
+  width: 100%;
+  font-family: monospace;
+}
+.devops-panel .delivery-session-context {
+  padding: 16px;
+}
+.delivery-diff-view .delivery-diff {
+  max-height: 430px;
+  white-space: pre;
+  tab-size: 4;
+}
+@media (max-width: 1100px) {
+  .pr-row {
+    grid-template-columns: minmax(220px, 1fr) 100px auto;
+  }
+  .pr-row > span:nth-of-type(2),
+  .pr-row > span:nth-of-type(3) {
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .ticket-list-row {
+    grid-template-columns: 80px minmax(140px, 1fr) 100px 190px;
+  }
+  .ticket-list-heading {
+    display: none;
+  }
+  .ticket-list-row .ticket-assignee,
+  .ticket-list-row .ticket-date {
+    display: none;
+  }
+  .devops-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .devops-panel {
+    padding: 14px;
+  }
+  .devops-overview-intro,
+  .devops-panel > header {
+    flex-direction: column;
+  }
+  .pr-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .pr-row > div {
+    grid-column: 1/-1;
+  }
+  .pr-row > span:nth-of-type(2),
+  .pr-row > span:nth-of-type(3) {
+    grid-row: auto;
+  }
+  .ticket-list-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  .ticket-row-actions {
+    grid-column: 1/-1;
+  }
+  .ticket-proposal-comparison {
+    grid-template-columns: 1fr;
+  }
+  .delivery-workspace > .delivery-stages {
+    position: static;
+  }
+  .ticket-dialog .ticket-dialog-footer {
+    flex-wrap: wrap;
+    bottom: -20px;
+  }
+}
+
+/* A consistent, compact visual identity across the four DevOps destinations. */
+.devops-panel .ops-heading {
+  position: relative;
+  padding: 22px 24px;
+  border: 1px solid color-mix(in srgb, var(--lavender) 22%, var(--border));
+  border-radius: 18px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--lavender) 9%, var(--panel)),
+    var(--panel) 64%,
+    color-mix(in srgb, var(--coral) 7%, var(--panel))
+  );
+  overflow: hidden;
+  align-items: center;
+  min-width: 0;
+}
+.ops-heading::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--lavender);
+}
+.ops-heading-tickets::before {
+  background: var(--green);
+}
+.ops-heading-delivery::before {
+  background: var(--coral);
+}
+.ops-heading-main {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.ops-heading-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  height: 54px;
+  color: var(--lavender);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--lavender) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--lavender) 25%, var(--border));
+}
+.ops-heading-tickets .ops-heading-icon {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, var(--panel));
+}
+.ops-heading-delivery .ops-heading-icon {
+  color: var(--coral);
+  background: color-mix(in srgb, var(--coral) 10%, var(--panel));
+}
+.devops-panel .ops-heading h1 {
+  margin: 5px 0 4px;
+  font-size: 28px;
+  letter-spacing: -0.7px;
+  line-height: 1.2;
+}
+.devops-panel .ops-heading p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ops-heading .devops-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  font-weight: 650;
+  color: var(--muted);
+}
+.ops-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.ops-heading-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.devops-panel .devops-configuration,
+.devops-panel .pr-url-entry {
+  padding: 2px 16px;
+  background: transparent;
+  border-style: dashed;
+  border-radius: 10px;
+}
+.devops-panel .pr-url-entry summary {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: fit-content;
+  color: var(--muted);
+}
+.devops-panel .pr-url-entry[open] {
+  background: var(--panel);
+  padding-bottom: 16px;
+}
+.devops-panel .devops-overview-intro h2 {
+  font-size: 23px;
+  font-weight: 600;
+}
+.devops-overview-intro > div > .devops-eyebrow {
+  display: none;
+}
+.devops-panel .ops-route-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 24px;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--green) 7%, var(--panel)),
+    var(--panel) 72%
+  );
+  border-color: color-mix(in srgb, var(--green) 20%, var(--border));
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.ops-route-card:nth-child(2) {
+  --route-color: var(--lavender);
+}
+.ops-route-card:nth-child(3) {
+  --route-color: var(--coral);
+}
+.devops-panel .ops-route-card:nth-child(n + 2) {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--route-color) 7%, var(--panel)),
+    var(--panel) 72%
+  );
+  border-color: color-mix(in srgb, var(--route-color) 20%, var(--border));
+}
+.ops-route-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--route-color, var(--green));
+}
+.ops-route-heading .devops-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+}
+.devops-panel .ops-route-card h2 {
+  font-size: 22px;
+  margin: 22px 0 7px;
+  letter-spacing: -0.4px;
+}
+.devops-panel .ops-route-card p {
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+.devops-panel .ops-route-card button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  color: var(--route-color, var(--green));
+  padding: 16px 0 0;
+  font-weight: 600;
+}
+.ops-route-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 7px 22px #0000000a;
+}
+.devops-panel .ticket-search-form {
+  padding: 14px 18px;
+  border-radius: 14px;
+}
+.tickets-panel .ticket-search-main label {
+  margin: 0;
+}
+.tickets-panel .ticket-shortcuts {
+  margin: 12px 0 6px;
+}
+.tickets-panel .ticket-advanced-filters,
+.tickets-panel .ticket-saved-views {
+  display: inline-block;
+  vertical-align: top;
+  border: 0;
+  margin-right: 20px;
+  font-size: 12px;
+}
+.tickets-panel .ticket-advanced-filters[open],
+.tickets-panel .ticket-saved-views[open] {
+  display: block;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--border);
+}
+.tickets-panel .ticket-results-header {
+  margin: 0;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.tickets-panel .ticket-sort {
+  margin: 0 0 0 auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  max-width: 380px;
+}
+.tickets-panel .ticket-sort select {
+  width: 180px;
+}
+.tickets-panel .ticket-list-row,
+.tickets-panel .ticket-list-heading {
+  grid-template-columns: 90px minmax(180px, 1fr) 120px 110px 120px 190px;
+}
+.tickets-panel .ticket-list-heading {
+  background: color-mix(in srgb, var(--lavender) 5%, var(--panel));
+  font-size: 10px;
+  padding: 12px 18px;
+}
+.tickets-panel .ticket-list-row {
+  min-height: 78px;
+  border-left: 3px solid transparent;
+  padding: 12px 18px 12px 15px;
+}
+.tickets-panel .ticket-list-row:hover {
+  border-left-color: var(--coral);
+  background: color-mix(in srgb, var(--coral) 4%, var(--panel));
+}
+.tickets-panel .ticket-row-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.tickets-panel .ticket-row-actions .ticket-action {
+  padding: 7px 9px;
+  white-space: nowrap;
+}
+.ticket-type {
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ticket-type::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--lavender);
+}
+.ticket-type-bug::before {
+  background: var(--error);
+}
+.tickets-panel .ticket-session-badge {
+  color: var(--green);
+}
+.pr-desk .pr-toolbar {
+  padding: 12px 16px;
+  gap: 18px;
+  border-radius: 14px;
+}
+.pr-toolbar > label:first-of-type {
+  max-width: 210px;
+}
+.pr-toolbar .devops-actions {
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-soft);
+  gap: 3px;
+}
+.pr-toolbar .devops-actions button {
+  border-color: transparent;
+  background: transparent;
+}
+.pr-toolbar .devops-actions button[aria-pressed='true'] {
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 0 1px 3px #0001;
+}
+.pr-row-identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.pr-row-identity > div {
+  min-width: 0;
+}
+.pr-state-icon {
+  color: var(--green);
+  flex-shrink: 0;
+}
+.pr-state-draft {
+  color: var(--muted);
+}
+.pr-state-completed {
+  color: var(--lavender);
+}
+.pr-state-abandoned {
+  color: var(--error);
+}
+.pr-desk .pr-row {
+  border-left: 3px solid transparent;
+  padding-left: 13px;
+}
+.pr-desk .pr-row:hover {
+  background: color-mix(in srgb, var(--lavender) 4%, var(--panel));
+  border-left-color: var(--lavender);
+}
+.pr-desk .pr-title {
+  color: var(--fg);
+}
+.pr-desk .pr-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.devops-panel .pr-inspection .ops-section-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 8px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.ops-section-title::after {
+  content: '';
+  height: 1px;
+  background: var(--border);
+  flex: 1;
+}
+.ops-commit-line {
+  margin: 16px 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ops-commit-line code {
+  padding: 4px 8px;
+  background: var(--panel-soft);
+  border-radius: 6px;
+}
+.ops-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel-soft);
+}
+.ops-status-success {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, var(--panel));
+}
+.ops-status-error {
+  color: var(--error);
+  background: var(--error-bg);
+}
+.ops-status-pending {
+  color: var(--apricot);
+  background: color-mix(in srgb, var(--apricot) 10%, var(--panel));
+}
+.devops-panel .pr-checks li {
+  padding: 10px 12px;
+  background: var(--panel-soft);
+  border: 0;
+  border-radius: 9px;
+  margin-bottom: 6px;
+  align-items: center;
+}
+.devops-panel .pr-comment {
+  border-left: 3px solid var(--lavender);
+  background: color-mix(in srgb, var(--lavender) 3%, var(--panel));
+  padding: 14px;
+}
+.devops-panel .delivery-context-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.delivery-workspace .delivery-session-context .devops-metadata {
+  margin: 0;
+}
+.delivery-workspace .delivery-stage-icon {
+  background: color-mix(in srgb, var(--coral) 9%, var(--panel));
+  color: var(--coral);
+  border-radius: 11px;
+}
+.delivery-workspace .delivery-stages li.done .delivery-stage-icon {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 10%, var(--panel));
+}
+.delivery-workspace .delivery-step > summary {
+  font-size: 17px;
+  padding-bottom: 16px;
+}
+.delivery-workspace .delivery-files {
+  background: var(--panel-soft);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+.delivery-workspace .delivery-files label {
+  border-bottom: 1px solid var(--border);
+  padding: 8px 0;
+  margin: 0;
+}
+.delivery-workspace .delivery-files label:last-child {
+  border-bottom: 0;
+}
+@media (max-width: 1250px) {
+  .tickets-panel .ticket-list-row {
+    grid-template-columns: 75px minmax(140px, 1fr) 110px 190px;
+  }
+  .tickets-panel .ticket-list-heading {
+    display: none;
+  }
+  .tickets-panel .ticket-assignee,
+  .tickets-panel .ticket-date {
+    display: none;
+  }
+  .ops-heading-actions {
+    flex-shrink: 1;
+  }
+}
+@media (max-width: 700px) {
+  .devops-panel .ops-heading {
+    padding: 18px;
+    align-items: stretch;
+  }
+  .ops-heading-main {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .ops-heading-icon {
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 10px;
+  }
+  .devops-panel .ops-heading h1 {
+    font-size: 23px;
+  }
+  .ops-heading-actions {
+    margin-top: 10px;
+  }
+  .tickets-panel .ticket-list-row {
+    grid-template-columns: 65px minmax(0, 1fr);
+  }
+  .tickets-panel .ticket-row-actions {
+    grid-column: 1/-1;
+  }
+  .tickets-panel .ticket-sort {
+    margin-left: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .devops-panel .ops-route-card {
+    padding: 20px;
+  }
+  .pr-toolbar > label:first-of-type {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-route-card:hover {
+    transform: none;
+  }
+}
+.devops-panel.delivery-workspace {
+  max-width: 1280px;
+  gap: 16px;
+}
+.devops-panel.delivery-workspace > .delivery-stages {
+  margin: 0;
+  gap: 8px;
+  padding: 6px;
+}
+.devops-panel.delivery-workspace .delivery-session-context {
+  display: block;
+  padding: 2px 16px;
+}
+.devops-panel.delivery-workspace .delivery-session-context[open] {
+  padding-bottom: 16px;
+}
+.devops-panel.delivery-workspace .delivery-dossier {
+  padding: 2px 16px;
+}
+.devops-panel.delivery-workspace .delivery-dossier[open] {
+  padding-bottom: 16px;
+}
+.devops-panel.delivery-workspace .delivery-context-title {
+  margin: 10px 0;
+}
+
+.pr-inspection .devops-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  margin-bottom: 12px;
+}

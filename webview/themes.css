@@ -51,6 +51,8 @@ html[data-studio-theme='matrix']:not([data-studio-theme-effective]),
   --error-bg: color-mix(in srgb, var(--error) 9%, var(--panel));
 }
 html[data-studio-theme-effective='auto'] body.vscode-light {
+  --link: var(--vscode-textLink-foreground, #82501b);
+  --focus: var(--vscode-focusBorder, #82501b);
   --on-accent: #ffffff;
   --accent-hover: #963d2d;
   --coral: #a5402e;

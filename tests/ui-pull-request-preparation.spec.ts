@@ -144,7 +144,7 @@ async function openSession(page: Page, dirty = false) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Préparer la PR', exact: true }).click();
   await expect(
-    page.getByRole('heading', { name: `Préparer la PR · ${feature.title}`, exact: true }),
+    page.getByRole('heading', { name: `Livraison · ${feature.title}`, exact: true }),
   ).toBeVisible();
   return feature;
 }

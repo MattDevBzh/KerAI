@@ -42,7 +42,7 @@ test('all screens reflow at 390px and navigation resets the page position', asyn
     'Kits',
     'Réglages',
     'Livraison',
-    'Azure DevOps',
+    'Vue d’ensemble',
     'PR',
     'Tickets',
     'Mémoire',

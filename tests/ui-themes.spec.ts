@@ -366,7 +366,7 @@ for (const palette of palettes) {
           pair.startsWith('control/') || pair === 'real input border' ? 3 : 4.5,
         );
       await navigate(page, 'Livraison');
-      await navigate(page, 'Azure DevOps');
+      await navigate(page, 'Vue d’ensemble');
       const organization = page.getByLabel('Organisation', { exact: true });
       await expect(organization).toBeVisible();
       const surfaces = await organization.evaluate((input) => {

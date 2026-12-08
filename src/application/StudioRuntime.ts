@@ -395,9 +395,14 @@ export function createStudioRuntime(
         },
         requestToken: async () => {
           const token = await host.showInputBox({
-            title: 'Connexion Azure DevOps',
+            title:
+              controller.getState().config?.provider === 'github'
+                ? 'Connexion GitHub'
+                : 'Connexion Azure DevOps',
             prompt:
-              'Lecture : Identity pour les relecteurs, Code, Work Items, Build et Test Management selon tes besoins. Écriture Code uniquement pour créer des PR. Stocké dans SecretStorage.',
+              controller.getState().config?.provider === 'github'
+                ? 'Jeton GitHub limité au dépôt : Pull requests, Issues et Contents selon les actions souhaitées ; Actions et Checks en lecture pour la CI. Conservé dans le coffre de KerAI.'
+                : 'Lecture : Identity, Code, Work Items, Build et Test Management selon tes besoins. Écriture Code pour les PR et commentaires ; Work Items pour modifier un ticket. Conservé dans le coffre de KerAI.',
             password: true,
             ignoreFocusOut: true,
           });
@@ -511,6 +516,10 @@ export function createStudioRuntime(
         () => controller.initialize(false),
         root,
       );
+      next.githubReviewReader = (url, signal) => {
+        next.assertTrusted();
+        return controller.githubReviewReader(url, signal);
+      };
       next.reviewReader = (url, signal) => {
         next.assertTrusted();
         return controller.reviewReader(url, signal);

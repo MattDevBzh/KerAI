@@ -66,6 +66,19 @@ const workerPackage = JSON.parse(
 );
 assert.equal(workerPackage.version, source.dependencies['playwright-core']);
 const main = await readFile(path.join(app, manifest.main), 'utf8');
+const uiDirectory = path.join(app, 'dist/webview/assets');
+const ui = (
+  await Promise.all(
+    (await readdir(uiDirectory))
+      .filter((file) => file.endsWith('.js'))
+      .map((file) => readFile(path.join(uiDirectory, file), 'utf8')),
+  )
+).join('\n');
+for (const marker of ['devopsSearchPrs', 'devopsInspectPr', 'devopsUpdateTicket', 'devopsReplyPr'])
+  assert.ok(main.includes(marker) && ui.includes(marker), `Missing DevOps message ${marker}`);
+for (const marker of ['pr-desk', 'ticket-assistant', 'delivery-dossier', 'delivery-diff-view'])
+  assert.ok(ui.includes(marker), `Missing DevOps interface ${marker}`);
+
 assert(!/require\(["']vscode["']\)/.test(main), 'Desktop runtime must not require VS Code');
 if (packaged) {
   const files = await readdir(app, { recursive: true });

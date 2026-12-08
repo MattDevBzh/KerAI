@@ -57,7 +57,7 @@ export function PullRequestPreparation({
       ? state.existingPr
       : undefined;
   const settingsBlocker = !state.config
-    ? 'Configure d’abord le dépôt Azure DevOps.'
+    ? 'Configure d’abord le dépôt distant.'
     : !available
       ? 'L’agent de rédaction est indisponible. Choisis un profil disponible dans les réglages de PR.'
       : !settings.target.trim()
@@ -69,7 +69,7 @@ export function PullRequestPreparation({
       (!state.deliverySession || !featureId
         ? 'Ouvre la préparation depuis la session pour rédiger à partir de sa branche.'
         : !state.authenticated
-          ? 'Connecte Azure DevOps pour comparer la branche cible et rechercher les relecteurs.'
+          ? 'Connecte ton fournisseur DevOps pour comparer la branche cible et rechercher les relecteurs.'
           : !state.snapshot
             ? 'Actualise les fichiers du dépôt avant de lancer la rédaction.'
             : state.snapshot.files.length
@@ -116,8 +116,7 @@ export function PullRequestPreparation({
       <details className="devops-card" open={!available || undefined}>
         <summary>Réglages de PR pour ce dépôt</summary>
         <p>
-          Ces valeurs sont conservées pour les prochaines PR de ce projet et de ce dépôt Azure
-          DevOps.
+          Ces valeurs sont conservées pour les prochaines PR de ce projet et de ce dépôt distant.
         </p>
         <label>
           Agent de rédaction
@@ -258,9 +257,13 @@ export function PullRequestPreparation({
           disabled={busy || !state.authenticated || query.trim().length < 2}
           onClick={() => dispatch({ type: 'deliverySearchReviewers', query: query.trim() })}
         >
-          Rechercher dans Azure DevOps
+          Rechercher dans {state.config?.provider === 'github' ? 'GitHub' : 'Azure DevOps'}
         </button>
-        <p>La recherche nécessite le droit Identity en lecture sur ton jeton Azure DevOps.</p>
+        <p>
+          {state.config?.provider === 'github'
+            ? 'Les collaborateurs accessibles du dépôt sont proposés.'
+            : 'La recherche nécessite le droit Identity en lecture sur ton jeton Azure DevOps.'}
+        </p>
         {query.trim().length < 2 && (
           <p>Saisis au moins deux caractères pour rechercher un relecteur.</p>
         )}
@@ -281,23 +284,25 @@ export function PullRequestPreparation({
           {reviewers.map((item) => (
             <li key={item.id}>
               {item.name}{' '}
-              <label>
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={item.required}
-                  onChange={(event) =>
-                    setReviewers(
-                      reviewers.map((selected) =>
-                        selected.id === item.id
-                          ? { ...selected, required: event.target.checked }
-                          : selected,
-                      ),
-                    )
-                  }
-                />
-                Obligatoire
-              </label>{' '}
+              {state.config?.provider !== 'github' && (
+                <label>
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={item.required}
+                    onChange={(event) =>
+                      setReviewers(
+                        reviewers.map((selected) =>
+                          selected.id === item.id
+                            ? { ...selected, required: event.target.checked }
+                            : selected,
+                        ),
+                      )
+                    }
+                  />
+                  Obligatoire
+                </label>
+              )}{' '}
               <button
                 disabled={busy}
                 onClick={() =>

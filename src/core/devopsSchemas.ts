@@ -4,6 +4,7 @@ import { ticketFiltersSchema, ticketDevelopmentPlanSchema } from './devopsTicket
 import { z } from 'zod';
 export const devOpsConfigSchema = z
   .object({
+    provider: z.enum(['azure-devops', 'github']).optional(),
     organization: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,99}$/),
     project: z
       .string()
@@ -25,6 +26,37 @@ const ticketId = z.number().int().positive(),
   fingerprint = z.string().regex(/^[a-f0-9]{64}$/);
 export const devOpsMessageVariants = [
   ...prAdministrationMessageVariants,
+  z
+    .object({ type: z.literal('devopsAuthenticate'), method: z.enum(['cli', 'token']).optional() })
+    .strict(),
+  z
+    .object({
+      type: z.literal('devopsUpdateTicket'),
+      ticketId,
+      snapshotId: z.string().uuid(),
+      sourceProjectKey: z.string().min(1).max(500),
+      title: z.string().trim().min(1).max(200),
+      description: z.string().max(50000),
+      acceptanceCriteria: z.string().max(20000),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('devopsSearchPrs'),
+      scope: z.enum(['mine', 'review', 'all']),
+      page: z.number().int().min(1).max(1000),
+      status: z.enum(['active', 'completed', 'abandoned', 'all']),
+    })
+    .strict(),
+  z.object({ type: z.literal('devopsInspectPr'), id: ticketId }).strict(),
+  z
+    .object({
+      type: z.literal('devopsReplyPr'),
+      id: ticketId,
+      head: z.string().regex(/^[a-f0-9]{40,64}$/i),
+      text: z.string().trim().min(1).max(10000),
+    })
+    .strict(),
   z.object({ type: z.literal('deliverySelectSession'), featureId: featureId.optional() }).strict(),
   z
     .object({ type: z.literal('deliverySavePrSettings'), settings: pullRequestSettingsSchema })
@@ -45,7 +77,7 @@ export const devOpsMessageVariants = [
     .strict(),
   z
     .object({
-      type: z.enum(['devopsRefresh', 'devopsAuthenticate', 'devopsDisconnect', 'deliveryInspect']),
+      type: z.enum(['devopsRefresh', 'devopsDisconnect', 'deliveryInspect']),
     })
     .strict(),
   z.object({ type: z.literal('devopsConfigure'), config: devOpsConfigSchema }).strict(),

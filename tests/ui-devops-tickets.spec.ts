@@ -27,8 +27,9 @@ test('liste compacte, recherche distante combinée et saisie de plusieurs tags a
     view.getByRole('button', { name: 'Reprendre la session du ticket 1024' }),
   ).toBeVisible();
   await view.getByLabel('Rechercher un ticket', { exact: true }).fill('session');
-  await view.getByLabel('Type de ticket').selectOption('User Story');
-  await view.getByLabel('État du ticket').selectOption('Prêt à développer');
+  await view.getByText('Filtres avancés · 0 sélectionné(s)', { exact: true }).click();
+  await view.getByRole('checkbox', { name: 'User Story', exact: true }).check();
+  await view.getByRole('checkbox', { name: 'Prêt à développer', exact: true }).check();
   await view.getByLabel('Tags', { exact: true }).pressSequentially('UX; navigation');
   await expect(view.getByLabel('Tags', { exact: true })).toHaveValue('UX; navigation');
   await view.getByLabel('Zone', { exact: true }).fill('Studio\\Cockpit');
@@ -255,3 +256,68 @@ for (const width of [390, 1101, 1440])
       width,
     );
   });
+
+test('vues de tickets : plusieurs types et états conservés dans les filtres enregistrés', async ({
+  page,
+}) => {
+  await installTicketsHost(page);
+  const view = panel(page);
+  await view.getByText(/^Filtres avancés/).click();
+  await view.getByLabel('User Story', { exact: true }).check();
+  await view.getByLabel('Bug', { exact: true }).check();
+  await view.getByLabel('À qualifier', { exact: true }).check();
+  await view.getByLabel('Prêt à développer', { exact: true }).check();
+  await view.getByText(/Mes vues enregistrées/).click();
+  await view.getByLabel('Nom de la vue').fill('À trier');
+  await view.getByRole('button', { name: 'Enregistrer les filtres', exact: true }).click();
+  await view.getByLabel('Bug', { exact: true }).uncheck();
+  await view.getByRole('button', { name: 'À trier', exact: true }).click();
+  const search = (await messages(page)).filter((m) => m.type === 'devopsSearchTickets').at(-1);
+  expect(search).toMatchObject({
+    filters: { types: ['User Story', 'Bug'], states: ['À qualifier', 'Prêt à développer'] },
+  });
+  await expect(view.getByLabel('Bug', { exact: true })).toBeChecked();
+});
+
+test('proposition de ticket : comparaison avant/après et écriture explicitement demandée', async ({
+  page,
+}) => {
+  await installTicketsHost(page);
+  await panel(page)
+    .getByRole('article', { name: 'Ticket 1042', exact: true })
+    .getByRole('button', { name: 'Voir le détail du ticket 1042', exact: true })
+    .click();
+  await page.getByText('Proposer une mise à jour du ticket', { exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Publier la proposition', exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel('Titre proposé').fill('Un ticket clarifié');
+  await page.getByText('Comparer avec la version consultée', { exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Après · Un ticket clarifié', exact: true }),
+  ).toBeVisible();
+  expect((await messages(page)).some((m) => m.type === 'devopsUpdateTicket')).toBe(false);
+  await page.getByRole('button', { name: 'Publier la proposition', exact: true }).click();
+  expect((await messages(page)).filter((m) => m.type === 'devopsUpdateTicket')).toEqual([
+    expect.objectContaining({
+      ticketId: 1042,
+      title: 'Un ticket clarifié',
+      sourceProjectKey: 'atelier/studio',
+      snapshotId: ticketDetailFixture.snapshotId,
+    }),
+  ]);
+});
+
+test('deux tickets dans la même session gardent chacun leur identité dans le parcours', async ({
+  page,
+}) => {
+  const state = structuredClone(ticketsState);
+  state.links.push({ ...state.links[0], ticketId: 1042, ticketUrl: ticketDetailFixture.url });
+  await installTicketsHost(page, state);
+  await panel(page)
+    .getByRole('button', { name: 'Voir le détail du ticket 1042', exact: true })
+    .click();
+  const journey = page.getByRole('region', { name: 'Du ticket à la PR', exact: true });
+  await expect(journey).toContainText('Ticket #1042');
+  await expect(journey).not.toContainText('Ticket #1024');
+});

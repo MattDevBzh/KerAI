@@ -42,7 +42,7 @@ export const ticketDevelopmentPlanSchema = z
   .strict();
 export const ticketSourceSnapshotSchema = z
   .object({
-    provider: z.literal('azure-devops'),
+    provider: z.enum(['azure-devops', 'github']),
     projectKey: value.min(1),
     repositoryKey: z.string().max(700),
     ticketId: z.number().int().positive(),

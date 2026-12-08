@@ -51,7 +51,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await expect(nav.locator('.nav-group-toggle')).toHaveCount(5);
   await expect(nav.getByRole('button')).toHaveCount(9);
   const atelier = nav.getByRole('button', { name: 'Bibliothèque, navigation', exact: true });
-  const devops = nav.getByRole('button', { name: 'Livraison, navigation', exact: true });
+  const devops = nav.getByRole('button', { name: 'DevOps, navigation', exact: true });
   await expect(atelier).toHaveAttribute('aria-expanded', 'false');
   await expect(devops).toHaveAttribute('aria-expanded', 'false');
   await atelier.focus();
@@ -71,7 +71,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await expect(nav.getByRole('button', { name: 'Agents', exact: true })).not.toBeVisible();
   await expect(atelier).toHaveClass(/is-current/);
   await devops.click();
-  for (const name of ['Azure DevOps', 'Tickets', 'PR', 'Livraison'])
+  for (const name of ['Vue d’ensemble', 'Tickets', 'PR', 'Livraison'])
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   await atelier.click();
   await expect(devops).toHaveAttribute('aria-expanded', 'false');
@@ -93,7 +93,12 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
     'page',
   );
   await search.fill('devops');
-  await expect(nav.getByRole('button')).toHaveText(['Azure DevOps', 'Tickets', 'PR', 'Livraison']);
+  await expect(nav.getByRole('button')).toHaveText([
+    'Vue d’ensemble',
+    'Tickets',
+    'PR',
+    'Livraison',
+  ]);
   await search.fill('reglages');
   await nav.getByRole('button', { name: 'Réglages', exact: true }).click();
   await expect(page.locator('.settings-toggle')).toHaveAttribute('aria-current', 'page');
@@ -105,7 +110,7 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
 
 for (const [view, name, group] of [
   ['agents', 'Agents', 'Bibliothèque, navigation'],
-  ['devops-prs', 'PR', 'Livraison, navigation'],
+  ['devops-prs', 'PR', 'DevOps, navigation'],
   ['usage', 'Consommation', 'Décisions, navigation'],
   ['settings', 'Réglages', undefined],
 ] as const) {

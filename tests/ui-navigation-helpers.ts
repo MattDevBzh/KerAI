@@ -16,8 +16,8 @@ export async function navigate(page: Page, name: string) {
     name,
   )
     ? 'Bibliothèque'
-    : ['Azure DevOps', 'Tickets', 'PR', 'Livraison'].includes(name)
-      ? 'Livraison'
+    : ['Vue d’ensemble', 'Tickets', 'PR', 'Livraison'].includes(name)
+      ? 'DevOps'
       : ['Stats', 'Consommation', 'Validation'].includes(name)
         ? 'Décisions'
         : ['Applications', 'Automatisations'].includes(name)

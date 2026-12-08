@@ -303,6 +303,10 @@ export class StudioService extends EventEmitter {
   engine = new WorkflowEngine();
   state!: StudioState;
   adapter!: AgentAdapter;
+  githubReviewReader?: (
+    url: string,
+    signal: AbortSignal,
+  ) => ((route: string) => Promise<unknown>) | undefined;
   reviewReader?: (url: string, signal: AbortSignal) => import('./DevOpsInspector').DevOpsReader;
   devopsInspector?: (signal: AbortSignal) => DevOpsInspector;
   projectInspector?: (projectId: string, signal: AbortSignal) => DevOpsInspector;
@@ -1358,7 +1362,7 @@ export class StudioService extends EventEmitter {
             input.workspacePath,
             signal,
             azure,
-            undefined,
+            this.githubReviewReader?.(target.url, signal),
             async (sourceBranch) => {
               const feature = this.engine.getFeature(input.feature.id);
               if (
