@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -25,9 +25,13 @@ import { demoState } from '../webview/demo';
 
 const roots: string[] = [],
   cleanup: (() => Promise<void>)[] = [];
+beforeEach(async () => {
+  vi.stubEnv('COPILOT_HOME', join(await directory(), 'copilot'));
+});
 afterEach(async () => {
   for (const dispose of cleanup.splice(0).reverse()) await dispose();
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  vi.unstubAllEnvs();
 });
 async function directory() {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'studio-projects-')));
@@ -455,7 +459,7 @@ describe('explicit multi-project execution', () => {
       workflowId: 'single',
       projects: f.projects,
     });
-    const preview = await service.previewRun(feature.id, 'session');
+    const preview = await service.previewRun(feature.id, 'session', '', false, emptyLaunch());
     expect(preview.errors).toEqual([]);
     expect(preview.sections.find((section) => section.id === 'projects')?.content).toContain(
       f.projects[1].path,
