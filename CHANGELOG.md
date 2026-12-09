@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.0 — Pipelines lisibles, backlog et preuves
+
+- Pipelines : contrastes renforcés en clair et sombre ; vue Exécutions conservée par défaut, catalogue alternatif avec dernier état de chaque pipeline et ouverture de son historique.
+- Étapes : détail visible au clic, navigation parent/sous-étapes, erreurs et journaux paginés à la demande ; un élément sans journal garde un vrai détail.
+- Backlog Azure : arborescence parent/enfants, dépendances, exploration d’une famille et accès depuis le détail d’un ticket.
+- Découpage : propositions modifiables depuis les critères ou préparées avec un agent, aperçu validé par Azure avant confirmation ; création des enfants et dépendances, contrôle de révision et journal des créations partielles empêchant le rejeu du même lot.
+- Critères & preuves : tests, captures et validations des sessions liées, constat humain par critère, preuves absentes ou périmées explicites et historique des critères retirés. Grille conservée localement par projet Azure, sans modification silencieuse des critères du ticket.
+
 ## 2.2.0 — Azure DevOps : suivre, comprendre, vérifier
 
 - Pipelines : exécutions paginées, étapes, journaux bornés, tests en échec, artefacts et comparaison au dernier succès de la branche ; demande de diagnostic modifiable avant création de session.

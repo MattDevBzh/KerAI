@@ -2,23 +2,23 @@
 
 ## KerAI Desktop
 
-La version **v2.2.0** ajoute les pipelines Azure, les blocages expliqués des PR, le suivi jusqu’en production et la boîte « À ton attention », sur Windows x64 et macOS.
+La version **v2.3.0** renforce les contrastes des pipelines, ajoute leur catalogue et les détails d’étapes, le backlog hiérarchique et les critères reliés aux preuves, sur Windows x64 et macOS.
 
 | Système             | Téléchargement                                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
-| Windows x64         | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/KerAI-2.2.0-win-x64.exe) |
-| macOS Apple Silicon | [DMG arm64](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/KerAI-2.2.0-mac-arm64.dmg)      |
-| macOS Intel         | [DMG x64](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/KerAI-2.2.0-mac-x64.dmg)          |
+| Windows x64         | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-win-x64.exe) |
+| macOS Apple Silicon | [DMG arm64](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-mac-arm64.dmg)      |
+| macOS Intel         | [DMG x64](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-mac-x64.dmg)          |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Cette version se met à jour manuellement depuis GitHub.
 
-Vérifie les fichiers téléchargés avec le [SHA256SUMS 2.2.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/SHA256SUMS). Sur macOS, utilise `shasum -a 256` suivi du chemin du fichier. Sur Windows, utilise `Get-FileHash -Algorithm SHA256` suivi du chemin.
+Vérifie les fichiers téléchargés avec le [SHA256SUMS 2.3.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/SHA256SUMS). Sur macOS, utilise `shasum -a 256` suivi du chemin du fichier. Sur Windows, utilise `Get-FileHash -Algorithm SHA256` suivi du chemin.
 
-[Installer et migrer ses données](../docs/DESKTOP.md) · [Notes de version](../docs/releases/v2.2.0.md) · [Version 2.2.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.2.0)
+[Installer et migrer ses données](../docs/DESKTOP.md) · [Notes de version](../docs/releases/v2.3.0.md) · [Version 2.3.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.3.0)
 
 ## Extension Feature Studio pour VS Code
 
-Pour préparer l’import dans KerAI Desktop, installe le paquet de transition dans ton profil VS Code d’origine. Recharge VS Code et lance la commande **Feature Studio : exporter les préférences vers KerAI Desktop**. [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/feature-studio-2.2.0.vsix) · [Procédure d’import](../docs/DESKTOP.md#importer-depuis-feature-studio)
+Pour préparer l’import dans KerAI Desktop, installe le paquet de transition dans ton profil VS Code d’origine. Recharge VS Code et lance la commande **Feature Studio : exporter les préférences vers KerAI Desktop**. [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/feature-studio-2.3.0.vsix) · [Procédure d’import](../docs/DESKTOP.md#importer-depuis-feature-studio)
 
 Les anciennes versions de l’extension sont disponibles dans l’historique GitHub. Utilise **Extensions → Installer à partir du VSIX…**, puis recharge la fenêtre. Les paquets et le `SHA256SUMS` suivis dans ce dossier concernent les versions historiques jusqu’à la v1.1.1. [Releases GitHub historiques](https://github.com/MattDevBzh/KerAI/releases)
 

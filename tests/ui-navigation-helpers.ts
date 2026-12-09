@@ -19,6 +19,7 @@ export async function navigate(page: Page, name: string) {
     : [
           'Vue d’ensemble',
           'Tickets',
+          'Backlog',
           'PR',
           'Pipelines',
           'Production',

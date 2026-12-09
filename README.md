@@ -8,15 +8,15 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.2.0`                                                                                            |
+| Système                               | Version `v2.3.0`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/KerAI-2.2.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/KerAI-2.2.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/KerAI-2.2.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
-[Version 2.2.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.2.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.2.0/SHA256SUMS) · [Notes de version](docs/releases/v2.2.0.md)
+[Version 2.3.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.3.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/SHA256SUMS) · [Notes de version](docs/releases/v2.3.0.md)
 
 ## DevOps, du ticket à la production
 

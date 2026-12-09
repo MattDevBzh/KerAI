@@ -9,7 +9,15 @@ export function DevOpsHeading({
   state,
   children,
 }: {
-  kind: 'overview' | 'tickets' | 'prs' | 'delivery' | 'pipelines' | 'production' | 'inbox';
+  kind:
+    | 'overview'
+    | 'tickets'
+    | 'prs'
+    | 'delivery'
+    | 'pipelines'
+    | 'production'
+    | 'inbox'
+    | 'backlog';
   title: string;
   subtitle: string;
   state: DevOpsState;
@@ -23,6 +31,7 @@ export function DevOpsHeading({
     pipelines: Workflow,
     production: Rocket,
     inbox: Inbox,
+    backlog: Tickets,
   }[kind];
   return (
     <header className={`ops-heading ops-heading-${kind}`}>

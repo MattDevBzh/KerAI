@@ -46,7 +46,7 @@ const data: DevOpsState = {
       },
     ],
     pipelines: {
-      items: [{ id: 3, name: 'Application · CI', path: '', url: build.url }],
+      items: [{ id: 3, name: 'Application · CI', path: '', url: build.url, latestBuild: build }],
       fetchedAt: now,
       notices: [],
     },
@@ -224,6 +224,8 @@ async function hosted(page: Page, view: string, patch: Partial<DevOpsState> = {}
                 text: 'Tests: 1 failed. Expected enabled, received disabled.',
                 fetchedAt: '2026-12-09T10:00:00Z',
               };
+            if (message.type === 'devopsOperationsBuilds' && ops.builds)
+              ops.builds.pipelineId = message.pipelineId;
             if (message.type === 'devopsOperationsReceipt') {
               const item = ops.inbox!.items.find((i) => i.id === message.id)!;
               if (message.action === 'read') item.read = true;
@@ -283,10 +285,11 @@ test('pipelines : détails, journaux et diagnostic éditable sans lancement auto
 }) => {
   await hosted(page, 'devops-pipelines');
   await expect(page.getByRole('heading', { name: 'Pipelines', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Journal', exact: true }).click();
+  await page.getByRole('button', { name: /Détail de l’étape.*Test/ }).click();
   await expect(page.getByRole('region', { name: 'Journal consulté' })).toContainText(
     'Expected enabled',
   );
+  await page.getByRole('dialog').getByRole('button', { name: 'Fermer', exact: true }).click();
   await page.getByRole('button', { name: 'Préparer un diagnostic', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Préparer le diagnostic' });
   await dialog.getByLabel('Titre', { exact: true }).fill('Corriger le formulaire');
@@ -306,6 +309,59 @@ test('pipelines : recherche locale et filtre des échecs', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Aucune exécution dans cette vue' }),
   ).toBeVisible();
+});
+test('pipelines : vue exécutions par défaut, catalogue et historique sur demande', async ({
+  page,
+}, info) => {
+  await hosted(page, 'devops-pipelines');
+  await expect(page.getByRole('button', { name: 'Exécutions', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Par pipeline', exact: true }).click();
+  const catalogue = page.getByRole('region', { name: 'Liste des pipelines' });
+  await expect(catalogue).toContainText('Application · CI');
+  await expect(catalogue).toContainText('Échec');
+  await page.evaluate(() => window.postMessage({ type: 'themeState', theme: 'jardin-clair' }, '*'));
+  await page.screenshot({ path: info.outputPath('pipeline-catalogue-light.png'), fullPage: true });
+  await catalogue.getByRole('button').click();
+  expect((await messages(page)).find((m) => m.type === 'devopsOperationsBuilds')).toMatchObject({
+    pipelineId: 3,
+  });
+  await expect(page.getByRole('heading', { name: 'Application · CI · Historique' })).toBeVisible();
+  await page.getByRole('button', { name: '← Tous les pipelines' }).click();
+  await expect(catalogue).toBeVisible();
+  await page.setViewportSize({ width: 520, height: 900 });
+  await page.evaluate(() =>
+    window.postMessage({ type: 'themeState', theme: 'jardin-sombre' }, '*'),
+  );
+  await page.screenshot({
+    path: info.outputPath('pipeline-catalogue-narrow-dark.png'),
+    fullPage: true,
+  });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2),
+  ).toBe(true);
+});
+test('pipelines : une étape sans journal ouvre son détail et ne réaffiche pas un autre log', async ({
+  page,
+}, info) => {
+  const ops = structuredClone(data.operations!);
+  ops.build!.steps[1].parentId = 'one';
+  await hosted(page, 'devops-pipelines', { operations: ops });
+  await page.getByRole('button', { name: /Détail de l’étape.*Test/ }).click();
+  await expect(page.getByRole('dialog')).toContainText('Expected enabled');
+  await page.getByRole('dialog').getByRole('button', { name: '← Compiler l’application' }).click();
+  const stage = page.getByRole('dialog', { name: 'Compiler l’application' });
+  await expect(stage).toContainText('Aucun journal associé');
+  await expect(stage).not.toContainText('Expected enabled');
+  await expect(stage.getByRole('region', { name: 'Sous-étapes' })).toContainText(
+    'Tests du parcours',
+  );
+  await stage.getByRole('region', { name: 'Sous-étapes' }).getByRole('button').click();
+  await page.screenshot({ path: info.outputPath('pipeline-step-log.png'), fullPage: true });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 test('production : une étape réussie reste distincte d’une version servie différente', async ({
   page,

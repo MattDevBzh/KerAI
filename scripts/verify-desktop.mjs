@@ -83,6 +83,9 @@ for (const marker of [
   'devopsOperationsReadiness',
   'devopsOperationsVerify',
   'devopsOperationsInbox',
+  'devopsBacklogLoad',
+  'devopsBacklogApply',
+  'devopsBacklogReview',
 ])
   assert.ok(main.includes(marker) && ui.includes(marker), `Missing DevOps message ${marker}`);
 for (const marker of [
@@ -91,6 +94,10 @@ for (const marker of [
   'delivery-dossier',
   'delivery-diff-view',
   'operations-build-list',
+  'pipeline-catalogue',
+  'pipeline-step-dialog',
+  'backlog-browser',
+  'backlog-criterion-row',
   'operations-environment-history',
   'operations-inbox-list',
   'pr-readiness',

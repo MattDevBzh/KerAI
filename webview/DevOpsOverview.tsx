@@ -92,6 +92,7 @@ export function DevOpsOverview({
           <div className="devops-actions operations-shortcuts">
             <button onClick={() => onNavigate?.('devops-pipelines')}>Suivre les pipelines</button>
             <button onClick={() => onNavigate?.('devops-production')}>Jusqu’en production</button>
+            <button onClick={() => onNavigate?.('devops-backlog')}>Backlog et critères</button>
             <button onClick={() => onNavigate?.('devops-inbox')}>À ton attention</button>
           </div>
         )}

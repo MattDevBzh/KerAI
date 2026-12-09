@@ -3,6 +3,7 @@ import { pullRequestSettingsSchema, prReviewersSchema } from './pullRequestSchem
 import { ticketFiltersSchema, ticketDevelopmentPlanSchema } from './devopsTicketSchemas';
 import { z } from 'zod';
 import { devOpsOperationsVariants } from './devopsOperationsSchemas';
+import { devOpsBacklogVariants } from './devopsBacklogSchemas';
 export const devOpsConfigSchema = z
   .object({
     provider: z.enum(['azure-devops', 'github']).optional(),
@@ -26,6 +27,7 @@ const ticketId = z.number().int().positive(),
   featureId = z.string().min(1).max(150),
   fingerprint = z.string().regex(/^[a-f0-9]{64}$/);
 export const devOpsMessageVariants = [
+  ...devOpsBacklogVariants,
   ...devOpsOperationsVariants,
   ...prAdministrationMessageVariants,
   z

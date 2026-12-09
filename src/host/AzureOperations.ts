@@ -105,6 +105,7 @@ export class AzureOperations {
       repositoryType: 'TfsGit',
       $top: '50',
       includeAllProperties: 'true',
+      includeLatestBuilds: 'true',
       ...(continuation ? { continuationToken: continuation } : {}),
     });
     const rows = opRows(response.data).slice(0, 50);
@@ -118,6 +119,9 @@ export class AzureOperations {
           name: opText(raw.name),
           path: opText(raw.path),
           url: `${this.base}/_build?definitionId=${id}`,
+          latestBuild: opId(opObject(raw.latestBuild).id)
+            ? this.parseBuild({ ...opObject(raw.latestBuild), definition: { id, name: raw.name } })
+            : undefined,
         };
       }),
       continuation: response.continuation,

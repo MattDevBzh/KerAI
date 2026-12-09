@@ -45,6 +45,7 @@ export interface DevOpsUIProps {
   onNavigate?: (
     view:
       | 'devops-tickets'
+      | 'devops-backlog'
       | 'devops-prs'
       | 'delivery'
       | 'devops-pipelines'

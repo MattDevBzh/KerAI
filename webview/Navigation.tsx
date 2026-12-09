@@ -18,6 +18,7 @@ import {
   PanelsTopLeft,
   Settings,
   Tickets,
+  ListTree,
   Trophy,
   Workflow,
   Inbox,
@@ -42,6 +43,7 @@ export const navigationScreens = [
   { id: 'usage', label: 'Consommation', icon: BarChart3 },
   { id: 'devops', label: 'Vue d’ensemble', icon: FolderGit2 },
   { id: 'devops-tickets', label: 'Tickets', icon: Tickets },
+  { id: 'devops-backlog', label: 'Backlog', icon: ListTree },
   { id: 'devops-prs', label: 'PR', icon: GitPullRequest },
   { id: 'devops-pipelines', label: 'Pipelines', icon: Workflow },
   { id: 'devops-production', label: 'Production', icon: Rocket },
@@ -85,6 +87,7 @@ const navigationGroups = [
     views: [
       'devops',
       'devops-tickets',
+      'devops-backlog',
       'devops-prs',
       'devops-pipelines',
       'devops-production',

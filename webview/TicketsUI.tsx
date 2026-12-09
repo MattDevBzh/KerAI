@@ -41,6 +41,7 @@ type Props = {
   onConfigure: () => void;
   onMission?: DevOpsMission;
   onTraceTicket?: (id: number) => void;
+  onBacklog?: (id: number) => void;
 };
 export function TicketsUI({
   active,
@@ -51,6 +52,7 @@ export function TicketsUI({
   onConfigure,
   onMission,
   onTraceTicket,
+  onBacklog,
 }: Props) {
   const scopeKey = state.config ? ticketProjectKey(state.config) : '';
   const [filters, setFilters] = useState<TicketFilters>(() =>
@@ -659,6 +661,17 @@ export function TicketsUI({
                 ) : null;
               })()}
               <div className="ticket-dialog-footer">
+                {onBacklog && state.config?.provider !== 'github' && (
+                  <button
+                    disabled={state.busy}
+                    onClick={() => {
+                      setModal(null);
+                      onBacklog(detail.id);
+                    }}
+                  >
+                    Backlog et critères
+                  </button>
+                )}
                 {onTraceTicket && state.config?.provider !== 'github' && (
                   <button disabled={state.busy} onClick={() => onTraceTicket(detail.id)}>
                     Suivre jusqu’en production

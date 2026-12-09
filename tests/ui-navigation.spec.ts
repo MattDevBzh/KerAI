@@ -74,6 +74,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   for (const name of [
     'Vue d’ensemble',
     'Tickets',
+    'Backlog',
     'PR',
     'Pipelines',
     'Production',
@@ -104,6 +105,7 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
   await expect(nav.getByRole('button')).toHaveText([
     'Vue d’ensemble',
     'Tickets',
+    'Backlog',
     'PR',
     'Pipelines',
     'Production',

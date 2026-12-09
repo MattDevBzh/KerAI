@@ -36,10 +36,23 @@ Marque les éléments lus/non lus ou reporte-les d’une heure. Les préférence
 
 Ces nouveaux parcours utilisent des lectures Azure. Les droits Code, Build, Test et d’accès aux environnements doivent être disponibles selon les écrans. Les erreurs 401/403 et les lectures partielles sont affichées. Les requêtes d’une collecte d’opérations sont limitées dans le temps. Les lectures n’acquièrent pas le verrou de mutation du dépôt et peuvent fonctionner pendant une session d’agent ; les commandes existantes d’écriture restent soumises à leurs validations.
 
-## Lot 2 — prévu séparément
+## Backlog et critères — lot 2
 
-- **4. Backlog en arborescence** : parents/enfants, dépendances et découpage proposé, modifiable avant création des tickets et de leurs relations.
-- **6. Critères d’acceptation reliés aux preuves** : tests, captures et validations manuelles associés à chaque critère, avec preuves absentes ou périmées explicites.
+**Backlog** affiche les parents/enfants et les dépendances du projet. La vue initiale charge les 200 tickets les plus récemment modifiés ; **Explorer toute la famille** suit parents et enfants dans la limite de 200 éléments et cinq collectes. Les relations hors de la vue gardent leur numéro. Les liens externes et les tickets hors du projet ne sont pas suivis. Le détail d’un ticket propose aussi **Backlog et critères**.
+
+Dans **Découper**, **Proposer depuis les critères** prépare jusqu’à dix enfants modifiables. Tu peux aussi préparer une session de cadrage avec un agent, puis reprendre sa proposition dans le formulaire. Choisis les types disponibles dans ton projet, les titres, descriptions, critères et dépendances envers les propositions précédentes. **Vérifier et préparer l’aperçu** fait valider les champs par Azure sans créer de ticket ; **Confirmer la création dans Azure** ouvre la confirmation détaillée. Le parent est relu avant et après cette confirmation. Les règles Azure et les droits Work Items en écriture s’appliquent : un type avec champs obligatoires supplémentaires peut refuser l’aperçu et nécessiter une création dans Azure.
+
+Chaque enfant est créé avec son lien parent et, si demandé, son prédécesseur. Le lot n’est pas transactionnel : son journal conserve les IDs confirmés après chaque création. Un lot déjà tenté ne peut pas être rejoué. Après une interruption ou une réponse perdue, vérifie Azure avant de préparer uniquement les éléments manquants. Les journaux persistent au redémarrage, jusqu’à 100 lots tentés ; aucun nettoyage automatique ne supprime ces reçus.
+
+Dans **Critères & preuves**, la grille reprend les lignes non vides des critères Azure (100 au maximum). Relie des tests, captures ou validations provenant des sessions associées à ce ticket, ouvre leur dossier pour contrôler les sources, puis consigne une décision humaine accompagnée d’un constat. Une validation manuelle sans fichier est également possible et indiquée comme telle. La sélection d’un test réussi ne valide jamais le critère à elle seule. Les tests et captures navigateur non contrôlés dans leur dossier restent à revérifier ; les images jointes restent des observations à examiner manuellement.
+
+Les revues sont conservées dans KerAI par projet Azure, indépendamment du dépôt. **Actualiser les preuves** relit les critères et les sources : critère modifié, preuve absente, résultat changé, incomplet ou périmé imposent une nouvelle revue. Les critères retirés conservent leurs anciennes revues à part. Cette grille locale ne publie pas ses verdicts dans Azure et n’affirme pas que tous les tests de l’application ou la recette métier sont passés.
+
+### Deux affichages des pipelines
+
+**Exécutions** reste l’affichage par défaut. **Par pipeline** présente chaque définition avec la dernière exécution renvoyée par Azure, son état, sa branche et sa date ; clique sur la ligne pour ouvrir l’historique paginé. L’absence de dernière exécution accessible reste explicite. La liste ne déduit pas le dernier état à partir de la seule page globale des builds.
+
+Clique sur n’importe quelle étape de progression pour ouvrir son détail : statut, horaires, erreurs, parent et sous-étapes. Les journaux, lorsqu’ils existent, se chargent dans cette fenêtre avec navigation par blocs de 500 lignes et bouton de nouvelle lecture. Une étape sans journal affiche ses informations et ses sous-étapes.
 
 La préparation de versions automatisée (proposition 7) et les onglets détachables restent hors de ces deux lots.
 

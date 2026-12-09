@@ -247,6 +247,16 @@ describe('Azure DevOps operations', () => {
     expect(result.continuation).toBe('next&secret');
     expect(f.calls.at(-1)!.url.searchParams.get('continuationToken')).toBe('page&2');
   });
+  it('requests the latest build of each definition without relying on the global execution page', async () => {
+    const f = await fixture((url) =>
+      url.pathname.endsWith('/build/definitions')
+        ? response({ value: [{ id: 3, name: 'Application', repository, latestBuild: build(987) }] })
+        : undefined,
+    );
+    const result = await f.ops.pipelines();
+    expect(result.items[0].latestBuild).toMatchObject({ id: 987, pipelineId: 3, result: 'failed' });
+    expect(f.calls.at(-1)?.url.searchParams.get('includeLatestBuilds')).toBe('true');
+  });
   it('treats a failed required policy as a blocker without modifying Azure', async () => {
     const f = await fixture();
     const result = await inspectPrReadiness(f.ops, 7);

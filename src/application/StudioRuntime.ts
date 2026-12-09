@@ -47,7 +47,7 @@ import { type TicketTarget } from '../shared/devopsTickets';
 import { documentFormatLabels } from '../shared/documentation';
 import { DRAGON_BALL_UNLOCK_KEY } from '../shared/dragonBall';
 import { observationHtml, observationMarkdown } from '../shared/observationReport';
-import { proofDossierMarkdown } from '../shared/proofs';
+import { proofDossier, proofDossierMarkdown } from '../shared/proofs';
 import { rewardById, themeReward, unlockedRewards } from '../shared/rewards';
 import { sessionMarkdown } from '../shared/sessionExport';
 import { allFeatures, configurationSteps } from '../shared/subplans';
@@ -347,6 +347,21 @@ export function createStudioRuntime(
           }),
         getPrSessionContext: ({ featureId, devops }) =>
           prSessionContext(deliveryOwner(featureId).feature, devops),
+        proofSources: (featureId) => {
+          const feature = deliveryOwner(featureId).feature;
+          return proofDossier(feature).sources.map((source) =>
+            (source.kind === 'test' || source.navigationCaptureId) &&
+            !feature.proofChecks?.[source.id] &&
+            source.state === 'observed'
+              ? {
+                  ...source,
+                  state: 'recheck' as const,
+                  reason:
+                    'Contrôle le dossier de preuves de la session avant de réutiliser ce résultat.',
+                }
+              : source,
+          );
+        },
         generatePrAdministration: async (input) => {
           const { feature } = deliveryOwner(input.featureId);
           const registry = await next.registry.load();

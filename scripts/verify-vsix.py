@@ -31,9 +31,9 @@ def verify(vsix, root, extract=None, match_build=False):
         ui_members = [name for name in names if name.startswith('extension/dist/webview/assets/') and name.endswith('.js')]
         assert 'extension/dist/webview/assets/app.js' in ui_members
         ui = b'\n'.join(archive.read(name) for name in ui_members)
-        for marker in ('devopsSearchPrs', 'devopsInspectPr', 'devopsUpdateTicket', 'devopsReplyPr', 'devopsOperationsBuild', 'devopsOperationsReadiness', 'devopsOperationsVerify', 'devopsOperationsInbox'):
+        for marker in ('devopsSearchPrs', 'devopsInspectPr', 'devopsUpdateTicket', 'devopsReplyPr', 'devopsOperationsBuild', 'devopsOperationsReadiness', 'devopsOperationsVerify', 'devopsOperationsInbox', 'devopsBacklogLoad', 'devopsBacklogApply', 'devopsBacklogReview'):
             assert marker.encode() in host and marker.encode() in ui, f'{marker} missing from DevOps package'
-        for marker in ('pr-desk', 'ticket-assistant', 'delivery-dossier', 'delivery-diff-view', 'operations-build-list', 'operations-environment-history', 'operations-inbox-list', 'pr-readiness'):
+        for marker in ('pr-desk', 'ticket-assistant', 'delivery-dossier', 'delivery-diff-view', 'operations-build-list', 'pipeline-catalogue', 'pipeline-step-dialog', 'backlog-browser', 'backlog-criterion-row', 'operations-environment-history', 'operations-inbox-list', 'pr-readiness'):
             assert marker.encode() in ui, f'{marker} missing from DevOps interface'
         assert archive.read('extension/docs/DEVOPS.md') == (root / 'docs/DEVOPS.md').read_bytes()
         for marker in ('setReward', 'unlockDragonBall', 'setLivingHq', 'resolveOptionalStep', 'pairAction', 'setPermissionMode', 'previewAutopilot', 'autopilotSaved'):

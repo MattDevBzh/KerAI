@@ -9,6 +9,7 @@ export interface PipelineSummary {
   name: string;
   path: string;
   url: string;
+  latestBuild?: PipelineBuild;
 }
 export interface PipelineBuild {
   id: number;

@@ -72,6 +72,9 @@ const DevOpsUI = deferred(() => import('./DevOpsUI').then((module) => module.Dev
 const DevOpsPipelines = deferred(() =>
   import('./DevOpsPipelines').then((module) => module.DevOpsPipelines),
 );
+const DevOpsBacklogUI = deferred(() =>
+  import('./DevOpsBacklogUI').then((module) => module.DevOpsBacklogUI),
+);
 const DevOpsDeployments = deferred(() =>
   import('./DevOpsDeployments').then((module) => module.DevOpsDeployments),
 );
@@ -132,6 +135,7 @@ const projectScopedViews = new Set<View>([
   'devops-prs',
   'devops-tickets',
   'devops-pipelines',
+  'devops-backlog',
   'devops-production',
   'devops-inbox',
 ]);
@@ -1027,15 +1031,17 @@ export default function App() {
               />
             </div>
           )}
-          {(['devops-pipelines', 'devops-production', 'devops-inbox'] as View[])
+          {(['devops-pipelines', 'devops-production', 'devops-inbox', 'devops-backlog'] as View[])
             .filter((v) => view === v)
             .map((v) => {
               const Screen =
                 v === 'devops-pipelines'
                   ? DevOpsPipelines
-                  : v === 'devops-production'
-                    ? DevOpsDeployments
-                    : DevOpsInboxUI;
+                  : v === 'devops-backlog'
+                    ? DevOpsBacklogUI
+                    : v === 'devops-production'
+                      ? DevOpsDeployments
+                      : DevOpsInboxUI;
               return (
                 <Screen
                   key={`${v}:${state.projectCatalog?.activeProjectId ?? state.workspace.path}`}
@@ -1077,6 +1083,10 @@ export default function App() {
             .map((dashboardView) => (
               <div hidden={view !== dashboardView} key={dashboardView}>
                 <DevOpsDashboard
+                  onBacklog={(id) => {
+                    chooseView('devops-backlog');
+                    setOperationsTarget({ ticketId: id, scope: deliveryScope(devops) });
+                  }}
                   onTraceTicket={(id) => {
                     chooseView('devops-production');
                     setOperationsTarget({ ticketId: id, scope: deliveryScope(devops) });

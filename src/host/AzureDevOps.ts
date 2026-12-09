@@ -19,6 +19,7 @@ import { devOpsConfigSchema } from '../core/devopsSchemas';
 import type { DevOpsConfig, DevOpsPullRequest, DevOpsTicket } from '../shared/devops';
 import { DevOpsInspector } from './DevOpsInspector';
 import { AzureOperations } from './AzureOperations';
+import { AzureBacklog } from './AzureBacklog';
 export interface SecretStore {
   get(key: string): PromiseLike<string | undefined>;
   store(key: string, value: string): PromiseLike<void>;
@@ -183,10 +184,7 @@ export class AzureDevOps {
         headers: {
           Authorization: `Basic ${Buffer.from(':' + token).toString('base64')}`,
           Accept: format === 'text' ? 'text/plain' : 'application/json',
-          'Content-Type':
-            Array.isArray(body) && method === 'PATCH'
-              ? 'application/json-patch+json'
-              : 'application/json',
+          'Content-Type': Array.isArray(body) ? 'application/json-patch+json' : 'application/json',
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: signal
@@ -315,6 +313,20 @@ export class AzureDevOps {
           (await this.request(url(route, query), undefined, signal, undefined, 'text')).data
             .content,
         ),
+    );
+  }
+  async backlog() {
+    await this.resolveProjectName();
+    return new AzureBacklog(
+      this.config,
+      this.projectName ?? this.config.project,
+      async (route, body, query) =>
+        (
+          await this.request(
+            `${this.base()}/_apis/${route}?${new URLSearchParams({ 'api-version': '7.1', ...query })}`,
+            body,
+          )
+        ).data,
     );
   }
   async currentIdentity() {

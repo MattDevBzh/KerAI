@@ -2,6 +2,162 @@
   max-width: 1540px;
   gap: 20px;
 }
+.operations-view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 5px;
+  width: fit-content;
+  border: 1px solid color-mix(in srgb, var(--fg) 28%, var(--panel));
+  border-radius: 10px;
+  background: var(--panel);
+}
+.operations-view-switch button {
+  border: 0;
+  padding: 10px 18px;
+  font-weight: 650;
+  background: transparent;
+  color: var(--fg);
+}
+.operations-view-switch button[aria-pressed='true'] {
+  background: var(--fg);
+  color: var(--panel);
+}
+.devops-pipelines .operations-build,
+.devops-pipelines .operations-detail,
+.devops-pipelines .operations-toolbar,
+.devops-pipelines .operations-stats {
+  border-color: color-mix(in srgb, var(--fg) 28%, var(--panel));
+}
+.devops-pipelines .operations-build.selected {
+  background: color-mix(in srgb, var(--lavender) 20%, var(--panel));
+  border-color: var(--lavender);
+  box-shadow: inset 4px 0 var(--lavender);
+}
+.devops-pipelines .operations-build strong {
+  font-size: 15px;
+}
+.devops-pipelines .operations-build p,
+.devops-pipelines .operations-build footer,
+.devops-pipelines .operations-stats span {
+  color: var(--fg);
+  font-size: 12px;
+}
+.devops-pipelines .operations-status.tone-success,
+.pipeline-step-dialog .tone-success {
+  background: #12613a;
+  color: #fff;
+  border-color: #12613a;
+}
+.devops-pipelines .operations-status.tone-danger,
+.pipeline-step-dialog .tone-danger {
+  background: #9b2135;
+  color: #fff;
+  border-color: #9b2135;
+}
+.devops-pipelines .operations-status.tone-active,
+.pipeline-step-dialog .tone-active {
+  background: #3150a2;
+  color: #fff;
+  border-color: #3150a2;
+}
+.devops-pipelines .operations-status.tone-neutral,
+.pipeline-step-dialog .tone-neutral {
+  background: var(--panel);
+  color: var(--fg);
+  border-color: currentColor;
+}
+.pipeline-catalogue {
+  border: 1px solid color-mix(in srgb, var(--fg) 28%, var(--panel));
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.pipeline-catalogue > p {
+  padding: 0 20px;
+}
+.devops-pipelines .pipeline-catalogue-row {
+  display: grid;
+  grid-template-columns: 24px minmax(180px, 1fr) minmax(120px, 0.6fr) minmax(160px, 1fr) 20px;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--fg) 20%, var(--panel));
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  padding: 22px;
+}
+.pipeline-catalogue-row:hover {
+  background: color-mix(in srgb, var(--lavender) 14%, var(--panel));
+}
+.pipeline-catalogue-row strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.pipeline-catalogue-row small {
+  display: block;
+  font-size: 12px;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.pipeline-catalogue-row .operations-status {
+  justify-self: start;
+}
+.pipeline-no-run {
+  grid-column: span 2;
+}
+.devops-pipelines .pipeline-step,
+.pipeline-step-dialog .pipeline-step {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--fg) 28%, var(--panel));
+}
+.pipeline-step strong {
+  flex: 1;
+  min-width: 150px;
+  font-size: 14px;
+}
+.pipeline-step > span:last-child {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.pipeline-step-dialog {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.pipeline-step-dialog .operations-log pre {
+  background: #111827;
+  color: #f3f4f6;
+  padding: 20px;
+}
+.pipeline-step-dialog .pipeline-step {
+  margin: 8px 0;
+}
+@media (max-width: 900px) {
+  .devops-pipelines .pipeline-catalogue-row {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px;
+  }
+  .pipeline-catalogue-row > span:nth-last-child(2) {
+    grid-column: 2;
+  }
+  .pipeline-catalogue-row > svg:last-child {
+    display: none;
+  }
+}
 .devops-operations .ops-heading {
   display: flex;
   justify-content: space-between;

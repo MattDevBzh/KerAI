@@ -46,6 +46,9 @@ import type {
 import { parsePullRequestUrl } from '../shared/reviews';
 import { AzureDevOps, detectAzureRemote, projectKey, type SecretStore } from './AzureDevOps';
 import { DeliveryService } from './DeliveryService';
+import { backlogPreferencesSchema } from '../core/devopsBacklogSchemas';
+import type { BacklogPreferences, DevOpsBacklogMessage } from '../shared/devopsBacklog';
+import { criterionSource, handleDevOpsBacklog } from './DevOpsBacklog';
 const linkSchema = z
   .object({
     featureId: z.string().max(150),
@@ -71,6 +74,7 @@ const storedSchema = z
     version: z.literal(1),
     prAdministration: prAdministrationRecordsSchema.optional(),
     operationsByRepository: z.record(z.string().max(700), operationsPreferencesSchema).optional(),
+    backlogByProject: z.record(z.string().max(500), backlogPreferencesSchema).optional(),
     deliveryFeatureId: z.string().max(150).optional(),
     prSettingsByRepository: z.record(z.string().max(700), pullRequestSettingsSchema).optional(),
     ticketFiltersByProject: z.record(z.string().max(500), ticketFiltersSchema).optional(),
@@ -136,6 +140,7 @@ export interface DevOpsControllerOptions {
   ensureFeatureSaved?: (id: string) => Promise<void>;
   openFeature?: (id: string) => Promise<void>;
   features: () => Array<{ id: string; title: string; ticketSource?: TicketSourceSnapshot }>;
+  proofSources?: (featureId: string) => import('../shared/proofs').ProofEntry[];
   delivery?: DeliveryService;
   http?: typeof fetch;
 }
@@ -151,6 +156,7 @@ export class DevOpsController {
   };
   private ticketFiltersByProject: Record<string, TicketFilters> = {};
   private operationsByRepository: Record<string, OperationsPreferences> = {};
+  private backlogByProject: Record<string, BacklogPreferences> = {};
   private prSettingsByRepository: Record<string, PullRequestSettings> = {};
   private generationAbort?: AbortController;
   private administration: PrAdministrationService;
@@ -229,6 +235,7 @@ export class DevOpsController {
         version: 1,
         prAdministration: this.administration.records,
         operationsByRepository: this.operationsByRepository,
+        backlogByProject: this.backlogByProject,
         deliveryFeatureId: this.state.deliverySession?.featureId,
         ticketFiltersByProject: this.ticketFiltersByProject,
         prSettingsByRepository: this.prSettingsByRepository,
@@ -338,6 +345,7 @@ export class DevOpsController {
         deliveryFeatureId = stored.deliveryFeatureId;
         this.state.config = stored.config;
         this.operationsByRepository = stored.operationsByRepository ?? {};
+        this.backlogByProject = stored.backlogByProject ?? {};
         this.restoreOperations();
         this.prSettingsByRepository = stored.prSettingsByRepository ?? {};
         this.ticketFiltersByProject = stored.ticketFiltersByProject ?? {};
@@ -676,6 +684,7 @@ export class DevOpsController {
     this.state.refreshedAt = new Date().toISOString();
   }
   private clearDashboard() {
+    this.state.backlog = undefined;
     this.restoreOperations();
     this.state.prInbox = undefined;
     this.state.prInspection = undefined;
@@ -726,7 +735,10 @@ export class DevOpsController {
     try {
       if (this.state.busy || this.initialization)
         throw new Error('Attends la fin de l’opération de livraison en cours.');
-      if (message.type.startsWith('devopsOperations')) {
+      if (
+        message.type.startsWith('devopsOperations') ||
+        ['devopsBacklogLoad', 'devopsBacklogCriteria'].includes(message.type)
+      ) {
         if (this.options.assertReadable) this.options.assertReadable();
         else this.options.guard();
       } else this.options.guard();
@@ -765,6 +777,53 @@ export class DevOpsController {
     this.publish();
     let openFeatureId: string | undefined;
     try {
+      if (message.type.startsWith('devopsBacklog')) {
+        if (
+          !this.state.authenticated ||
+          !this.state.config ||
+          this.state.config.provider === 'github'
+        )
+          throw new Error('Connecte un projet Azure DevOps pour ouvrir le backlog.');
+        const key = ticketProjectKey(this.state.config);
+        const preferences = (this.backlogByProject[key] ??= { plans: [], reviews: {} });
+        this.state.backlog ??= {
+          items: [],
+          types: [],
+          notices: [],
+          plans: structuredClone(preferences.plans),
+        };
+        await handleDevOpsBacklog(message as DevOpsBacklogMessage, {
+          api: await (this.api() as AzureDevOps).backlog(),
+          state: this.state.backlog,
+          preferences,
+          guard: this.options.guard,
+          confirm: this.options.confirm,
+          save: () => this.save(),
+          publish: () => this.publish(),
+          sources: (ticketId) =>
+            this.options
+              .features()
+              .filter((feature) =>
+                this.state.links.some(
+                  (link) =>
+                    link.featureId === feature.id &&
+                    link.ticketId === ticketId &&
+                    (link.ticketProjectKey ?? ticketProjectKey(this.state.config!)) === key &&
+                    (link.ticketProjectKey || link.projectKey === projectKey(this.state.config!)),
+                ),
+              )
+              .flatMap((feature) => {
+                try {
+                  return (this.options.proofSources?.(feature.id) ?? [])
+                    .filter((p) => ['test', 'image', 'approval'].includes(p.kind))
+                    .map((p) => criterionSource(feature.id, feature.title, p));
+                } catch {
+                  return [];
+                }
+              })
+              .slice(0, 500),
+        });
+      }
       if (message.type.startsWith('devopsOperations')) {
         if (this.state.config?.provider === 'github')
           throw new Error(
