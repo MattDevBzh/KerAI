@@ -29,7 +29,7 @@ export async function navigate(page: Page, name: string) {
         ? 'DevOps'
         : ['Stats', 'Consommation', 'Validation'].includes(name)
           ? 'Décisions'
-          : ['Applications', 'Automatisations'].includes(name)
+          : ['Poste de dev', 'Applications', 'Automatisations'].includes(name)
             ? 'Applications'
             : 'Travail';
   // Selecting a rail group is idempotent. Do not rely on a visibility snapshot taken

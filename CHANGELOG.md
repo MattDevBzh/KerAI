@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0
+
+- Poste de dev global : projets, favoris, tags, éditeurs et Git Extensions, services locaux, dépendances, profils et Docker.
+- Présence VS Code confirmée par l’extension et états explicites quand la détection manque.
+- Logs vers Diagnostic, sondes locales et conservation des services partagés entre profils.
+- Douze thèmes et interface responsive. [Fiche de version](docs/releases/v2.6.0.md).
+
 ## 2.5.0 — Diagnostic des logs
 
 - Nouveau groupe Diagnostic : Explorer, Sources de logs, Incidents et Analyses ; surfaces contrastées dans les douze thèmes, menu repliable et petites fenêtres pris en charge.

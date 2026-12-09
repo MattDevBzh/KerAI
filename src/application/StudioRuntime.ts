@@ -1,3 +1,4 @@
+import { WorkstationService } from '../host/WorkstationService';
 import { DiagnosticService } from '../host/DiagnosticService';
 import { handleWorkshop, handleKit } from './CatalogueCommands';
 import { prSessionContext } from '../host/PrSessionContext';
@@ -227,6 +228,7 @@ export function createStudioRuntime(
   const home = path.join(hubDirectory, 'home');
   const dedicated = options.dedicated ?? true;
   const catalog = new ProjectCatalog(hubDirectory);
+  const workstation = new WorkstationService(host, catalog, (result) => send(result));
   let initialized = false;
   const hub: StudioHub = new StudioHub(
     catalog,
@@ -798,6 +800,23 @@ export function createStudioRuntime(
         raw &&
         typeof raw === 'object' &&
         'type' in raw &&
+        raw.type === 'workstation' &&
+        'requestId' in raw &&
+        typeof raw.requestId === 'string' &&
+        raw.requestId.length <= 100
+      ) {
+        send({
+          type: 'workstationResult',
+          requestId: raw.requestId,
+          error:
+            'Réglages invalides : vérifie les commandes, les ports et les dépendances des services.',
+        });
+        return;
+      }
+      if (
+        raw &&
+        typeof raw === 'object' &&
+        'type' in raw &&
         raw.type === 'diagnostic' &&
         'requestId' in raw &&
         typeof raw.requestId === 'string' &&
@@ -843,6 +862,14 @@ export function createStudioRuntime(
         return;
       }
       throw error;
+    }
+    if (message.type === 'workstation') {
+      await workstation.handle(message);
+      if (message.command.action === 'addProjects') {
+        await hub.initialize();
+        hub.publish();
+      }
+      return;
     }
     if (message.type === 'diagnostic') {
       await diagnostic.handle(message);
@@ -2920,6 +2947,7 @@ export function createStudioRuntime(
         initializing ||
           secondaryInitialization ||
           pendingCommands.size ||
+          workstation.active ||
           sessionBatchRunning ||
           discussions.state.discussions.some((d) =>
             d.messages.some((m) => m.status === 'streaming'),
@@ -2934,6 +2962,7 @@ export function createStudioRuntime(
       disposal = (async () => {
         panel?.dispose();
         dashboardPanel?.dispose();
+        await workstation.dispose();
         await diagnostic.dispose();
         await shuttingDown;
         try {

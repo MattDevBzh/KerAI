@@ -198,8 +198,12 @@ vi.mock('../src/host/DedicatedWindow', () => ({
     async prepare() {}
   },
 }));
+vi.mock('../src/host/workstation/editorPresence', () => ({
+  trackEditorPresence: () => ({ refresh() {}, dispose() {} }),
+}));
 vi.mock('../src/host/ProjectCatalog', () => ({
   ProjectCatalog: class {
+    constructor(readonly directory: string) {}
     state = {
       projects: [{ id: 'fixture', name: 'Fixture', path: '/fixture' }],
       selectedProjectIds: ['fixture'],

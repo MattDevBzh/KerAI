@@ -8,15 +8,19 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.5.0`                                                                                            |
+| Système                               | Version `v2.6.0`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/KerAI-2.5.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/KerAI-2.5.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/KerAI-2.5.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
-[Version 2.5.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.5.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/SHA256SUMS) · [Notes de version](docs/releases/v2.5.0.md)
+[Version 2.6.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.6.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/SHA256SUMS) · [Notes de version](docs/releases/v2.6.0.md)
+
+## Poste de dev, tous tes projets au même endroit
+
+Dans **Applications → Poste de dev**, retrouve les projets de la machine, leur branche et leurs favoris. Ouvre VS Code, Visual Studio ou Git Extensions sur le dépôt choisi, prépare des services et des profils de lancement, surveille les ports et la disponibilité, pilote tes conteneurs Docker locaux et envoie leurs logs vers Diagnostic. [Guide Poste de dev](docs/WORKSTATION.md).
 
 ## Diagnostic, de plusieurs jours de logs à une investigation
 

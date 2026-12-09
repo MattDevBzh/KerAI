@@ -583,6 +583,59 @@ try {
     'data-studio-theme-effective',
     'azure-clair',
   );
+  progress('global developer workstation: process, logs, project and persistence');
+  const workstation = (command) =>
+    request(
+      cockpit,
+      { type: 'workstation', requestId: randomUUID(), command },
+      'workstationResult',
+    );
+  const workstationInitial = await workstation({ action: 'snapshot' });
+  assert.equal(workstationInitial.error, undefined);
+  assert.ok(workstationInitial.snapshot.projects.some((p) => p.id === projectId));
+  const workstationConfig = workstationInitial.snapshot.config;
+  workstationConfig.services = [
+    {
+      id: 'native-service',
+      projectId,
+      name: 'Native workstation service',
+      executable: process.execPath,
+      args: [
+        '-e',
+        'console.log("2026-12-09T12:00:00Z INFO native workstation ready");setInterval(()=>{},1000)',
+      ],
+      directory: '',
+      healthUrl: '',
+      dependencies: [],
+    },
+  ];
+  assert.equal((await workstation({ action: 'save', config: workstationConfig })).error, undefined);
+  const workstationStarted = await workstation({
+    action: 'service',
+    id: 'native-service',
+    operation: 'start',
+  });
+  assert.equal(workstationStarted.error, undefined);
+  assert.equal(workstationStarted.snapshot.services[0].status, 'running');
+  const workstationLogs = await workstation({
+    action: 'logs',
+    id: 'native-service',
+    diagnostic: true,
+  });
+  assert.equal(workstationLogs.error, undefined);
+  assert.match(await readFile(workstationLogs.logPath, 'utf8'), /native workstation ready/);
+  await cockpit.getByRole('button', { name: 'Applications, navigation', exact: true }).click();
+  await cockpit.getByRole('button', { name: 'Poste de dev', exact: true }).click();
+  await expect(cockpit.getByRole('heading', { name: 'Poste de dev', level: 1 })).toBeVisible();
+  await cockpit.getByRole('button', { name: 'Services & profils', exact: false }).click();
+  await expect(
+    cockpit.getByRole('heading', { name: 'Native workstation service', exact: true }),
+  ).toBeVisible();
+  await screenshot(cockpit, 'workstation');
+  assert.equal(
+    (await workstation({ action: 'service', id: 'native-service', operation: 'stop' })).error,
+    undefined,
+  );
   progress('native diagnostic worker: multiple days and servers');
   const logA = path.join(scratch, 'api-day-1.jsonl');
   const logB = path.join(scratch, 'worker-day-2.log');
@@ -705,6 +758,14 @@ try {
   );
   assert.ok(restoredTemplates.templates.some((t) => t.id === 'desktop-smoke-canvas'));
   assert.equal(latest.workspace.trusted, true);
+  const restoredWorkstation = await request(
+    restored,
+    { type: 'workstation', requestId: randomUUID(), command: { action: 'snapshot' } },
+    'workstationResult',
+  );
+  assert.equal(restoredWorkstation.error, undefined);
+  assert.equal(restoredWorkstation.snapshot.config.services[0].id, 'native-service');
+  assert.equal(restoredWorkstation.snapshot.services[0].status, 'stopped');
   const restoredLogs = await request(
     restored,
     {

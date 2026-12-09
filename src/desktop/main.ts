@@ -250,6 +250,11 @@ async function startDesktop() {
     showSaveDialog: (options) => dialogs.showSaveDialog(options),
     openFile: (...args) => dialogs.openFile(...args),
     openFolder: (directory) => dialogs.openFolder(directory),
+    openExternal: (url) => shell.openExternal(url),
+    revealFolder: async (directory) => {
+      const error = await shell.openPath(directory);
+      if (error) throw Error(error);
+    },
     openSourceControl: (directory) => dialogs.openFolder(directory),
     openDiff: (...args) => dialogs.openDiff(...args),
     editorSelection: (roots) => dialogs.editorSelection(roots),

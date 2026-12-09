@@ -93,6 +93,10 @@ export interface HostServices {
   showSaveDialog(options: FileDialog): Promise<string | undefined>;
   openFile(file: string, options?: { preview?: boolean; media?: boolean }): Promise<void>;
   openFolder(directory: string): Promise<void>;
+  openExternal?(url: string): Promise<void>;
+  revealFolder?(directory: string): Promise<void>;
+  openTerminal?(directory: string): Promise<void>;
+  readonly editorWorkspaceFolders?: readonly string[];
   openSourceControl(directory: string): Promise<void>;
   openDiff(left: DiffSide, right: DiffSide, title: string): Promise<void>;
   editorSelection(roots: string[]): Promise<CodeSelection>;

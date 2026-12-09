@@ -146,6 +146,22 @@ export function vscodeHost(
         await vscode.commands.executeCommand('vscode.open', uri, { preview: options.preview });
       else await vscode.window.showTextDocument(uri, { preview: options?.preview });
     },
+    get editorWorkspaceFolders() {
+      return (
+        vscode.workspace.workspaceFolders
+          ?.filter((f) => f.uri.scheme === 'file')
+          .map((f) => f.uri.fsPath) || []
+      );
+    },
+    openExternal: async (url) => {
+      await vscode.env.openExternal(vscode.Uri.parse(url));
+    },
+    revealFolder: async (directory) => {
+      await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(directory));
+    },
+    openTerminal: async (directory) => {
+      vscode.window.createTerminal({ name: 'Poste de dev', cwd: directory }).show();
+    },
     openFolder: async (directory) => {
       await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(directory), {
         forceNewWindow: true,

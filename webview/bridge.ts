@@ -122,6 +122,7 @@ function receiveMessage(incoming: HostMessage) {
     [
       'canvasResult',
       'diagnosticResult',
+      'workstationResult',
       'taskDrafts',
       'instructionSaved',
       'sessionQuote',

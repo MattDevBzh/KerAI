@@ -75,12 +75,14 @@ export function DiagnosticUI({
   onNavigate,
   onMission,
   projectName,
+  pendingImport,
 }: {
   view: Screen;
   dispatch: (message: ClientMessage) => void;
   onNavigate: (view: Screen) => void;
   onMission: (title: string, description: string) => void;
   projectName: string;
+  pendingImport?: { path: string; name: string; id: string };
 }) {
   const initial = initialView.diagnostic;
   const [library, setLibrary] = useState<LogLibrary>({ sources: [], queries: [] });
@@ -97,6 +99,19 @@ export function DiagnosticUI({
   const [savedName, setSavedName] = useState<string>(),
     [selected, setSelected] = useState<LogEvent[]>([]);
   const [columns, setColumns] = useState(initial?.columns ?? ['server', 'service']);
+  useEffect(() => {
+    if (!pendingImport) return;
+    setSourceDraft({
+      action: 'import',
+      name: pendingImport.name,
+      mode: 'import',
+      inputs: [{ path: pendingImport.path, server: 'Poste local' }],
+      mapping: {},
+      offsetMinutes: 0,
+      recursive: false,
+    });
+    setSourceDialog(true);
+  }, [pendingImport?.id]);
   const [detail, setDetail] = useState<DiagnosticResult['detail']>();
   const [analysis, setAnalysis] = useState(initial?.analysis ?? ''),
     [analysisTitle, setAnalysisTitle] = useState('Diagnostic des journaux');

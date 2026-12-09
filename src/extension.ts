@@ -1,3 +1,4 @@
+import { trackEditorPresence } from './host/workstation/editorPresence';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { createStudioRuntime } from './application/StudioRuntime';
@@ -8,6 +9,18 @@ import { exportDesktopPreferences } from './platform/vscode/DesktopExport';
 
 let active: ReturnType<typeof createStudioRuntime> | undefined;
 export async function activate(context: vscode.ExtensionContext) {
+  if (context.extensionMode !== vscode.ExtensionMode.Test) {
+    const presence = trackEditorPresence(
+      () =>
+        vscode.workspace.workspaceFolders
+          ?.filter((f) => f.uri.scheme === 'file')
+          .map((f) => f.uri.fsPath) || [],
+    );
+    context.subscriptions.push(
+      presence,
+      vscode.workspace.onDidChangeWorkspaceFolders(presence.refresh),
+    );
+  }
   const dedicatedWindow = new DedicatedWindow(
     path.join(context.globalStorageUri.fsPath, 'cockpit'),
   );

@@ -2,7 +2,7 @@
   "name": "feature-studio",
   "displayName": "Feature Studio",
   "description": "Le cockpit visuel de vos features et sessions GitHub Copilot CLI.",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "publisher": "MattDevBzh",
   "license": "MIT",
   "repository": {

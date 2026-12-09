@@ -1,3 +1,4 @@
+import { WorkstationUI } from './WorkstationUI';
 import './session-experience.css';
 import { hostName, isDesktop, productName } from './environment';
 import {
@@ -243,6 +244,11 @@ export default function App() {
   const [state, setState] = useState<StudioState | null>(
     isDemo ? structuredClone(demoState) : null,
   );
+  const [workstationImport, setWorkstationImport] = useState<{
+    path: string;
+    name: string;
+    id: string;
+  }>();
   const [view, setView] = useState<View>(
     (navigationScreens.some((n) => n.id === initialView.view)
       ? initialView.view
@@ -898,7 +904,7 @@ export default function App() {
             <span>Un aperçu du cockpit, avec des données d’exemple.</span>
           </div>
         )}
-        {!state.workspace.trusted && (
+        {!state.workspace.trusted && view !== 'workstation' && (
           <div className="warning-banner">
             <ShieldCheck size={16} aria-hidden="true" />
             <span>
@@ -941,7 +947,7 @@ export default function App() {
           </div>
         )}
         <main id="main-content" tabIndex={-1}>
-          {state.projectCatalog?.partial && view !== 'sessions' && (
+          {state.projectCatalog?.partial && view !== 'sessions' && view !== 'workstation' && (
             <p className="notice" role="status">
               Certains projets ne sont pas encore disponibles. Les listes et compteurs restent
               partiels ; retrouve le détail et les possibilités de reprise dans Sessions.
@@ -1088,10 +1094,23 @@ export default function App() {
               />
             </div>
           )}
+          {(view === 'workstation' || visitedViews.has('workstation')) && (
+            <div hidden={view !== 'workstation'}>
+              <WorkstationUI
+                visible={view === 'workstation'}
+                dispatch={dispatch}
+                onDiagnostic={(path, name) => {
+                  setWorkstationImport({ path, name, id: crypto.randomUUID() });
+                  chooseView('diagnostic-explorer');
+                }}
+              />
+            </div>
+          )}
           {(view.startsWith('diagnostic-') ||
             [...visitedViews].some((v) => v.startsWith('diagnostic-'))) && (
             <div hidden={!view.startsWith('diagnostic-')}>
               <DiagnosticUI
+                pendingImport={workstationImport}
                 view={
                   (view.startsWith('diagnostic-') ? view : 'diagnostic-explorer') as
                     | 'diagnostic-explorer'

@@ -410,6 +410,7 @@ export type ClientMessage =
   | import('./workshop').WorkshopClientMessage
   | import('./catalogueDeletion').CatalogueDeleteMessage
   | DevOpsClientMessage
+  | import('./workstation').WorkstationMessage
   | import('./diagnostic').DiagnosticMessage
   | {
       type: 'saveFeatureTeam';
@@ -754,6 +755,7 @@ export type HostMessage =
   | ({ type: 'profileSaveResult'; requestId: string; error?: string } & Partial<
       import('./profiles').ProfileSaveResult
     >)
+  | import('./workstation').WorkstationResult
   | import('./diagnostic').DiagnosticResult
   | { type: 'devopsState'; state: DevOpsState }
   | import('./stateTransfer').StateTransfer

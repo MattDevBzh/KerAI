@@ -77,6 +77,7 @@ const ui = (
 ).join('\n');
 for (const marker of [
   'diagnosticResult',
+  'workstationResult',
   'azure-clair',
   'setNavigationLayout',
   'navigationLayoutState',
@@ -95,6 +96,7 @@ for (const marker of [
   assert.ok(main.includes(marker) && ui.includes(marker), `Missing DevOps message ${marker}`);
 for (const marker of [
   'diagnostic-workspace',
+  'ws-project-grid',
   'pr-desk',
   'ticket-assistant',
   'delivery-dossier',

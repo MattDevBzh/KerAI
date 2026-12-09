@@ -1,3 +1,4 @@
+import { workstationMessageSchema } from '../core/workstationSchemas';
 import { diagnosticMessageSchema } from '../core/diagnosticSchemas';
 import { sessionGitChoiceSchema } from '../core/gitPreparationSchema';
 import { canvasMessageVariants } from '../core/canvas';
@@ -43,6 +44,7 @@ const id = z.string().min(1).max(150),
 const step = { featureId: id, stepId: id };
 export const messageSchema = z.discriminatedUnion('type', [
   diagnosticMessageSchema,
+  workstationMessageSchema,
   ...taskDraftMessages,
   z
     .object({ type: z.literal('openSessionDelivery'), featureId: id, projectId: id.optional() })

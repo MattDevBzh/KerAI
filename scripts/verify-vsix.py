@@ -81,6 +81,8 @@ def verify(vsix, root, extract=None, match_build=False):
         assert b'node:sqlite' in diagnostic_worker and b'CREATE TABLE IF NOT EXISTS events' in diagnostic_worker
         assert b'diagnosticResult' in host and b'diagnosticResult' in ui
         assert b'diagnostic-workspace' in ui
+        assert b'workstationResult' in host and b'workstationResult' in ui
+        assert b'ws-project-grid' in ui
         navigation_worker = 'extension/dist/navigation-runtime/worker.cjs'
         assert archive.read(navigation_worker), 'Packaged browser worker missing'
         for marker in ('studio_navigation_replay', 'studio_browser_capture', 'navigationIntervention'):
