@@ -865,14 +865,27 @@ try {
 } finally {
   if (application) {
     const closed = application.waitForEvent('close', { timeout: 10_000 }).catch(() => {});
-    await application
-      .evaluate(({ app }) => {
-        setImmediate(() => app.exit(1));
-      })
-      .catch(() => {});
+    const childProcess = application.process();
+    if (process.platform === 'win32' && childProcess?.exitCode === null) {
+      // Only a failed smoke reaches this path. Kill its owned process tree so
+      // Chromium cannot retain locks in the disposable test profile.
+      try {
+        execFileSync('taskkill', ['/PID', String(childProcess.pid), '/T', '/F'], { stdio: 'pipe' });
+      } catch (error) {
+        console.warn('Desktop test process cleanup:', error.message);
+      }
+    } else {
+      await application
+        .evaluate(({ app }) => {
+          setImmediate(() => app.exit(1));
+        })
+        .catch(() => {});
+    }
     await closed;
   }
   local.closeAllConnections();
   if (local.listening) await new Promise((resolve) => local.close(resolve));
-  await rm(scratch, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 });
+  await rm(scratch, { recursive: true, force: true, maxRetries: 4, retryDelay: 200 }).catch(
+    (error) => console.warn('Desktop temporary profile cleanup:', error.message),
+  );
 }

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createReadStream } from 'node:fs';
-import { cp, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,7 @@ assert.equal(process.platform, 'win32', 'NSIS update verification requires Windo
 assert.equal(process.env.CI, 'true', 'Do not install test applications on a personal workstation');
 const root = path.resolve(import.meta.dirname, '..');
 const output = path.join(root, 'releases', 'desktop');
-const scratch = await mkdtemp(path.join(tmpdir(), 'kerai-update-'));
+const scratch = await realpath(await mkdtemp(path.join(tmpdir(), 'kerai-update-')));
 const profile = path.join(scratch, 'profile');
 const baseline = path.join(scratch, 'baseline');
 const installed = path.join(profile, 'test-installation', 'KerAI.exe');

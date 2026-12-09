@@ -153,8 +153,13 @@ describe('portable application runtime', () => {
     await vi.waitFor(() => expect(second.messages.some((m) => m.type === 'taskDrafts')).toBe(true));
     expect(first.messages.slice(old).some((m) => m.type === 'taskDrafts')).toBe(false);
     first.dispose();
+    const beforeResync = second.messages.length;
     second.inbound.emit({ type: 'resyncState' });
-    await vi.waitFor(() => expect(second.messages.at(-1)?.type).toBe('state'));
+    await vi.waitFor(() =>
+      expect(second.messages.slice(beforeResync).some((message) => message.type === 'state')).toBe(
+        true,
+      ),
+    );
     const ids = runtime.getState()!.projectCatalog!.projects.map((p) => p.id);
     second.dispose();
     const third = panel();

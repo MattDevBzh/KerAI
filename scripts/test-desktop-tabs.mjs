@@ -1,11 +1,23 @@
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 
+async function tabStrip(application, predicate = () => true) {
+  const find = () =>
+    application
+      .windows()
+      .find((p) => !p.isClosed() && p.url() === 'kerai://app/tabs' && predicate(p));
+  // The content WebContentsView can finish before Playwright attaches to its
+  // parent BrowserWindow, especially during a packaged Windows restart.
+  await expect.poll(() => Boolean(find()), { timeout: 35_000 }).toBe(true);
+  const shell = find();
+  await shell.waitForFunction(() => typeof window.keraiTabs?.load === 'function');
+  return shell;
+}
+
 export async function exerciseTabs(application, original, screenshot) {
   const pages = () =>
     application.windows().filter((p) => !p.isClosed() && p.url() === 'kerai://app/');
-  const shell = application.windows().find((p) => p.url() === 'kerai://app/tabs');
-  assert.ok(shell, 'Native tab strip');
+  const shell = await tabStrip(application);
   const snapshot = () => shell.evaluate(() => window.keraiTabs.load());
   const command = (value) => shell.evaluate((value) => window.keraiTabs.command(value), value);
   const originalId = (await snapshot()).activeId;
@@ -49,9 +61,7 @@ export async function exerciseTabs(application, original, screenshot) {
   await expect(discussion.locator('.discussion-input-box textarea')).toHaveValue(
     'Brouillon conservé pendant les déplacements',
   );
-  const detached = application
-    .windows()
-    .find((p) => !p.isClosed() && p !== shell && p.url() === 'kerai://app/tabs');
+  const detached = await tabStrip(application, (p) => p !== shell);
   await discussion.evaluate(() => {
     document.title = 'Native shortcut fixture';
   });
@@ -158,7 +168,7 @@ export async function checkRestoredTabs(application, expected) {
       () => application.windows().filter((p) => !p.isClosed() && p.url() === 'kerai://app/').length,
     )
     .toBe(expected.count);
-  const shell = application.windows().find((p) => p.url() === 'kerai://app/tabs');
+  const shell = await tabStrip(application);
   await expect
     .poll(async () => (await shell.evaluate(() => window.keraiTabs.load())).tabs.length)
     .toBe(expected.count);
