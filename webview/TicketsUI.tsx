@@ -40,6 +40,7 @@ type Props = {
   onOpenFeature: DevOpsUIProps['onOpenFeature'];
   onConfigure: () => void;
   onMission?: DevOpsMission;
+  onTraceTicket?: (id: number) => void;
 };
 export function TicketsUI({
   active,
@@ -49,6 +50,7 @@ export function TicketsUI({
   onOpenFeature,
   onConfigure,
   onMission,
+  onTraceTicket,
 }: Props) {
   const scopeKey = state.config ? ticketProjectKey(state.config) : '';
   const [filters, setFilters] = useState<TicketFilters>(() =>
@@ -657,6 +659,11 @@ export function TicketsUI({
                 ) : null;
               })()}
               <div className="ticket-dialog-footer">
+                {onTraceTicket && state.config?.provider !== 'github' && (
+                  <button disabled={state.busy} onClick={() => onTraceTicket(detail.id)}>
+                    Suivre jusqu’en production
+                  </button>
+                )}
                 <a href={detail.url} target="_blank" rel="noreferrer">
                   Ouvrir dans {provider} <ArrowUpRight size={14} />
                 </a>

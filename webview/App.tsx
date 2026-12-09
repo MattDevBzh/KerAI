@@ -27,6 +27,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import brandIcon from '../resources/icon.png';
 import type { AccountCredits } from '../src/shared/credits';
 import type { DevOpsState } from '../src/shared/devops';
+import { deliveryScope } from '../src/shared/deliveryDraft';
 import { emptyQuestState, type QuestState } from '../src/shared/quests';
 import { normalizeRoastLevel, roastLabel } from '../src/shared/roast';
 import { allFeatures, featurePath } from '../src/shared/subplans';
@@ -68,6 +69,15 @@ const DevOpsDashboard = deferred(() =>
 );
 
 const DevOpsUI = deferred(() => import('./DevOpsUI').then((module) => module.DevOpsUI));
+const DevOpsPipelines = deferred(() =>
+  import('./DevOpsPipelines').then((module) => module.DevOpsPipelines),
+);
+const DevOpsDeployments = deferred(() =>
+  import('./DevOpsDeployments').then((module) => module.DevOpsDeployments),
+);
+const DevOpsInboxUI = deferred(() =>
+  import('./DevOpsInboxUI').then((module) => module.DevOpsInboxUI),
+);
 
 const HqCinema = deferred(() => import('./HqCinema').then((module) => module.HqCinema));
 
@@ -121,8 +131,16 @@ const projectScopedViews = new Set<View>([
   'devops',
   'devops-prs',
   'devops-tickets',
+  'devops-pipelines',
+  'devops-production',
+  'devops-inbox',
 ]);
 export default function App() {
+  const [operationsTarget, setOperationsTarget] = useState<{
+    buildId?: number;
+    ticketId?: number;
+    scope?: string;
+  }>({});
   const [accountCredits, setAccountCredits] = useState<AccountCredits | undefined>(
     isDemo
       ? { state: 'unavailable', message: 'Le quota du compte est disponible dans VS Code.' }
@@ -563,6 +581,7 @@ export default function App() {
       return;
     }
     if (navigationOpen) navigationFocus.current = 'content';
+    setOperationsTarget({});
     setView(id);
     setFeatureId('');
     setNavigationOpen(false);
@@ -721,6 +740,11 @@ export default function App() {
           sessionCount={activeFeatures.length}
           validationCount={attentionCount(state)}
           trophies={questState && !questState.error ? questState.trophies : undefined}
+          devopsUnread={
+            devops.operations?.inbox?.items.filter(
+              (i) => !i.read && (!i.snoozedUntil || Date.parse(i.snoozedUntil) <= Date.now()),
+            ).length
+          }
         />
         <div className="sidebar-bottom">
           <div className="connection">
@@ -1003,11 +1027,60 @@ export default function App() {
               />
             </div>
           )}
+          {(['devops-pipelines', 'devops-production', 'devops-inbox'] as View[])
+            .filter((v) => view === v)
+            .map((v) => {
+              const Screen =
+                v === 'devops-pipelines'
+                  ? DevOpsPipelines
+                  : v === 'devops-production'
+                    ? DevOpsDeployments
+                    : DevOpsInboxUI;
+              return (
+                <Screen
+                  key={`${v}:${state.projectCatalog?.activeProjectId ?? state.workspace.path}`}
+                  state={devops}
+                  targetBuildId={
+                    operationsTarget.scope === deliveryScope(devops)
+                      ? operationsTarget.buildId
+                      : undefined
+                  }
+                  targetTicketId={
+                    operationsTarget.scope === deliveryScope(devops)
+                      ? operationsTarget.ticketId
+                      : undefined
+                  }
+                  dispatch={dispatch}
+                  onConfigure={() => chooseView('devops')}
+                  onMission={(title, description) =>
+                    dispatch({
+                      type: 'createFeature',
+                      requestId: crypto.randomUUID(),
+                      title,
+                      description,
+                    })
+                  }
+                  onBuild={(id) => {
+                    chooseView('devops-pipelines');
+                    setOperationsTarget({ buildId: id, scope: deliveryScope(devops) });
+                  }}
+                  onOpenFeature={(id) => {
+                    setView('sessions');
+                    setFeatureId(id);
+                    setStepId('');
+                  }}
+                />
+              );
+            })}
           {(['devops-prs', 'devops-tickets'] as View[])
             .filter((target) => visitedViews.has(target) || view === target)
             .map((dashboardView) => (
               <div hidden={view !== dashboardView} key={dashboardView}>
                 <DevOpsDashboard
+                  onTraceTicket={(id) => {
+                    chooseView('devops-production');
+                    setOperationsTarget({ ticketId: id, scope: deliveryScope(devops) });
+                  }}
                   active={view === dashboardView}
                   kind={dashboardView === 'devops-prs' ? 'prs' : 'tickets'}
                   state={devops}

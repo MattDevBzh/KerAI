@@ -16,6 +16,7 @@ export function DevOpsDashboard({
   onOpenFeature: DevOpsUIProps['onOpenFeature'];
   onConfigure: () => void;
   onMission?: DevOpsMission;
+  onTraceTicket?: (id: number) => void;
 }) {
   if (kind === 'tickets') return <TicketsUI active={active} {...props} onMission={onMission} />;
   return active ? <PrDesk {...props} onMission={onMission} /> : null;

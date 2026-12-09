@@ -71,7 +71,15 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await expect(nav.getByRole('button', { name: 'Agents', exact: true })).not.toBeVisible();
   await expect(atelier).toHaveClass(/is-current/);
   await devops.click();
-  for (const name of ['Vue d’ensemble', 'Tickets', 'PR', 'Livraison'])
+  for (const name of [
+    'Vue d’ensemble',
+    'Tickets',
+    'PR',
+    'Pipelines',
+    'Production',
+    'À ton attention',
+    'Livraison',
+  ])
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
   await atelier.click();
   await expect(devops).toHaveAttribute('aria-expanded', 'false');
@@ -97,6 +105,9 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
     'Vue d’ensemble',
     'Tickets',
     'PR',
+    'Pipelines',
+    'Production',
+    'À ton attention',
     'Livraison',
   ]);
   await search.fill('reglages');

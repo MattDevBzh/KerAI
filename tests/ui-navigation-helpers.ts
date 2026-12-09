@@ -16,7 +16,15 @@ export async function navigate(page: Page, name: string) {
     name,
   )
     ? 'Bibliothèque'
-    : ['Vue d’ensemble', 'Tickets', 'PR', 'Livraison'].includes(name)
+    : [
+          'Vue d’ensemble',
+          'Tickets',
+          'PR',
+          'Pipelines',
+          'Production',
+          'À ton attention',
+          'Livraison',
+        ].includes(name)
       ? 'DevOps'
       : ['Stats', 'Consommation', 'Validation'].includes(name)
         ? 'Décisions'

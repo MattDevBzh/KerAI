@@ -1,6 +1,47 @@
 # DevOps : du besoin à la livraison
 
-Le groupe **DevOps** contient **Vue d’ensemble**, **Tickets**, **PR** et **Livraison**. La connexion et le dépôt se règlent depuis la vue d’ensemble ou le bouton Configuration. Azure DevOps et GitHub partagent ces quatre écrans. GitHub utilise un jeton stocké dans le coffre de l’application ou la connexion existante de `gh auth login` ; se déconnecter dans KerAI ne déconnecte pas le CLI.
+Le groupe **DevOps** contient **Vue d’ensemble**, **Tickets**, **PR**, **Pipelines**, **Production**, **À ton attention** et **Livraison**. La connexion et le dépôt se règlent depuis la vue d’ensemble ou le bouton Configuration. Azure DevOps et GitHub partagent les tickets, PR et la livraison ; les trois nouveaux écrans de suivi utilisent Azure DevOps Services / Azure Repos Git. GitHub utilise un jeton stocké dans le coffre de l’application ou la connexion existante de `gh auth login` ; se déconnecter dans KerAI ne déconnecte pas le CLI.
+
+## Lot 1 — suivre et débloquer le travail
+
+### Pipelines
+
+Choisis un pipeline et une exécution. La liste se charge par pages de 20 ; le filtre de texte et le filtre d’état portent sur les résultats déjà reçus. Le détail réunit les étapes, durées, problèmes signalés, tests en échec, noms des artefacts et tickets associés. La référence de comparaison est un succès terminé avant le début de l’exécution consultée, sur la même branche et le même pipeline.
+
+Les journaux sont chargés à la demande : 500 lignes au maximum, extraits limités à 100 000 caractères, avec navigation dans les lignes. Le jeton utilisé pour Azure et les motifs sensibles connus sont masqués ; cela ne garantit pas la détection de tous les secrets qu’un pipeline aurait écrits. Les journaux ne sont pas conservés dans les préférences. Relis le contexte proposé avant de créer une session de diagnostic : l’extrait consulté peut y être inclus. La création ne lance aucun agent.
+
+Les détails de tests sont limités à 20 campagnes et, pour les échecs, cinq campagnes de 100 résultats chacune. Les données manquantes et accès partiels sont signalés. Les tests sans correspondance avec le build sont écartés. Le compteur « non réussis » est un agrégat des campagnes ; le détail distingue les résultats Failed, Error, Timeout et Aborted.
+
+### Blocages des PR
+
+Dans la fiche PR, **Vérifier les blocages** lit les politiques Azure, les avis obligatoires, le statut de brouillon et les conflits. Chaque ligne mène à l’action ou à la validation dans Azure. Un build de politique peut valider le commit source ou le commit de fusion calculé par Azure. Une PR ou cible modifiée pendant la lecture impose une nouvelle lecture. Une évaluation absente, périmée ou inaccessible reste inconnue ou en attente ; « aucun blocage constaté » n’accorde aucune permission de fusion et ne remplace pas l’évaluation finale d’Azure.
+
+### Jusqu’en production
+
+Depuis un ticket, **Suivre jusqu’en production**, ou le numéro saisi dans l’écran Production, retrouve les sessions locales associées, jusqu’à dix PR liées du dépôt et les builds associés parmi les 20 dernières exécutions. Une association ticket / build est une information de traçabilité, pas une preuve que tous les changements du ticket sont inclus.
+
+Sélectionne un environnement YAML du projet pour consulter son historique par pages de 20. Seules les étapes reliées à un build du dépôt configuré sont présentées ; les sources étrangères, absentes ou inaccessibles sont signalées. Le résultat de chaque étape reste distinct du résultat global du build. Les releases classiques ne sont pas couvertes.
+
+**Configurer la vérification** enregistre, pour le dépôt et l’environnement, l’URL HTTPS d’un JSON de version et les chemins des champs de commit et de version. Exemple : `sourceCommit`, `version`, ou `build.commit`. **Comparer à l’application** compare le commit complet du build sélectionné avec celui annoncé par ce point de contrôle. Aucun jeton Azure, cookie ni identifiant n’est envoyé ; les redirections ne sont pas suivies. La réponse est bornée à 128 ko et dix secondes.
+
+Trois faits restent séparés : association du ticket, déploiement déclaré par Azure, commit annoncé par l’application. Un pipeline de déploiement peut consommer un artefact provenant d’un autre build : le commit de son propre dépôt ne prouve alors pas celui de l’artefact. Cette version ne résout pas la provenance des artefacts entre pipelines. La comparaison HTTPS ne vérifie ni toutes les instances, ni les assets chargés dans un navigateur, ni les comportements métier.
+
+### À ton attention
+
+La boîte de réception concerne le compte connecté et le dépôt sélectionné : PR demandant une revue directe, modifications demandées ou dernier commentaire d’un autre auteur sur tes PR actives, builds en échec/partiels demandés pour ton compte ou sur tes branches de PR actives. Les revues héritées uniquement d’un groupe ne sont pas développées en membres. Les limites de lecture sont affichées, notamment dix PR personnelles pour le suivi des discussions et les 20 derniers builds.
+
+Marque les éléments lus/non lus ou reporte-les d’une heure. Les préférences sont conservées par dépôt ; un contenu changé redevient non lu. Les événements disparus des données reçues ne sont pas archivés. Le rafraîchissement automatique s’effectue au plus chaque minute quand l’écran est ouvert et visible, sans collecte dans une application fermée ; il peut être désactivé sur l’écran. Le badge du menu reflète la dernière collecte. Ouvre le build, les blocages de PR, Azure ou une session liée depuis chaque élément.
+
+### Accès et périmètre
+
+Ces nouveaux parcours utilisent des lectures Azure. Les droits Code, Build, Test et d’accès aux environnements doivent être disponibles selon les écrans. Les erreurs 401/403 et les lectures partielles sont affichées. Les requêtes d’une collecte d’opérations sont limitées dans le temps. Les lectures n’acquièrent pas le verrou de mutation du dépôt et peuvent fonctionner pendant une session d’agent ; les commandes existantes d’écriture restent soumises à leurs validations.
+
+## Lot 2 — prévu séparément
+
+- **4. Backlog en arborescence** : parents/enfants, dépendances et découpage proposé, modifiable avant création des tickets et de leurs relations.
+- **6. Critères d’acceptation reliés aux preuves** : tests, captures et validations manuelles associés à chaque critère, avec preuves absentes ou périmées explicites.
+
+La préparation de versions automatisée (proposition 7) et les onglets détachables restent hors de ces deux lots.
 
 ## Retrouver et clarifier les tickets
 

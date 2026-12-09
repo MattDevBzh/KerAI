@@ -88,6 +88,13 @@ export function DevOpsOverview({
         </section>
       </div>
       <section className="devops-card">
+        {state.config?.provider !== 'github' && (
+          <div className="devops-actions operations-shortcuts">
+            <button onClick={() => onNavigate?.('devops-pipelines')}>Suivre les pipelines</button>
+            <button onClick={() => onNavigate?.('devops-production')}>Jusqu’en production</button>
+            <button onClick={() => onNavigate?.('devops-inbox')}>À ton attention</button>
+          </div>
+        )}
         <h2>À traiter en premier</h2>
         <ul className="devops-next-actions">
           {blocked.slice(0, 5).map((pr) => (

@@ -1,4 +1,4 @@
-import { FolderGit2, GitPullRequest, Send, Tickets } from 'lucide-react';
+import { FolderGit2, GitPullRequest, Send, Tickets, Workflow, Rocket, Inbox } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { DevOpsState } from '../src/shared/devops';
 
@@ -9,15 +9,21 @@ export function DevOpsHeading({
   state,
   children,
 }: {
-  kind: 'overview' | 'tickets' | 'prs' | 'delivery';
+  kind: 'overview' | 'tickets' | 'prs' | 'delivery' | 'pipelines' | 'production' | 'inbox';
   title: string;
   subtitle: string;
   state: DevOpsState;
   children?: ReactNode;
 }) {
-  const Icon = { overview: FolderGit2, tickets: Tickets, prs: GitPullRequest, delivery: Send }[
-    kind
-  ];
+  const Icon = {
+    overview: FolderGit2,
+    tickets: Tickets,
+    prs: GitPullRequest,
+    delivery: Send,
+    pipelines: Workflow,
+    production: Rocket,
+    inbox: Inbox,
+  }[kind];
   return (
     <header className={`ops-heading ops-heading-${kind}`}>
       <div className="ops-heading-main">

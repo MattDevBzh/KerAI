@@ -74,9 +74,27 @@ const ui = (
       .map((file) => readFile(path.join(uiDirectory, file), 'utf8')),
   )
 ).join('\n');
-for (const marker of ['devopsSearchPrs', 'devopsInspectPr', 'devopsUpdateTicket', 'devopsReplyPr'])
+for (const marker of [
+  'devopsSearchPrs',
+  'devopsInspectPr',
+  'devopsUpdateTicket',
+  'devopsReplyPr',
+  'devopsOperationsBuild',
+  'devopsOperationsReadiness',
+  'devopsOperationsVerify',
+  'devopsOperationsInbox',
+])
   assert.ok(main.includes(marker) && ui.includes(marker), `Missing DevOps message ${marker}`);
-for (const marker of ['pr-desk', 'ticket-assistant', 'delivery-dossier', 'delivery-diff-view'])
+for (const marker of [
+  'pr-desk',
+  'ticket-assistant',
+  'delivery-dossier',
+  'delivery-diff-view',
+  'operations-build-list',
+  'operations-environment-history',
+  'operations-inbox-list',
+  'pr-readiness',
+])
   assert.ok(ui.includes(marker), `Missing DevOps interface ${marker}`);
 
 assert(!/require\(["']vscode["']\)/.test(main), 'Desktop runtime must not require VS Code');

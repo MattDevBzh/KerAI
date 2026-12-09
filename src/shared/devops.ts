@@ -57,6 +57,7 @@ export interface DevOpsPullRequest {
   url: string;
   sourceBranch: string;
   targetBranch: string;
+  sourceCommit?: string;
   description?: string;
   creationDate?: string;
   closedDate?: string;
@@ -130,6 +131,7 @@ export interface PrInspection {
   warnings: string[];
 }
 export interface DevOpsState {
+  operations?: import('./devopsOperations').DevOpsOperationsState;
   prInspection?: PrInspection;
   prInbox?: { scope: 'mine' | 'review' | 'all'; page: number; hasMore: boolean; status: string };
 
@@ -177,6 +179,7 @@ export interface DevOpsState {
   truncated?: boolean;
 }
 export type DevOpsClientMessage =
+  | import('./devopsOperations').DevOpsOperationsMessage
   | { type: 'devopsAuthenticate'; method?: 'cli' | 'token' }
   | {
       type: 'devopsUpdateTicket';

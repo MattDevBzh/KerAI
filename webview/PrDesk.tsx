@@ -1,5 +1,6 @@
 import { GitPullRequest, Link2, RefreshCw, Settings2 } from 'lucide-react';
 import { PrCheckBadge } from './PrCheckBadge';
+import { PrReadinessPanel } from './DevOpsOperationsUI';
 import { DevOpsHeading } from './DevOpsHeading';
 import { parsePullRequestUrl } from '../src/shared/reviews';
 import { useEffect, useRef, useState } from 'react';
@@ -323,6 +324,14 @@ export function PrDesk({
                 {devOpsPlainText(detail.description) || 'Aucune description.'}
               </p>
               <h3 className="ops-section-title">Contrôles et CI</h3>
+              {state.config?.provider !== 'github' && (
+                <PrReadinessPanel
+                  id={selected.id}
+                  state={state}
+                  dispatch={dispatch}
+                  currentHead={detail.head}
+                />
+              )}
               <p>
                 Les résultats sont rattachés au commit indiqué. Les politiques de fusion restent
                 celles du fournisseur.

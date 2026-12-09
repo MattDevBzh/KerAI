@@ -42,7 +42,15 @@ export interface DevOpsUIProps {
   onOpenFeature: (id: string) => void;
   mode: 'dashboard' | 'delivery';
   visible?: boolean;
-  onNavigate?: (view: 'devops-tickets' | 'devops-prs' | 'delivery') => void;
+  onNavigate?: (
+    view:
+      | 'devops-tickets'
+      | 'devops-prs'
+      | 'delivery'
+      | 'devops-pipelines'
+      | 'devops-production'
+      | 'devops-inbox',
+  ) => void;
 }
 export function PullRequestCard({
   pr,

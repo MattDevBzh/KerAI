@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — Azure DevOps : suivre, comprendre, vérifier
+
+- Pipelines : exécutions paginées, étapes, journaux bornés, tests en échec, artefacts et comparaison au dernier succès de la branche ; demande de diagnostic modifiable avant création de session.
+- PR : lecture des politiques Azure, relecteurs obligatoires, brouillons et conflits ; contrôles liés au commit source ou au commit de fusion, changement de cible détecté.
+- Production : parcours ticket / sessions / PR / builds et historique des environnements YAML ; comparaison explicite avec un point HTTPS de version de l’application, distincte du succès d’un déploiement.
+- À ton attention : revues, remarques et builds personnels, états lus et reportés conservés par dépôt, changement de contenu remis en non lu, actualisation quand l’écran est visible.
+- Navigation et présentation communes, variantes claires/sombres et fenêtres étroites. Accès refusés, pagination et données inconnues sont affichés.
+- Lot 2 prévu séparément : arborescence du backlog et critères d’acceptation reliés aux preuves.
+
 ## 2.1.0 — 2026-12-08
 
 - Refonte des quatre écrans DevOps : vue d’ensemble orientée actions, tickets et PR en listes compactes, en-têtes communs, statuts contrastés et détail de ticket à actions fixes.

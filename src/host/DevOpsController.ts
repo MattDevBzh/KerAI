@@ -1,4 +1,7 @@
 import { GitHubDevOps, detectGitHubRemote } from './GitHubDevOps';
+import { handleDevOpsOperation, type OperationsPreferences } from './DevOpsOperationsController';
+import { operationsPreferencesSchema } from '../core/devopsOperationsSchemas';
+import type { DevOpsOperationsMessage } from '../shared/devopsOperations';
 import { PrAdministrationService } from './PrAdministrationService';
 import { devOpsErrorMessage } from './DevOpsErrors';
 import { deliveryGitError } from './DeliveryGitErrors';
@@ -67,6 +70,7 @@ const storedSchema = z
   .object({
     version: z.literal(1),
     prAdministration: prAdministrationRecordsSchema.optional(),
+    operationsByRepository: z.record(z.string().max(700), operationsPreferencesSchema).optional(),
     deliveryFeatureId: z.string().max(150).optional(),
     prSettingsByRepository: z.record(z.string().max(700), pullRequestSettingsSchema).optional(),
     ticketFiltersByProject: z.record(z.string().max(500), ticketFiltersSchema).optional(),
@@ -146,6 +150,7 @@ export class DevOpsController {
     history: [],
   };
   private ticketFiltersByProject: Record<string, TicketFilters> = {};
+  private operationsByRepository: Record<string, OperationsPreferences> = {};
   private prSettingsByRepository: Record<string, PullRequestSettings> = {};
   private generationAbort?: AbortController;
   private administration: PrAdministrationService;
@@ -223,6 +228,7 @@ export class DevOpsController {
       JSON.stringify({
         version: 1,
         prAdministration: this.administration.records,
+        operationsByRepository: this.operationsByRepository,
         deliveryFeatureId: this.state.deliverySession?.featureId,
         ticketFiltersByProject: this.ticketFiltersByProject,
         prSettingsByRepository: this.prSettingsByRepository,
@@ -331,6 +337,8 @@ export class DevOpsController {
         this.administration.records = stored.prAdministration ?? {};
         deliveryFeatureId = stored.deliveryFeatureId;
         this.state.config = stored.config;
+        this.operationsByRepository = stored.operationsByRepository ?? {};
+        this.restoreOperations();
         this.prSettingsByRepository = stored.prSettingsByRepository ?? {};
         this.ticketFiltersByProject = stored.ticketFiltersByProject ?? {};
         this.restoreTicketFilters();
@@ -668,6 +676,7 @@ export class DevOpsController {
     this.state.refreshedAt = new Date().toISOString();
   }
   private clearDashboard() {
+    this.restoreOperations();
     this.state.prInbox = undefined;
     this.state.prInspection = undefined;
     this.state.tickets = [];
@@ -683,6 +692,18 @@ export class DevOpsController {
     this.state.ticketCreateResult = undefined;
     this.ticketCursor = undefined;
     this.restoreTicketFilters();
+  }
+  private operationsPreferences() {
+    if (!this.state.config) throw new Error('Configure un dépôt Azure DevOps.');
+    return (this.operationsByRepository[projectKey(this.state.config)] ??= {
+      probes: [],
+      receipts: {},
+    });
+  }
+  private restoreOperations() {
+    this.state.operations = {
+      probes: this.state.config ? structuredClone(this.operationsPreferences().probes) : [],
+    };
   }
   async handle(input: DevOpsClientMessage): Promise<void> {
     if (this.disposed) throw new Error('Le menu de livraison est fermé.');
@@ -705,7 +726,10 @@ export class DevOpsController {
     try {
       if (this.state.busy || this.initialization)
         throw new Error('Attends la fin de l’opération de livraison en cours.');
-      this.options.guard();
+      if (message.type.startsWith('devopsOperations')) {
+        if (this.options.assertReadable) this.options.assertReadable();
+        else this.options.guard();
+      } else this.options.guard();
     } catch (error) {
       this.state.error = devOpsErrorMessage(error);
       this.state.errorAction = message.type;
@@ -741,6 +765,22 @@ export class DevOpsController {
     this.publish();
     let openFeatureId: string | undefined;
     try {
+      if (message.type.startsWith('devopsOperations')) {
+        if (this.state.config?.provider === 'github')
+          throw new Error(
+            'Ce suivi utilise Azure Pipelines et Azure Repos. Sélectionne un projet Azure DevOps.',
+          );
+        if (!this.state.authenticated)
+          throw new Error('Connecte Azure DevOps avant de charger le suivi.');
+        if (!this.state.operations) this.restoreOperations();
+        await handleDevOpsOperation(
+          message as DevOpsOperationsMessage,
+          this.state.operations!,
+          this.api() as AzureDevOps,
+          this.operationsPreferences(),
+          this.options.http,
+        );
+      }
       if (
         message.type.startsWith('delivery') &&
         !['deliverySelectSession', 'deliveryInspect'].includes(message.type)

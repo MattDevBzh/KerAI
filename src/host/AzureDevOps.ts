@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { devOpsConfigSchema } from '../core/devopsSchemas';
 import type { DevOpsConfig, DevOpsPullRequest, DevOpsTicket } from '../shared/devops';
 import { DevOpsInspector } from './DevOpsInspector';
+import { AzureOperations } from './AzureOperations';
 export interface SecretStore {
   get(key: string): PromiseLike<string | undefined>;
   store(key: string, value: string): PromiseLike<void>;
@@ -165,6 +166,7 @@ export class AzureDevOps {
     body?: unknown,
     signal?: AbortSignal,
     method?: 'PATCH',
+    format: 'json' | 'text' = 'json',
   ): Promise<{ data: Record<string, unknown>; continuation?: string }> {
     const token = await this.secrets.get(this.key());
     if (!token) throw new Error('Connecte Azure DevOps avec un jeton personnel depuis le menu.');
@@ -180,6 +182,7 @@ export class AzureDevOps {
         method: method ?? (body === undefined ? 'GET' : 'POST'),
         headers: {
           Authorization: `Basic ${Buffer.from(':' + token).toString('base64')}`,
+          Accept: format === 'text' ? 'text/plain' : 'application/json',
           'Content-Type':
             Array.isArray(body) && method === 'PATCH'
               ? 'application/json-patch+json'
@@ -234,7 +237,7 @@ export class AzureDevOps {
     }
     let raw: string;
     try {
-      raw = await responseText(response, 8_000_000);
+      raw = await responseText(response, format === 'text' ? 256000 : 8_000_000);
     } catch (error) {
       if (
         signal?.aborted ||
@@ -244,6 +247,18 @@ export class AzureDevOps {
       throw error;
     }
     try {
+      if (format === 'text')
+        return {
+          data: {
+            content: redact(
+              raw
+                .split(token)
+                .join('[secret masqué]')
+                .split(Buffer.from(':' + token).toString('base64'))
+                .join('[secret masqué]'),
+            ),
+          },
+        };
       return {
         data: object.parse(JSON.parse(raw)),
         continuation: response.headers.get('x-ms-continuationtoken') ?? undefined,
@@ -287,6 +302,30 @@ export class AzureDevOps {
         signal,
       ),
     );
+  }
+  operations(signal?: AbortSignal): AzureOperations {
+    signal ??= AbortSignal.timeout(60000);
+    const url = (route: string, query: Record<string, string> = {}) =>
+      `${this.base()}/_apis/${route}?${new URLSearchParams({ 'api-version': '7.1', ...query })}`;
+    return new AzureOperations(
+      this.config,
+      (route, query) => this.request(url(route, query), undefined, signal),
+      async (route, query) =>
+        String(
+          (await this.request(url(route, query), undefined, signal, undefined, 'text')).data
+            .content,
+        ),
+    );
+  }
+  async currentIdentity() {
+    const result = await this.request(
+      `https://dev.azure.com/${encodeURIComponent(this.config.organization)}/_apis/connectionData?api-version=7.1-preview.1`,
+    );
+    const user = object.parse(result.data.authenticatedUser);
+    return {
+      id: z.string().min(1).parse(user.id),
+      name: str(user.providerDisplayName || user.displayName),
+    };
   }
   async dashboard(): Promise<{
     account: string;
@@ -906,6 +945,7 @@ export class AzureDevOps {
       isDraft: item.isDraft === true,
       sourceBranch: str(item.sourceRefName),
       targetBranch: str(item.targetRefName),
+      sourceCommit: optionalStr(object.safeParse(item.lastMergeSourceCommit).data?.commitId, 64),
       description: optionalStr(item.description, 100000),
       creationDate: optionalDate(item.creationDate),
       closedDate: optionalDate(item.closedDate),

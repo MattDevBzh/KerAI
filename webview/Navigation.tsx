@@ -20,6 +20,8 @@ import {
   Tickets,
   Trophy,
   Workflow,
+  Inbox,
+  Rocket,
   Zap,
 } from 'lucide-react';
 import { searchText } from './Ergonomics';
@@ -41,6 +43,9 @@ export const navigationScreens = [
   { id: 'devops', label: 'Vue d’ensemble', icon: FolderGit2 },
   { id: 'devops-tickets', label: 'Tickets', icon: Tickets },
   { id: 'devops-prs', label: 'PR', icon: GitPullRequest },
+  { id: 'devops-pipelines', label: 'Pipelines', icon: Workflow },
+  { id: 'devops-production', label: 'Production', icon: Rocket },
+  { id: 'devops-inbox', label: 'À ton attention', icon: Inbox },
   { id: 'delivery', label: 'Livraison', icon: GitBranch },
   { id: 'automations', label: 'Automatisations', icon: Zap },
   { id: 'memory', label: 'Mémoire', icon: BrainCircuit },
@@ -77,7 +82,15 @@ const navigationGroups = [
     label: 'DevOps',
     description: 'Tickets, pull requests, contrôles et livraison',
     icon: FolderGit2,
-    views: ['devops', 'devops-tickets', 'devops-prs', 'delivery'] as readonly View[],
+    views: [
+      'devops',
+      'devops-tickets',
+      'devops-prs',
+      'devops-pipelines',
+      'devops-production',
+      'devops-inbox',
+      'delivery',
+    ] as readonly View[],
   },
   {
     id: 'library',
@@ -107,6 +120,7 @@ export function StudioNavigation({
   sessionCount,
   validationCount,
   trophies,
+  devopsUnread,
 }: {
   view: View;
   query: string;
@@ -114,6 +128,7 @@ export function StudioNavigation({
   sessionCount: number;
   validationCount: number;
   trophies?: number;
+  devopsUnread?: number;
 }) {
   const [expanded, setExpanded] = useState<string | undefined>(
     () => navigationGroup(view)?.id ?? 'work',
@@ -140,6 +155,7 @@ export function StudioNavigation({
         )}
         {screen.id === 'sessions' && sessionCount > 0 && <small>{sessionCount}</small>}
         {screen.id === 'validation' && validationCount > 0 && <small>{validationCount}</small>}
+        {screen.id === 'devops-inbox' && !!devopsUnread && <small>{devopsUnread}</small>}
       </button>
     );
   };
