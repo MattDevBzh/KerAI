@@ -70,7 +70,8 @@ jobs:
         run: npx playwright test tests/ui-first-session.spec.ts tests/ui-conversation.spec.ts tests/ui-hq-cinema.spec.ts --workers=1
         if: env.FEATURE_STUDIO_SKIP_TESTS != 'true'
   validate:
-    runs-on: ubuntu-latest
+    # Keep browser dependencies stable when ubuntu-latest changes its base image.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Verify delivered VSIX
@@ -111,7 +112,7 @@ jobs:
     # Desktop packages are the main download. Keep extension publication explicit.
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_extension
     needs: [validate, windows-cli]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     concurrency:
