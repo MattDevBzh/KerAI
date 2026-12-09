@@ -11,6 +11,7 @@ export interface BacklogItem {
   url: string;
   description: string;
   acceptanceCriteria: string;
+  criteriaSource?: 'field' | 'description';
   relations: BacklogRelation[];
 }
 export interface BacklogChild {
@@ -61,6 +62,7 @@ export interface CriterionRow {
   warnings: string[];
 }
 export interface CriteriaCoverage {
+  source?: 'field' | 'description';
   ticketId: number;
   digest: string;
   rows: CriterionRow[];

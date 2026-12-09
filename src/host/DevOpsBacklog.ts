@@ -96,12 +96,15 @@ export async function handleDevOpsBacklog(message: DevOpsBacklogMessage, context
   const { api, state, preferences, save, publish, guard, confirm, sources } = context;
   const coverage = async (id: number) => {
     const ticket = await api.item(id);
-    return criteriaCoverage(
-      id,
-      ticket.acceptanceCriteria,
-      sources(id),
-      preferences.reviews[String(id)],
-    );
+    return {
+      ...criteriaCoverage(
+        id,
+        ticket.acceptanceCriteria,
+        sources(id),
+        preferences.reviews[String(id)],
+      ),
+      source: ticket.criteriaSource,
+    };
   };
   switch (message.type) {
     case 'devopsBacklogLoad': {

@@ -16,6 +16,7 @@ const relations: Record<string, BacklogRelation['kind']> = {
 const html = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
 export class AzureBacklog {
+  private criteriaFields = new Map<string, boolean>();
   constructor(
     private config: DevOpsConfig,
     private projectName: string,
@@ -60,6 +61,12 @@ export class AzureBacklog {
         /* Invalid external relation is not followed. */
       }
     }
+    const description = devOpsPlainText(opText(fields['System.Description'], 40000));
+    const criteria = devOpsPlainText(
+      opText(fields['Microsoft.VSTS.Common.AcceptanceCriteria'], 20000),
+    );
+    const sections = description.split(/(?:^|\n)Critères d[’']acceptation[ \t]*\n/i);
+    const descriptionCriteria = sections.length > 1 ? sections.at(-1)!.trim() : '';
     return {
       id,
       revision,
@@ -67,10 +74,9 @@ export class AzureBacklog {
       type: opText(fields['System.WorkItemType']),
       state: opText(fields['System.State']),
       url: `${this.base()}/_workitems/edit/${id}`,
-      description: devOpsPlainText(opText(fields['System.Description'], 20000)),
-      acceptanceCriteria: devOpsPlainText(
-        opText(fields['Microsoft.VSTS.Common.AcceptanceCriteria'], 20000),
-      ),
+      description,
+      acceptanceCriteria: criteria || descriptionCriteria,
+      criteriaSource: criteria ? 'field' : descriptionCriteria ? 'description' : undefined,
       relations: links,
     };
   }
@@ -159,9 +165,24 @@ export class AzureBacklog {
     predecessorId?: number,
     validateOnly = false,
   ) {
+    if (child.acceptanceCriteria && !this.criteriaFields.has(child.type)) {
+      const fields = opRows(
+        await this.request(`wit/workitemtypes/${encodeURIComponent(child.type)}/fields`),
+      );
+      this.criteriaFields.set(
+        child.type,
+        fields.some((field) => field.referenceName === 'Microsoft.VSTS.Common.AcceptanceCriteria'),
+      );
+    }
+    const dedicatedCriteria = this.criteriaFields.get(child.type) === true;
+    const description =
+      html(child.description) +
+      (child.acceptanceCriteria && !dedicatedCriteria
+        ? `<br><br><h3>Critères d’acceptation</h3>${html(child.acceptanceCriteria)}`
+        : '');
     const body: unknown[] = [
       { op: 'add', path: '/fields/System.Title', value: child.title },
-      { op: 'add', path: '/fields/System.Description', value: html(child.description) },
+      { op: 'add', path: '/fields/System.Description', value: description },
       {
         op: 'add',
         path: '/relations/-',
@@ -171,7 +192,7 @@ export class AzureBacklog {
         },
       },
     ];
-    if (child.acceptanceCriteria)
+    if (child.acceptanceCriteria && dedicatedCriteria)
       body.push({
         op: 'add',
         path: '/fields/Microsoft.VSTS.Common.AcceptanceCriteria',

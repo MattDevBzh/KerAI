@@ -129,7 +129,14 @@ describe('Backlog Azure : périmètre et relations', () => {
   it('utilise POST JSON Patch avec parent et prédécesseur, en échappant le HTML saisi', async () => {
     const http = vi.fn(
       async (_url: any, init?: RequestInit) =>
-        new Response(JSON.stringify(raw(100)), { status: 200 }),
+        new Response(
+          JSON.stringify(
+            String(_url).includes('/fields?')
+              ? { value: [{ referenceName: 'Microsoft.VSTS.Common.AcceptanceCriteria' }] }
+              : raw(100),
+          ),
+          { status: 200 },
+        ),
     );
     const api = new AzureDevOps(
       config,
@@ -137,7 +144,7 @@ describe('Backlog Azure : périmètre et relations', () => {
       http,
     );
     await (await api.backlog()).create(42, child, 99);
-    const [url, init] = http.mock.calls[0];
+    const [url, init] = http.mock.calls[1];
     expect(String(url)).toContain('wit/workitems/$Task?api-version=7.1');
     expect(init?.method).toBe('POST');
     expect((init?.headers as any)['Content-Type']).toBe('application/json-patch+json');
@@ -146,6 +153,38 @@ describe('Backlog Azure : périmètre et relations', () => {
     expect(body.filter((p: any) => p.path === '/relations/-').map((p: any) => p.value.rel)).toEqual(
       ['System.LinkTypes.Hierarchy-Reverse', 'System.LinkTypes.Dependency-Reverse'],
     );
+  });
+  it('conserve les critères dans la description des types sans champ dédié et les relit sans perte', async () => {
+    let saved: any;
+    const request = vi.fn(async (route: string, body?: any) => {
+      if (route.endsWith('/fields')) return { value: [{ referenceName: 'System.Description' }] };
+      expect(body.some((patch: any) => patch.path.endsWith('AcceptanceCriteria'))).toBe(false);
+      saved = raw(100);
+      delete saved.fields['Microsoft.VSTS.Common.AcceptanceCriteria'];
+      saved.fields['System.Description'] = body.find(
+        (patch: any) => patch.path === '/fields/System.Description',
+      ).value;
+      return saved;
+    });
+    const api = new AzureBacklog(config, 'project', request);
+    const proposal = {
+      ...child,
+      acceptanceCriteria: 'Clavier : <Entrée>\nErreur visible & expliquée',
+    };
+    await api.create(42, proposal, undefined, true);
+    const created = await api.create(42, proposal);
+    expect(created?.acceptanceCriteria).toBe(proposal.acceptanceCriteria);
+    expect(created?.criteriaSource).toBe('description');
+    expect(created?.description).toContain('Critères d’acceptation');
+    expect(request.mock.calls.filter((c) => c[0].endsWith('/fields'))).toHaveLength(1);
+  });
+  it('préfère le champ dédié quand la description possède aussi une rubrique de critères', async () => {
+    const data: any = raw(42);
+    data.fields['System.Description'] =
+      '<p>Besoin</p><h3>Critères d’acceptation</h3>Ancien critère';
+    const ticket = await new AzureBacklog(config, 'project', async () => data).item(42);
+    expect(ticket.acceptanceCriteria).toContain('Critère A');
+    expect(ticket.criteriaSource).toBe('field');
   });
 });
 describe('Découpage revu avant création', () => {

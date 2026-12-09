@@ -456,6 +456,10 @@ export function DevOpsBacklogUI({
                     <>
                       <h3>Proposition de découpage</h3>
                       <p>
+                        Sans champ de critères dédié dans ce type Azure, les critères seront
+                        conservés dans une rubrique à la fin de la description.
+                      </p>
+                      <p>
                         Modifie les tickets avant l’aperçu. Chaque enfant sera lié à #{selected.id}{' '}
                         ; une dépendance peut viser une proposition précédente.
                       </p>
@@ -666,6 +670,12 @@ export function DevOpsBacklogUI({
                         conservées dans KerAI. Un changement de critères ou de preuve impose une
                         nouvelle revue.
                       </p>
+                      {coverage?.source === 'description' && (
+                        <p>
+                          Critères lus dans la rubrique « Critères d’acceptation » en fin de
+                          description.
+                        </p>
+                      )}
                       {coverage && (
                         <p className="backlog-coverage">
                           {coverage.rows.filter((r) => r.status === 'accepted').length}/
