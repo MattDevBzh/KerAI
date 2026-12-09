@@ -32,8 +32,9 @@ export async function navigate(page: Page, name: string) {
           : ['Applications', 'Automatisations'].includes(name)
             ? 'Applications'
             : 'Travail';
-  if (group && !(await nav.getByRole('button', { name, exact: true }).isVisible()))
-    await nav.getByRole('button', { name: `${group}, navigation`, exact: true }).click();
+  // Selecting a rail group is idempotent. Do not rely on a visibility snapshot taken
+  // while a preceding navigation is still committing its new active group.
+  await nav.getByRole('button', { name: `${group}, navigation`, exact: true }).click();
   await nav.getByRole('button', { name, exact: true }).click();
 }
 

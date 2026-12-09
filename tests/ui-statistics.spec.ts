@@ -59,6 +59,7 @@ test('Stats aggregates all projects, filters archived and multi-project sessions
   await expect(card(page, 'Crédits observés')).toHaveText('—');
   await page.getByLabel('Inclure les archives').check();
   await page.getByRole('button', { name: 'Ouvrir Session beta', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Session beta', exact: true })).toBeVisible();
   await navigate(page, 'Stats');
   await expect(page.getByLabel('Projet des statistiques')).toHaveValue('lxp');
   await expect(card(page, 'Tentatives lancées')).toHaveText('1');
