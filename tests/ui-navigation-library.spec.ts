@@ -251,7 +251,7 @@ test('bibliothèque search, independent statuses and immutable replay contract',
       confirmInteractions: true,
       prerequisitesConfirmed: true,
     });
-  await page.getByRole('heading', { name: 'Applications', exact: true }).click();
+  await page.getByRole('heading', { name: 'Applications', level: 1, exact: true }).click();
   await page.screenshot({ path: testInfo.outputPath('applications-dark.png'), fullPage: true });
   // Sending a command never turns the draft into a successful replay.
   await expect(detail.getByText('Décrit', { exact: true })).toBeVisible();
@@ -398,7 +398,7 @@ test('profile, contributions and responsive light keyboard remain available', as
   await expect(page.getByText('Le bouton est maintenant dans le menu.')).toBeVisible();
   await page.getByRole('button', { name: 'Accepter pour consolidation' }).click();
   await expect(page.getByText('human · r3 · Acceptée')).toBeVisible();
-  await page.getByRole('heading', { name: 'Applications', exact: true }).click();
+  await page.getByRole('heading', { name: 'Applications', level: 1, exact: true }).click();
   await page.screenshot({
     path: testInfo.outputPath('applications-light-narrow.png'),
     fullPage: true,

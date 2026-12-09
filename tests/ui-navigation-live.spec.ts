@@ -198,7 +198,7 @@ test('UI réelle → service hôte → Chromium : importer, corriger, rejouer, p
     expect(captures[0].sha256).not.toBe(captures[1].sha256);
     for (const capture of captures)
       expect((await service.verifiedCapture(capture)).length).toBe(capture.bytes);
-    await page.getByRole('heading', { name: 'Applications', exact: true }).click();
+    await page.getByRole('heading', { name: 'Applications', level: 1, exact: true }).click();
     await mkdir(path.resolve('artifacts/navigation'), { recursive: true });
     await page.screenshot({
       path: path.resolve('artifacts/navigation/applications-live-replay.png'),

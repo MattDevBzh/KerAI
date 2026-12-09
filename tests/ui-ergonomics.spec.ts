@@ -12,7 +12,7 @@ test('compact navigation has labels, traps focus, closes with Escape and restore
   await expect(navigation.getByRole('button', { name: 'Fermer le menu' })).toBeFocused();
   await expect(page.locator('.main-shell')).toHaveAttribute('inert', '');
   await page.getByRole('searchbox', { name: 'Rechercher un écran' }).fill('reglages');
-  await expect(navigation.getByRole('navigation').getByRole('button')).toHaveCount(1);
+  await expect(navigation.locator('.navigation-pages').getByRole('button')).toHaveCount(1);
   await expect(navigation.getByRole('button', { name: 'Réglages', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();

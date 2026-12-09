@@ -102,6 +102,10 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
     'page',
   );
   await search.fill('devops');
+  await expect(
+    nav.getByRole('button', { name: 'Décisions, navigation', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#nav-group-decisions')).toHaveCount(1);
   await expect(nav.locator('.navigation-pages .nav-item')).toHaveText([
     'Vue d’ensemble',
     'Tickets',

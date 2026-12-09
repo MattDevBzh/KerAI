@@ -190,7 +190,7 @@ export function StudioNavigation({
               data-group={group.id}
               title={group.description}
               aria-label={`${group.label}, navigation`}
-              aria-expanded={!collapsed && expanded === group.id}
+              aria-expanded={!search && !collapsed && expanded === group.id}
               aria-controls={`nav-group-${group.id}`}
               onKeyDown={(event) => {
                 if (event.key === 'ArrowRight' && !collapsed && expanded === group.id) {
@@ -235,26 +235,24 @@ export function StudioNavigation({
         {header}
         <div className="navigation-pages">
           <h2 className="navigation-panel-heading">{search ? 'Résultats' : selectedGroup.label}</h2>
-          {search ? (
-            matches.length ? (
+          {search &&
+            (matches.length ? (
               matches.map((screen) => renderScreen(screen.id))
             ) : (
               <p className="muted navigation-empty" role="status">
                 Aucun écran. Essayez un autre mot.
               </p>
-            )
-          ) : (
-            navigationGroups.map((group) => (
-              <div
-                className="nav-group-pages"
-                key={group.id}
-                id={`nav-group-${group.id}`}
-                hidden={expanded !== group.id}
-              >
-                {group.views.map((id) => renderScreen(id, true))}
-              </div>
-            ))
-          )}
+            ))}
+          {navigationGroups.map((group) => (
+            <div
+              className="nav-group-pages"
+              key={group.id}
+              id={`nav-group-${group.id}`}
+              hidden={!!search || expanded !== group.id}
+            >
+              {!search && group.views.map((id) => renderScreen(id, true))}
+            </div>
+          ))}
         </div>
         {footer}
       </div>
