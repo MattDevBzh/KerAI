@@ -59,3 +59,13 @@ await build({
   external: ['playwright-core', 'playwright-core/package.json'],
   logLevel: 'info',
 });
+
+await build({
+  entryPoints: ['src/host/diagnostic/worker.ts'],
+  outfile: 'dist/diagnostic-worker.cjs',
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node22',
+  logLevel: 'info',
+});

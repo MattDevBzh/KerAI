@@ -1,5 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { navigationExtensionSmoke } from './navigation-extension-smoke';
+import { diagnosticExtensionSmoke } from './diagnostic-extension-smoke';
 import * as vscode from 'vscode';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -49,6 +50,7 @@ async function waitForAutomaticConnection(api: Api): Promise<void> {
 async function smokeRun(): Promise<void> {
   const extension = vscode.extensions.getExtension<Api>('MattDevBzh.feature-studio');
   assert.ok(extension, 'Extension found in the real VS Code extension host');
+  await diagnosticExtensionSmoke(extension.extensionPath);
   const contributions = extension.packageJSON.contributes;
   assert.ok(
     contributions.commands.some(

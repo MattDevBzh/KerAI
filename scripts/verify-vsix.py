@@ -77,6 +77,10 @@ def verify(vsix, root, extract=None, match_build=False):
         assert b'native-activity' in ui, 'Native evidence missing from webview'
         assert b'nativeConversation' in host, 'Shared native conversation missing from host'
         assert b'nativeContextLoads' in host, 'Native context receipts missing from host'
+        diagnostic_worker = archive.read('extension/dist/diagnostic-worker.cjs')
+        assert b'node:sqlite' in diagnostic_worker and b'CREATE TABLE IF NOT EXISTS events' in diagnostic_worker
+        assert b'diagnosticResult' in host and b'diagnosticResult' in ui
+        assert b'diagnostic-workspace' in ui
         navigation_worker = 'extension/dist/navigation-runtime/worker.cjs'
         assert archive.read(navigation_worker), 'Packaged browser worker missing'
         for marker in ('studio_navigation_replay', 'studio_browser_capture', 'navigationIntervention'):

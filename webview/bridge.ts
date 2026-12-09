@@ -3,6 +3,11 @@ import type { ClientMessage, HostMessage } from '../src/shared/types';
 export { isDesktop } from './environment';
 import './environment';
 interface PersistedView extends Record<string, unknown> {
+  diagnostic?: {
+    query: import('../src/shared/diagnostic').LogQuery;
+    columns: string[];
+    analysis?: string;
+  };
   sessionGitDefaults?: Record<string, { remote?: string; baseRef?: string }>;
   sessionViews?: Record<string, { tab?: string; scroll?: number; follow?: boolean }>;
   taskDraft?: import('../src/shared/taskDrafts').TaskDraft;
@@ -116,6 +121,7 @@ function receiveMessage(incoming: HostMessage) {
   if (
     [
       'canvasResult',
+      'diagnosticResult',
       'taskDrafts',
       'instructionSaved',
       'sessionQuote',

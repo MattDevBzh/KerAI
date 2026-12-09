@@ -1,3 +1,4 @@
+import { DiagnosticService } from '../host/DiagnosticService';
 import { handleWorkshop, handleKit } from './CatalogueCommands';
 import { prSessionContext } from '../host/PrSessionContext';
 import { writePrAdministration } from '../host/PrAdministrationWriter';
@@ -82,6 +83,7 @@ export function createStudioRuntime(
   startupDiagnostics.mark('activation.begin');
   const taskDrafts = new TaskDraftStore(path.join(host.storagePath, 'task-drafts'));
   const canvasLibrary = new CanvasLibrary(host.storagePath);
+  const diagnostic = new DiagnosticService(host, (result) => send(result));
   const output = host.output;
   startupDiagnostics.configure((row) => output.appendLine(`[Démarrage] ${JSON.stringify(row)}`));
   browserDiagnostics.configure((row) => output.appendLine(`[Navigateur] ${JSON.stringify(row)}`));
@@ -796,6 +798,23 @@ export function createStudioRuntime(
         raw &&
         typeof raw === 'object' &&
         'type' in raw &&
+        raw.type === 'diagnostic' &&
+        'requestId' in raw &&
+        typeof raw.requestId === 'string' &&
+        raw.requestId.length <= 150
+      ) {
+        send({
+          type: 'diagnosticResult',
+          requestId: raw.requestId,
+          error:
+            'Requête de diagnostic invalide : vérifie la période, les chemins et les limites des filtres.',
+        });
+        return;
+      }
+      if (
+        raw &&
+        typeof raw === 'object' &&
+        'type' in raw &&
         raw.type === 'createFeature' &&
         'requestId' in raw &&
         typeof raw.requestId === 'string' &&
@@ -824,6 +843,10 @@ export function createStudioRuntime(
         return;
       }
       throw error;
+    }
+    if (message.type === 'diagnostic') {
+      await diagnostic.handle(message);
+      return;
     }
     if (message.type === 'firstViewRendered') {
       startupDiagnostics.mark('interface.first-view');
@@ -2911,6 +2934,7 @@ export function createStudioRuntime(
       disposal = (async () => {
         panel?.dispose();
         dashboardPanel?.dispose();
+        await diagnostic.dispose();
         await shuttingDown;
         try {
           await disposeHub();

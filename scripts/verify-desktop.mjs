@@ -32,6 +32,7 @@ const required = [
   'dist/webview/index.html',
   'dist/copilot-launcher.js',
   'dist/remote-review-worker.cjs',
+  'dist/diagnostic-worker.cjs',
   'dist/navigation-runtime/worker.cjs',
   'dist/navigation-runtime/node_modules/playwright-core/package.json',
   'dist/navigation-runtime/node_modules/playwright-core/browsers.json',
@@ -75,6 +76,7 @@ const ui = (
   )
 ).join('\n');
 for (const marker of [
+  'diagnosticResult',
   'azure-clair',
   'setNavigationLayout',
   'navigationLayoutState',
@@ -92,6 +94,7 @@ for (const marker of [
 ])
   assert.ok(main.includes(marker) && ui.includes(marker), `Missing DevOps message ${marker}`);
 for (const marker of [
+  'diagnostic-workspace',
   'pr-desk',
   'ticket-assistant',
   'delivery-dossier',

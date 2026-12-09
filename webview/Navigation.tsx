@@ -23,6 +23,10 @@ import {
   Inbox,
   Rocket,
   Zap,
+  Activity,
+  FileSearch,
+  Database,
+  Sparkles,
 } from 'lucide-react';
 import { searchText } from './Ergonomics';
 
@@ -48,6 +52,10 @@ export const navigationScreens = [
   { id: 'devops-production', label: 'Production', icon: Rocket },
   { id: 'devops-inbox', label: 'À ton attention', icon: Inbox },
   { id: 'delivery', label: 'Livraison', icon: GitBranch },
+  { id: 'diagnostic-explorer', label: 'Explorer les logs', icon: FileSearch },
+  { id: 'diagnostic-sources', label: 'Sources de logs', icon: Database },
+  { id: 'diagnostic-incidents', label: 'Incidents', icon: Activity },
+  { id: 'diagnostic-analyses', label: 'Analyses', icon: Sparkles },
   { id: 'automations', label: 'Automatisations', icon: Zap },
   { id: 'memory', label: 'Mémoire', icon: BrainCircuit },
   { id: 'quests', label: 'Quêtes', icon: Trophy },
@@ -92,6 +100,18 @@ const navigationGroups = [
       'devops-production',
       'devops-inbox',
       'delivery',
+    ] as readonly View[],
+  },
+  {
+    id: 'diagnostic',
+    label: 'Diagnostic',
+    description: 'Logs, sources, incidents et analyses',
+    icon: Activity,
+    views: [
+      'diagnostic-explorer',
+      'diagnostic-sources',
+      'diagnostic-incidents',
+      'diagnostic-analyses',
     ] as readonly View[],
   },
   {

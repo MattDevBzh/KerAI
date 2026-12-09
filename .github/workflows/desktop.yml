@@ -54,7 +54,7 @@ jobs:
       - name: Validate portable engine, import and native boundaries
         run: npx vitest run tests/desktop-shell.test.ts tests/desktop-migration.test.ts tests/portable-studio-runtime.test.ts tests/view-migration-mirror.test.ts tests/copilot-launcher.test.ts tests/copilot-path.test.ts tests/canvas.test.ts --maxWorkers=2
       - name: Validate desktop interface
-        run: npx playwright test tests/ui-desktop.spec.ts tests/ui-canvas.spec.ts tests/ui-devops-operations.spec.ts tests/ui-devops-backlog.spec.ts tests/ui-navigation-layout.spec.ts tests/ui-themes.spec.ts --workers=2
+        run: npx playwright test tests/ui-desktop.spec.ts tests/ui-canvas.spec.ts tests/ui-devops-operations.spec.ts tests/ui-devops-backlog.spec.ts tests/ui-navigation-layout.spec.ts tests/ui-themes.spec.ts tests/ui-diagnostic.spec.ts --workers=2
       - run: npm run build:desktop
       - run: node scripts/verify-desktop.mjs
       - name: Exercise standalone Electron app

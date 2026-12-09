@@ -301,3 +301,7 @@ body:has(.navigation-resizer[data-resizing]) {
     background: Highlight;
   }
 }
+
+.navigation-group[data-group='diagnostic'] {
+  --nav-accent: var(--group-diagnostic, var(--coral));
+}

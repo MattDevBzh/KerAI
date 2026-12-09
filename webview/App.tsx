@@ -71,6 +71,7 @@ const DevOpsDashboard = deferred(() =>
   import('./DevOpsDashboard').then((module) => module.DevOpsDashboard),
 );
 
+const DiagnosticUI = deferred(() => import('./DiagnosticUI').then((module) => module.DiagnosticUI));
 const DevOpsUI = deferred(() => import('./DevOpsUI').then((module) => module.DevOpsUI));
 const DevOpsPipelines = deferred(() =>
   import('./DevOpsPipelines').then((module) => module.DevOpsPipelines),
@@ -1084,6 +1085,31 @@ export default function App() {
                   setFeatureId(id);
                   setStepId('');
                 }}
+              />
+            </div>
+          )}
+          {(view.startsWith('diagnostic-') ||
+            [...visitedViews].some((v) => v.startsWith('diagnostic-'))) && (
+            <div hidden={!view.startsWith('diagnostic-')}>
+              <DiagnosticUI
+                view={
+                  (view.startsWith('diagnostic-') ? view : 'diagnostic-explorer') as
+                    | 'diagnostic-explorer'
+                    | 'diagnostic-sources'
+                    | 'diagnostic-incidents'
+                    | 'diagnostic-analyses'
+                }
+                dispatch={dispatch}
+                onNavigate={chooseView}
+                projectName={state.workspace.name}
+                onMission={(title, description) =>
+                  dispatch({
+                    type: 'createFeature',
+                    requestId: crypto.randomUUID(),
+                    title,
+                    description,
+                  })
+                }
               />
             </div>
           )}

@@ -46,7 +46,7 @@ await rm(staging, { recursive: true, force: true });
 await mkdir(path.join(staging, 'dist'), { recursive: true });
 for (const name of ['desktop', 'webview', 'navigation-runtime'])
   await cp(path.join('dist', name), path.join(staging, 'dist', name), { recursive: true });
-for (const name of ['copilot-launcher.js', 'remote-review-worker.cjs'])
+for (const name of ['copilot-launcher.js', 'remote-review-worker.cjs', 'diagnostic-worker.cjs'])
   await cp(path.join('dist', name), path.join(staging, 'dist', name));
 for (const name of ['defaults', 'resources'])
   await cp(name, path.join(staging, name), { recursive: true });

@@ -193,6 +193,7 @@ test('navigation order and project selector match each page; common settings pre
     'Décisions',
     'Applications',
     'DevOps',
+    'Diagnostic',
     'Bibliothèque',
   ]);
   await expect(nav.locator('.nav-child:visible')).toHaveText([

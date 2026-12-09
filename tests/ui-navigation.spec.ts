@@ -48,7 +48,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
 }) => {
   await page.goto('/?demo=1');
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
-  await expect(nav.locator('.nav-group-toggle')).toHaveCount(5);
+  await expect(nav.locator('.nav-group-toggle')).toHaveCount(6);
   await expect(nav.locator('.nav-item:visible')).toHaveCount(4);
   const atelier = nav.getByRole('button', { name: 'Bibliothèque, navigation', exact: true });
   const devops = nav.getByRole('button', { name: 'DevOps, navigation', exact: true });

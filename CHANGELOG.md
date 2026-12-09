@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 — Diagnostic des logs
+
+- Nouveau groupe Diagnostic : Explorer, Sources de logs, Incidents et Analyses ; surfaces contrastées dans les douze thèmes, menu repliable et petites fenêtres pris en charge.
+- Import de plusieurs jours et serveurs, fichiers multiples ou dossiers récursifs ; instantanés conservés localement et chemins liés avec actualisation manuelle. JSON, NDJSON, Serilog, logfmt, texte, exceptions multilignes et gzip.
+- Recherche sur tout l’index, périodes, niveaux, serveurs, champs structurés, valeurs numériques, favoris et recherches enregistrées ; chronologie avec périodes creuses et regroupement indicatif des erreurs.
+- Détail avec log brut, date d’origine et UTC, position et événements voisins ; suivi de corrélation entre serveurs et export de tous les résultats en CSV ou JSONL.
+- Préparation d’une session d’analyse avec extraits sélectionnés, masquage de secrets courants et demande modifiable ; création explicite, sans lancement automatique.
+- Indexation dans un worker local, annulation et actualisation atomique ; contrôles de volume et erreurs explicites, préservation des grands identifiants JSON et des fichiers originaux.
+
 ## 2.4.0 — Azure clair et navigation à deux niveaux
 
 - Nouveau thème Azure clair : surfaces blanches, séparateurs nets, une couleur franche par groupe de menu et statuts contrastés ; écrans DevOps sans dégradés.

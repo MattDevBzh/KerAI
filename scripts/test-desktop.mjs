@@ -185,6 +185,7 @@ async function request(page, command, responseType) {
         const stop = bridge.subscribe((msg) => {
           if (
             msg.type !== responseType ||
+            (msg.type === 'diagnosticResult' && msg.progress) ||
             (command.requestId && msg.requestId !== command.requestId)
           )
             return;
@@ -582,6 +583,81 @@ try {
     'data-studio-theme-effective',
     'azure-clair',
   );
+  progress('native diagnostic worker: multiple days and servers');
+  const logA = path.join(scratch, 'api-day-1.jsonl');
+  const logB = path.join(scratch, 'worker-day-2.log');
+  await writeFile(
+    logA,
+    JSON.stringify({
+      timestamp: '2026-12-08T10:00:00Z',
+      level: 'error',
+      message: 'Diagnostic native API',
+      server: 'api-01',
+      traceId: 'smoke-trace',
+    }),
+  );
+  await writeFile(logB, '2026-12-09T12:00:00+01:00 INFO Diagnostic native worker\n');
+  const diagnosticImported = await request(
+    cockpit,
+    {
+      type: 'diagnostic',
+      requestId: randomUUID(),
+      command: {
+        action: 'import',
+        name: 'Diagnostic natif',
+        mode: 'linked',
+        inputs: [{ path: logA }, { path: logB, server: 'worker-02' }],
+        mapping: {},
+        offsetMinutes: 0,
+        recursive: false,
+      },
+    },
+    'diagnosticResult',
+  );
+  assert.equal(diagnosticImported.error, undefined);
+  assert.equal(diagnosticImported.library.sources[0].count, 2);
+  const diagnosticQuery = {
+    sourceIds: [],
+    text: 'Diagnostic native',
+    exclude: '',
+    caseSensitive: false,
+    levels: [],
+    servers: [],
+    filters: [],
+    bookmarked: false,
+    offset: 0,
+    limit: 100,
+    order: 'desc',
+  };
+  const diagnosticResults = await request(
+    cockpit,
+    {
+      type: 'diagnostic',
+      requestId: randomUUID(),
+      command: { action: 'query', query: diagnosticQuery },
+    },
+    'diagnosticResult',
+  );
+  assert.equal(diagnosticResults.error, undefined);
+  assert.equal(diagnosticResults.search.total, 2);
+  assert.equal(diagnosticResults.search.serverCount, 2);
+  const diagnosticFavourite = await request(
+    cockpit,
+    {
+      type: 'diagnostic',
+      requestId: randomUUID(),
+      command: { action: 'bookmark', eventId: diagnosticResults.search.events[0].id, value: true },
+    },
+    'diagnosticResult',
+  );
+  assert.equal(diagnosticFavourite.error, undefined);
+  await cockpit.getByRole('button', { name: 'Diagnostic, navigation', exact: true }).click();
+  await cockpit.getByRole('button', { name: 'Explorer les logs', exact: true }).click();
+  await expect(cockpit.locator('.diagnostic-results')).toContainText('Diagnostic native API');
+  await expect(cockpit.locator('.diagnostic-results')).toContainText('worker-02');
+  await screenshot(cockpit, 'diagnostic');
+  await cockpit.getByRole('button', { name: 'Travail, navigation', exact: true }).click();
+  await cockpit.getByRole('button', { name: 'Sessions', exact: true }).click();
   const railHandle = cockpit.getByRole('separator', { name: 'Largeur du menu' });
   await railHandle.focus();
   await railHandle.press('Shift+ArrowRight');
@@ -629,6 +705,21 @@ try {
   );
   assert.ok(restoredTemplates.templates.some((t) => t.id === 'desktop-smoke-canvas'));
   assert.equal(latest.workspace.trusted, true);
+  const restoredLogs = await request(
+    restored,
+    {
+      type: 'diagnostic',
+      requestId: randomUUID(),
+      command: { action: 'query', query: { ...diagnosticQuery, bookmarked: true } },
+    },
+    'diagnosticResult',
+  );
+  assert.equal(restoredLogs.error, undefined);
+  assert.equal(
+    restoredLogs.search.total,
+    1,
+    'Diagnostic favourite and index survive a real relaunch',
+  );
   assert.deepEqual(
     latest.features.map((feature) => feature.id),
     [featureId],

@@ -12,26 +12,26 @@ export async function navigate(page: Page, name: string) {
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
   if (!(await nav.isVisible()))
     await page.getByRole('button', { name: 'Ouvrir le menu', exact: true }).click();
-  const group = ['Mes équipes', 'Agents', 'Skills', 'Kits', 'Canvas', 'Mémoire', 'Quêtes'].includes(
-    name,
-  )
-    ? 'Bibliothèque'
-    : [
-          'Vue d’ensemble',
-          'Tickets',
-          'Backlog',
-          'PR',
-          'Pipelines',
-          'Production',
-          'À ton attention',
-          'Livraison',
-        ].includes(name)
-      ? 'DevOps'
-      : ['Stats', 'Consommation', 'Validation'].includes(name)
-        ? 'Décisions'
-        : ['Applications', 'Automatisations'].includes(name)
-          ? 'Applications'
-          : 'Travail';
+  const group = ['Explorer les logs', 'Sources de logs', 'Incidents', 'Analyses'].includes(name)
+    ? 'Diagnostic'
+    : ['Mes équipes', 'Agents', 'Skills', 'Kits', 'Canvas', 'Mémoire', 'Quêtes'].includes(name)
+      ? 'Bibliothèque'
+      : [
+            'Vue d’ensemble',
+            'Tickets',
+            'Backlog',
+            'PR',
+            'Pipelines',
+            'Production',
+            'À ton attention',
+            'Livraison',
+          ].includes(name)
+        ? 'DevOps'
+        : ['Stats', 'Consommation', 'Validation'].includes(name)
+          ? 'Décisions'
+          : ['Applications', 'Automatisations'].includes(name)
+            ? 'Applications'
+            : 'Travail';
   if (group && !(await nav.getByRole('button', { name, exact: true }).isVisible()))
     await nav.getByRole('button', { name: `${group}, navigation`, exact: true }).click();
   await nav.getByRole('button', { name, exact: true }).click();

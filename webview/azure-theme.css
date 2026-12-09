@@ -23,6 +23,7 @@ html[data-studio-theme='azure-clair']:not([data-studio-theme-effective]),
   --group-applications: #ad5500;
   --group-delivery: #006fc4;
   --group-library: #006b75;
+  --group-diagnostic: #ad2828;
   --radius: 4px;
   --shadow: 0 4px 24px #20212424;
   color-scheme: light;
@@ -281,4 +282,8 @@ html[data-studio-theme-effective='azure-clair'] .empty-icon {
   border-radius: 4px;
   transform: none;
   color: var(--coral);
+}
+
+html[data-studio-theme-effective='azure-clair'][data-studio-group='diagnostic'] {
+  --coral: #ad2828;
 }
