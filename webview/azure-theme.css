@@ -260,3 +260,25 @@ html[data-studio-theme-effective='azure-clair']
 html[data-studio-theme-effective='azure-clair'] .context-dot {
   background: var(--coral);
 }
+
+html[data-studio-theme-effective='azure-clair']
+  :is(.decision-card, .principle-card, .empty-state, .launch-screen) {
+  background: var(--panel);
+  border-color: var(--border);
+  border-radius: 4px;
+  box-shadow: none;
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(.serif, .decision-card h3, .app-footer > span:nth-child(2)) {
+  font-family: inherit;
+  font-style: normal;
+  letter-spacing: normal;
+}
+html[data-studio-theme-effective='azure-clair'] :is(.serif, .decision-card h3) {
+  font-weight: 600;
+}
+html[data-studio-theme-effective='azure-clair'] .empty-icon {
+  border-radius: 4px;
+  transform: none;
+  color: var(--coral);
+}
