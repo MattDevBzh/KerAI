@@ -1,3 +1,4 @@
+import { exerciseTabs, checkRestoredTabs } from './test-desktop-tabs.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -785,10 +786,16 @@ try {
     latest.features.map((feature) => feature.id),
     [featureId],
   );
+  progress('native tabs: drafts, detaching, pinning, closing and reopening');
+  const tabSession = await exerciseTabs(application, restored, screenshot);
+  await quit();
+  application = await launch();
+  progress('restore multiple tabs after a full restart');
+  await checkRestoredTabs(application, tabSession);
   await quit();
   console.log('Desktop smoke passed (' + (executablePath ? 'packaged' : 'staged') + ').');
 } catch (error) {
-  console.error('Desktop smoke failed during ' + stage);
+  console.error('Desktop smoke failed during ' + stage, error);
   if (canvasDiagnostics.length) console.error('Canvas diagnostics', canvasDiagnostics);
   if (application) {
     const livePages = application.windows().filter((page) => !page.isClosed());

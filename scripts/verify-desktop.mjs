@@ -25,6 +25,10 @@ const required = [
   manifest.main,
   'dist/desktop/preload.cjs',
   'dist/desktop/pages/settings.html',
+  'dist/desktop/pages/tabs.html',
+  'dist/desktop/pages/tabs.js',
+  'dist/desktop/pages/tabs.css',
+  'update-policy.json',
   'dist/desktop/pages/settings.js',
   'dist/desktop/pages/diff.html',
   'dist/desktop/pages/diff.js',
@@ -114,6 +118,12 @@ for (const marker of [
 
 assert(!/require\(["']vscode["']\)/.test(main), 'Desktop runtime must not require VS Code');
 if (packaged) {
+  const feed = await readFile(path.join(app, '..', 'app-update.yml'), 'utf8');
+  assert.match(feed, /provider: (github|generic)/);
+  assert.ok(
+    main.includes('kerai:tabs') && main.includes('latest'),
+    'Tabs and update bridge must be bundled',
+  );
   const files = await readdir(app, { recursive: true });
   assert(
     !files.some((file) => file.endsWith('.map')),

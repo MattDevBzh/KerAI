@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Check, Clock3, Inbox, RefreshCw, Settings2 } from 'lucide-react';
 import { deliveryScope } from '../src/shared/deliveryDraft';
@@ -172,7 +173,11 @@ export function DevOpsInboxUI({
                         </button>
                       )}
                       {[...new Set(links.map((l) => l.featureId))].map((id) => (
-                        <button key={id} onClick={() => onOpenFeature(id)}>
+                        <button
+                          key={id}
+                          {...tabTarget({ view: 'sessions', featureId: id })}
+                          onClick={() => onOpenFeature(id)}
+                        >
                           Reprendre la session
                         </button>
                       ))}

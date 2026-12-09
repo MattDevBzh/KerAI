@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.7.0 — Onglets et mises à jour
+
+- Onglets natifs : Ctrl/Cmd+clic, clic molette, raccourcis, duplication, épinglage, réouverture et glisser-déposer entre fenêtres.
+- Détachement sans rechargement, restauration des fenêtres, brouillons de discussion persistés et confirmation des modifications non enregistrées.
+- Mises à jour Windows depuis GitHub : recherche et téléchargement automatiques, progression, installation à la fermeture ou redémarrage explicite.
+- Canal stable avec manifestes multiarchitecture vérifiés ; installation macOS manuelle tant que les paquets sont signés ad hoc. [Fiche de version](docs/releases/v2.7.0.md).
+
 ## 2.6.0
 
 - Poste de dev global : projets, favoris, tags, éditeurs et Git Extensions, services locaux, dépendances, profils et Docker.

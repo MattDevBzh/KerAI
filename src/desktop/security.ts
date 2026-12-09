@@ -9,6 +9,7 @@ const routes: Record<WindowKind, string> = {
   dashboard: '/dashboard',
   settings: '/settings',
   auxiliary: '/diff',
+  tabs: '/tabs',
 };
 
 export const windowUrl = (kind: WindowKind) => origin + routes[kind];
@@ -88,7 +89,7 @@ const mime: Record<string, string> = {
   '.wasm': 'application/wasm',
 };
 const assetDirectories = new Set(['assets', 'fonts', 'avatars', 'avatar-events', 'rewards', 'qg']);
-const nativeAssets = new Set(['settings.js', 'diff.js', 'desktop.css']);
+const nativeAssets = new Set(['settings.js', 'diff.js', 'tabs.js', 'tabs.css', 'desktop.css']);
 
 export function resourceForUrl(
   input: string,
@@ -100,6 +101,7 @@ export function resourceForUrl(
   if (raw === '/' || raw === '/dashboard') return { area: 'webview', file: 'index.html' };
   if (raw === '/settings') return { area: 'native', file: 'settings.html' };
   if (raw === '/diff') return { area: 'native', file: 'diff.html' };
+  if (raw === '/tabs') return { area: 'native', file: 'tabs.html' };
   const parts = raw.slice(1).split('/');
   if (parts.length < 2 || parts.some((part) => !/^[\w-][\w.-]*$/.test(part))) return;
   const [directory, file] = parts;

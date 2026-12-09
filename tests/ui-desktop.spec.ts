@@ -12,6 +12,12 @@ async function desktop(page: Page, trusted = true) {
       desktopEmit: (message: unknown) => listeners.forEach((listener) => listener(message)),
       keraiDesktop: {
         windowKind: 'cockpit',
+        openTab: async (target: unknown, options: unknown) => {
+          messages.push({ type: 'tab-open', target, options });
+        },
+        tabMetadata: (value: unknown) => {
+          Reflect.set(window, 'tabMetadata', value);
+        },
         subscribe: (listener: (value: unknown) => void) => {
           listeners.add(listener);
           return () => listeners.delete(listener);
@@ -113,4 +119,43 @@ test('desktop automatic palette follows the system while named themes retain the
       ),
     )
     .toBe('#f1f5ec');
+});
+
+test('navigation modifiers open isolated destinations while plain clicks keep the current tab', async ({
+  page,
+}) => {
+  await desktop(page);
+  const target = page
+    .locator('button[data-kerai-target]')
+    .filter({ hasText: demoState.features[0].title })
+    .first();
+  await expect(target).toBeVisible();
+  const view = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('desktop-view') ?? '{}').view,
+  );
+  await target.click({ modifiers: ['ControlOrMeta'] });
+  await target.click({ button: 'middle' });
+  await target.click({ modifiers: ['Shift'] });
+  const opens = await page.evaluate(() =>
+    (Reflect.get(window, 'desktopMessages') as any[]).filter((m) => m.type === 'tab-open'),
+  );
+  expect(opens).toHaveLength(3);
+  expect(opens[0]).toMatchObject({
+    target: { view: 'sessions', featureId: demoState.features[0].id },
+    options: { background: true, newWindow: false },
+  });
+  expect(opens[1].options.background).toBe(true);
+  expect(opens[2].options).toMatchObject({ background: false, newWindow: true });
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('desktop-view') ?? '{}').view),
+  ).toBe(view);
+  await target.click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('desktop-view') ?? '{}').featureId),
+    )
+    .toBe(demoState.features[0].id);
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, 'tabMetadata')?.title))
+    .toBe(demoState.features[0].title);
 });

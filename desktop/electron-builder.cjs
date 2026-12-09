@@ -2,15 +2,21 @@ const path = require('node:path');
 const pkg = require('../package.json');
 // Actions represents an unset optional secret as an empty string. Builder otherwise
 // resolves an empty certificate path to the working directory and aborts even unsigned builds.
-for (const name of ['CSC_LINK', 'CSC_KEY_PASSWORD', 'WIN_CSC_LINK', 'WIN_CSC_KEY_PASSWORD',
-  'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID']) {
+for (const name of [
+  'CSC_LINK',
+  'CSC_KEY_PASSWORD',
+  'WIN_CSC_LINK',
+  'WIN_CSC_KEY_PASSWORD',
+  'APPLE_ID',
+  'APPLE_APP_SPECIFIC_PASSWORD',
+  'APPLE_TEAM_ID',
+]) {
   if (process.env[name] === '') delete process.env[name];
 }
 const signed = process.env.KERAI_SIGNED_RELEASE === '1';
 const updateUrl = process.env.KERAI_UPDATE_URL;
 if (updateUrl && new URL(updateUrl).protocol !== 'https:')
   throw new Error('KERAI_UPDATE_URL must use HTTPS.');
-if (signed && !updateUrl) throw new Error('A signed release requires KERAI_UPDATE_URL.');
 
 module.exports = {
   appId: 'fr.mattdevbzh.kerai',
@@ -28,7 +34,9 @@ module.exports = {
   files: ['**/*', '!**/*.map', '!node_modules/**'],
   artifactName: 'KerAI-${version}-${os}-${arch}.${ext}',
   forceCodeSigning: signed,
-  publish: updateUrl ? { provider: 'generic', url: updateUrl, channel: 'desktop' } : null,
+  publish: updateUrl
+    ? { provider: 'generic', url: updateUrl, channel: 'latest' }
+    : { provider: 'github', owner: 'MattDevBzh', repo: 'KerAI', releaseType: 'release' },
   mac: {
     target: ['dmg', 'zip'],
     category: 'public.app-category.developer-tools',
@@ -42,6 +50,7 @@ module.exports = {
   dmg: { sign: signed },
   win: {
     target: ['nsis', 'zip'],
+    verifyUpdateCodeSignature: signed,
     icon: path.resolve(__dirname, '../resources/feature-studio.ico'),
     // Cross-builds from macOS need Wine for editing PE resources. Native CI edits them normally.
     signAndEditExecutable: process.platform === 'win32' || signed,

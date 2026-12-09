@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KerAI</title>
+    <link rel="stylesheet" href="/native/tabs.css" />
+  </head>
+  <body>
+    <header class="tab-strip">
+      <span class="brand" title="KerAI">K</span>
+      <div id="tabs" role="tablist" aria-label="Onglets KerAI"></div>
+      <button
+        id="new"
+        class="icon-button"
+        title="Nouvel onglet · Ctrl/Cmd+T"
+        aria-label="Nouvel onglet"
+      >
+        +</button
+      ><button
+        id="detach"
+        class="icon-button"
+        title="Détacher l’onglet dans une fenêtre"
+        aria-label="Détacher l’onglet"
+      >
+        ↗</button
+      ><button
+        id="reopen"
+        class="icon-button"
+        title="Rouvrir l’onglet fermé · Ctrl/Cmd+Maj+T"
+        aria-label="Rouvrir l’onglet fermé"
+      >
+        ↶</button
+      ><button id="update" hidden></button
+      ><button
+        id="settings"
+        class="icon-button"
+        aria-label="Réglages de KerAI"
+        title="Réglages de KerAI"
+      >
+        ⚙
+      </button>
+    </header>
+    <div id="feedback" role="status" hidden></div>
+    <script src="/native/tabs.js"></script>
+  </body>
+</html>

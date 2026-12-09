@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { hostName } from './environment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -576,6 +577,10 @@ export function Sessions({
                         className="session-title-open"
                         title={feature.title}
                         disabled={Boolean(pending)}
+                        {...tabTarget({
+                          view: reviewMode ? 'reviews' : 'sessions',
+                          featureId: feature.id,
+                        })}
                         onClick={() => onOpen(feature.id)}
                       >
                         {feature.title}
@@ -650,6 +655,10 @@ export function Sessions({
                       className="text-button session-open"
                       aria-label={`Ouvrir ${feature.title}`}
                       disabled={Boolean(pending)}
+                      {...tabTarget({
+                        view: reviewMode ? 'reviews' : 'sessions',
+                        featureId: feature.id,
+                      })}
                       onClick={() => onOpen(feature.id)}
                     >
                       Ouvrir <ArrowUpRight size={14} />

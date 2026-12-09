@@ -32,6 +32,7 @@ import { DesktopDialogs } from './DesktopDialogs';
 import { DesktopLog } from './DesktopLog';
 import { DesktopSecretStore } from './SecretStore';
 import { DesktopUpdater } from './DesktopUpdater';
+import { TabSession } from './TabSession';
 import { DesktopWindows } from './DesktopWindows';
 import { CanvasPreviews } from './CanvasPreviews';
 import {
@@ -102,7 +103,8 @@ async function startDesktop() {
   const cliPath = () => preferences.settings.get<string>('cliPath', 'auto');
   const dialogs = new DesktopDialogs(windows, log, userData, editor);
   const processes = new ApplicationCommands((line) => log.appendLine(line));
-  const updater = new DesktopUpdater((line) => log.appendLine(line));
+  const tabs = new TabSession(userData, report);
+  let updater: DesktopUpdater;
   const sources = new Map<string, MigrationSource>();
   const sourceIds = new Map<string, string>();
   let runtime: ReturnType<typeof createStudioRuntime> | undefined;
@@ -114,7 +116,23 @@ async function startDesktop() {
   let shutdownApproved = false;
   let handlingQuit = false;
 
-  await Promise.all([preferences.load(), trust.load(), views.load(), augmentGuiPath(), log.load()]);
+  await Promise.all([
+    preferences.load(),
+    trust.load(),
+    views.load(),
+    tabs.load(),
+    augmentGuiPath(),
+    log.load(),
+  ]);
+  updater = new DesktopUpdater(
+    (line) => log.appendLine(line),
+    () => windows.tabs.publish(),
+    {
+      automatic: preferences.settings.get('desktop.automaticUpdates', true),
+      isolatedTest,
+      testFeed: isolatedTest ? process.env.KERAI_TEST_UPDATE_FEED : undefined,
+    },
+  );
   // Temporary comparisons reference only this app instance's exports.
   await rm(path.join(userData, 'comparisons'), { recursive: true, force: true }).catch(report);
   protocol.handle(desktopScheme, (request) =>
@@ -271,6 +289,27 @@ async function startDesktop() {
     },
   };
 
+  windows.tabs.configure({
+    session: tabs,
+    legacy: views.get('cockpit').state,
+    mount: async (panel) => {
+      runtime ??= createStudioRuntime(host, {
+        dedicated: true,
+        multiplePanels: true,
+        testMode: isolatedTest,
+      });
+      await runtime.mount(panel, 'cockpit');
+    },
+    update: () => updater.snapshot(),
+    action: async (action) => {
+      if (action === 'settings') return showSettings();
+      if (action === 'checkUpdates') return updater.check();
+      if (action === 'installUpdate') {
+        const result = await installUpdate();
+        if (result && !shutdownApproved) await dialogs.showInformationMessage(result);
+      }
+    },
+  });
   const firstLaunch = () => preferences.settings.get('desktop.setupCompleted') !== true;
 
   async function canImport() {
@@ -286,10 +325,20 @@ async function startDesktop() {
   async function openCockpit() {
     if (migrating || shuttingDown) return false;
     if (starting) return starting;
-    runtime ??= createStudioRuntime(host, { dedicated: true, testMode: isolatedTest });
-    starting = runtime.open().finally(() => {
-      starting = undefined;
+    runtime ??= createStudioRuntime(host, {
+      dedicated: true,
+      multiplePanels: true,
+      testMode: isolatedTest,
     });
+    starting = runtime
+      .open()
+      .then(async (opened) => {
+        if (opened) await windows.tabs.restore();
+        return opened;
+      })
+      .finally(() => {
+        starting = undefined;
+      });
     return starting;
   }
 
@@ -455,6 +504,7 @@ async function startDesktop() {
           canImport: await canImport(),
           updateStatus: updater.status,
           canInstallUpdate: updater.canInstall(),
+          update: updater.snapshot(),
           runningCommands: processes.list(),
         };
       case 'save': {
@@ -546,6 +596,11 @@ async function startDesktop() {
           setTimeout(() => windows.find('settings')?.close(), 100);
         } else throw new Error('Le cockpit n’a pas pu démarrer. Consulte le journal.');
         return;
+      case 'automaticUpdates':
+        if (typeof argument !== 'boolean') break;
+        await preferences.settings.update('desktop.automaticUpdates', argument);
+        updater.automatic(argument);
+        return;
       case 'checkUpdates':
         return updater.check();
       case 'installUpdate':
@@ -559,13 +614,25 @@ async function startDesktop() {
   }
 
   ipcMain.on(channel.bootstrap, (event) => {
-    const kind = viewKind(windows.owner(event)?.kind);
+    const owner = windows.owner(event);
+    const kind = viewKind(owner?.kind);
     event.returnValue =
-      kind && !shuttingDown ? { windowKind: kind, ...views.get(kind) } : undefined;
+      kind && !shuttingDown
+        ? {
+            windowKind: kind,
+            ...(owner?.tab
+              ? { revision: owner.tab.revision, state: owner.tab.state }
+              : views.get(kind)),
+          }
+        : undefined;
   });
   ipcMain.on(channel.viewState, (event, state: unknown) => {
-    const kind = viewKind(windows.owner(event)?.kind);
-    if (kind && !shutdownApproved) views.set(kind, state);
+    const owner = windows.owner(event);
+    const kind = viewKind(owner?.kind);
+    if (kind && !shutdownApproved) {
+      if (owner?.tab) windows.tabs.persist(owner, state);
+      else views.set(kind, state);
+    }
   });
   ipcMain.on(channel.message, (event, message: unknown) => {
     const owner = windows.owner(event);
@@ -578,6 +645,24 @@ async function startDesktop() {
     )
       return;
     owner.panel.receive(message);
+  });
+  ipcMain.handle(channel.tabs, (event, value: unknown) => {
+    const owner = windows.owner(event);
+    if (!owner || shuttingDown || (owner.kind !== 'tabs' && !owner.tab))
+      throw Error('Fenêtre KerAI non autorisée.');
+    if (
+      owner.kind === 'tabs' &&
+      value &&
+      typeof value === 'object' &&
+      'action' in value &&
+      value.action === 'snapshot'
+    )
+      return windows.tabs.snapshot(owner.window.id);
+    return windows.tabs.command(owner, value);
+  });
+  ipcMain.on(channel.tabMetadata, (event, value: unknown) => {
+    const owner = windows.owner(event);
+    if (owner?.tab && !shuttingDown) windows.tabs.metadata(owner, value);
   });
   ipcMain.handle(channel.openSettings, (event) => {
     if (!viewKind(windows.owner(event)?.kind)) throw new Error('Fenêtre KerAI non autorisée.');
@@ -622,6 +707,8 @@ async function startDesktop() {
     shuttingDown = true;
     try {
       await processes.dispose();
+      await windows.tabs.prepareShutdown();
+      updater.dispose();
     } catch (error) {
       shuttingDown = false;
       throw error;
@@ -634,6 +721,7 @@ async function startDesktop() {
   }
 
   async function installUpdate() {
+    if (await updater.manualRelease()) return '';
     if (!updater.canInstall()) return 'Aucune mise à jour à installer.';
     if (busy()) return 'Termine les opérations en cours avant de relancer l’installation.';
     const confirmation = await dialogs.showWarningMessage(
@@ -646,6 +734,7 @@ async function startDesktop() {
     );
     if (!confirmation) return updater.status;
     if (busy()) return 'Une opération a démarré. Relance l’installation après sa fin.';
+    if (!(await windows.tabs.confirmAllClose())) return 'Installation reportée.';
     await finishShutdown();
     updater.install();
     return updater.status;
@@ -673,6 +762,7 @@ async function startDesktop() {
         ))
       )
         return;
+      if (!(await windows.tabs.confirmAllClose())) return;
       await finishShutdown();
       app.quit();
     };
@@ -693,7 +783,12 @@ async function startDesktop() {
   if (process.platform !== 'darwin') {
     app.on('browser-window-created', (_event, window) => {
       window.on('close', (event) => {
-        if (shutdownApproved || BrowserWindow.getAllWindows().length !== 1) return;
+        if (
+          shutdownApproved ||
+          windows.tabs.isTabbed(window) ||
+          BrowserWindow.getAllWindows().length !== 1
+        )
+          return;
         // Keep the last window available while asking whether to stop active work.
         event.preventDefault();
         app.quit();
@@ -706,7 +801,10 @@ async function startDesktop() {
   app.on('second-instance', () => {
     void openPrimary().catch(report);
   });
-  powerMonitor.on('resume', () => windows.publishVisibility());
+  powerMonitor.on('resume', () => {
+    windows.publishVisibility();
+    updater.resume();
+  });
 
   const menuAction = (action: () => Promise<unknown>) => () => {
     void action().catch((error) => {
@@ -737,6 +835,28 @@ async function startDesktop() {
       label: 'Fichier',
       submenu: [
         { label: 'Ouvrir le cockpit', click: menuAction(openPrimary) },
+        {
+          label: 'Nouvel onglet',
+          accelerator: 'CmdOrCtrl+T',
+          click: menuAction(async () => {
+            if (await openCockpit()) await windows.tabs.open(windows.tabs.foreground());
+          }),
+        },
+        {
+          label: 'Nouvelle fenêtre',
+          accelerator: 'CmdOrCtrl+N',
+          click: menuAction(async () => {
+            if (await openCockpit())
+              await windows.tabs.open(windows.tabs.foreground(), { newWindow: true });
+          }),
+        },
+        {
+          label: 'Rouvrir l’onglet fermé',
+          accelerator: 'CmdOrCtrl+Shift+T',
+          click: menuAction(async () => {
+            if (await openCockpit()) await windows.tabs.reopen();
+          }),
+        },
         {
           label: 'Nouvelle session',
           click: menuAction(async () => {

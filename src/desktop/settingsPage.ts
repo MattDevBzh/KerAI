@@ -170,7 +170,13 @@ function updateStatus(snapshot: SettingsSnapshot) {
   button('continue-to-cockpit').hidden = !snapshot.firstLaunch;
   get('migration').hidden = !snapshot.canImport && !importSummary.textContent;
   get('update-status').textContent = snapshot.updateStatus;
-  button('install-update').disabled = !snapshot.canInstallUpdate;
+  button('install-update').disabled =
+    !snapshot.canInstallUpdate && snapshot.update?.phase !== 'manual';
+  button('install-update').textContent =
+    snapshot.update?.phase === 'manual'
+      ? 'Ouvrir la version disponible'
+      : 'Installer et redémarrer';
+  get<HTMLInputElement>('automatic-updates').checked = snapshot.update?.automatic !== false;
 
   get('personal-access').textContent = snapshot.personalAccess
     ? 'Cockpit personnel autorisé.'
@@ -341,3 +347,26 @@ void api
     updateStatus(snapshot);
   })
   .catch((error) => showStatus(errorText(error), true));
+
+get('automatic-updates').addEventListener('input', (event) => event.stopPropagation());
+get('automatic-updates').addEventListener('change', () => {
+  void api
+    .automaticUpdates(get<HTMLInputElement>('automatic-updates').checked)
+    .then(async () => updateStatus(await api.load()))
+    .catch((error) => showStatus(errorText(error), true));
+});
+setInterval(() => {
+  if (!document.hidden && !exclusiveAction)
+    void api
+      .load()
+      .then((snapshot) => {
+        get('update-status').textContent = snapshot.updateStatus;
+        button('install-update').disabled =
+          !snapshot.canInstallUpdate && snapshot.update?.phase !== 'manual';
+        button('install-update').textContent =
+          snapshot.update?.phase === 'manual'
+            ? 'Ouvrir la version disponible'
+            : 'Installer et redémarrer';
+      })
+      .catch(() => undefined);
+}, 2000);

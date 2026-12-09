@@ -13,6 +13,7 @@ export interface PageAppearance {
 }
 export interface HostPanel {
   readonly visible: boolean;
+  readonly focused?: boolean;
   reveal(): void;
   dispose(): void;
   postMessage(message: HostMessage): PromiseLike<boolean>;

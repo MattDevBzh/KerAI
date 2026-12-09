@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { WorkstationService } from '../host/WorkstationService';
 import { DiagnosticService } from '../host/DiagnosticService';
 import { handleWorkshop, handleKit } from './CatalogueCommands';
@@ -63,6 +64,7 @@ export function createStudioRuntime(
   host: HostServices,
   options: {
     dedicated?: boolean;
+    multiplePanels?: boolean;
     onCockpitReady?: () => void;
     focusCockpit?: () => Promise<void>;
     releaseOnWindowClose?: boolean;
@@ -73,6 +75,10 @@ export function createStudioRuntime(
   let disposed = false;
   let disposal: Promise<void> | undefined;
   let panel: HostPanel | undefined;
+  const cockpitPanels = new Set<HostPanel>();
+  const messageSource = new AsyncLocalStorage<HostPanel>();
+  const cockpitDashboards = new Map<HostPanel, boolean>();
+  const activePanel = () => [...cockpitPanels].find((p) => p.focused) ?? panel;
   let dashboardPanel: HostPanel | undefined;
   let service: StudioService | undefined;
   let devops: DevOpsController | undefined;
@@ -132,7 +138,35 @@ export function createStudioRuntime(
     );
   };
   const send = (message: HostMessage) => {
-    if (panel) post(panel, message);
+    const origin = messageSource.getStore();
+    const broadcast =
+      [
+        'state',
+        'discussionState',
+        'dashboardState',
+        'dashboardSaved',
+        'devopsState',
+        'accountCredits',
+        'themeState',
+        'rewardState',
+        'questState',
+        'zoomState',
+        'livingHqState',
+        'sessionLayoutState',
+        'navigationLayoutState',
+      ].includes(message.type) && !('requestId' in message && message.requestId);
+    if (broadcast) {
+      for (const target of cockpitPanels)
+        post(
+          target,
+          message.type === 'devopsState' && origin && target !== origin
+            ? { ...message, preventNavigation: true }
+            : message,
+        );
+    } else {
+      const target = origin ?? activePanel();
+      if (target && cockpitPanels.has(target)) post(target, message);
+    }
     if (
       dashboardPanel &&
       [
@@ -619,10 +653,15 @@ export function createStudioRuntime(
   let cockpitDashboardVisible = false;
   let dashboardReady = false;
   const updateDashboardVisibility = () => {
-    dashboard.setVisible('cockpit', cockpitDashboardVisible && Boolean(panel?.visible));
+    dashboard.setVisible(
+      'cockpit',
+      [...cockpitPanels].some(
+        (p) => p.visible && (cockpitDashboards.get(p) ?? cockpitDashboardVisible),
+      ),
+    );
     dashboard.setVisible('control', dashboardReady && Boolean(dashboardPanel?.visible));
     credits.setVisible(
-      (webviewReady && Boolean(panel?.visible)) ||
+      (webviewReady && [...cockpitPanels].some((p) => p.visible)) ||
         (dashboardReady && Boolean(dashboardPanel?.visible)),
     );
   };
@@ -986,7 +1025,7 @@ export function createStudioRuntime(
       return;
     }
     if (message.type === 'ready') {
-      const target = panel;
+      const target = messageSource.getStore() ?? panel;
       startupDiagnostics.mark('interface.ready');
       if (target) stateEncoders.delete(target);
       sendTheme();
@@ -997,9 +1036,9 @@ export function createStudioRuntime(
       send({ type: 'startup', stage: 'Préparation du projet…' });
       try {
         await bootstrap();
-        if (target !== panel) return;
+        if (target && !cockpitPanels.has(target)) return;
         const entry = await hub.current();
-        if (target !== panel) return;
+        if (target && !cockpitPanels.has(target)) return;
         const current = entry.service;
         service = current;
         devops = entry.devops;
@@ -1012,7 +1051,7 @@ export function createStudioRuntime(
         if (devops) send({ type: 'devopsState', state: devops.getState() });
         options.onCockpitReady?.();
       } catch (error) {
-        if (target === panel)
+        if (target && cockpitPanels.has(target))
           send({
             type: 'startup',
             stage: 'Le projet n’a pas pu être préparé.',
@@ -1056,7 +1095,11 @@ export function createStudioRuntime(
       await ensure();
       switch (message.type) {
         case 'dashboardVisible':
-          if (surface === 'cockpit') cockpitDashboardVisible = message.visible;
+          if (surface === 'cockpit') {
+            const source = messageSource.getStore();
+            if (source) cockpitDashboards.set(source, message.visible);
+            else cockpitDashboardVisible = message.visible;
+          }
           updateDashboardVisibility();
           send({ type: 'dashboardState', state: dashboard.snapshot() });
           return;
@@ -1900,7 +1943,8 @@ export function createStudioRuntime(
         return;
       }
       case 'resyncState':
-        if (panel) stateEncoders.delete(panel);
+        const source = messageSource.getStore() ?? panel;
+        if (source) stateEncoders.delete(source);
         hub.publish();
         return;
       case 'refresh':
@@ -2757,7 +2801,8 @@ export function createStudioRuntime(
     target.load({ theme: getTheme(), zoom: getZoom(), livingHq: getLivingHq() });
   const shutdownIfUnused = () => {
     updateDashboardVisibility();
-    if (panel || dashboardPanel || shuttingDown) return;
+    // Desktop owns the application lifetime; closing its last Mac window must not stop agents.
+    if (options.multiplePanels || panel || dashboardPanel || shuttingDown) return;
     shuttingDown = (async () => {
       await initializing?.catch(() => {});
       await secondaryInitialization;
@@ -2791,7 +2836,7 @@ export function createStudioRuntime(
     const control = surface === 'control';
     const currentPanel = () => (control ? dashboardPanel : panel);
     const existing = currentPanel();
-    if (existing) {
+    if (existing && (control || !options.multiplePanels)) {
       if (target !== existing) target.dispose();
       existing.reveal();
       return;
@@ -2800,16 +2845,19 @@ export function createStudioRuntime(
       dashboardPanel = target;
       dashboardReady = false;
     } else {
-      panel = target;
-      webviewReady = false;
+      cockpitPanels.add(target);
+      panel ??= target;
+      if (cockpitPanels.size === 1) webviewReady = false;
       startupDiagnostics.mark('panel.created');
     }
     updateDashboardVisibility();
     const listeners = [
       target.onMessage((raw) => {
-        if (disposed || currentPanel() !== target) return;
+        if (disposed || (control ? currentPanel() !== target : !cockpitPanels.has(target))) return;
         if (!control) {
-          void dispatch(raw).catch(report);
+          messageSource.run(target, () => {
+            void dispatch(raw).catch(report);
+          });
           return;
         }
         let message: ClientMessage;
@@ -2836,14 +2884,18 @@ export function createStudioRuntime(
       target.onVisibility(updateDashboardVisibility),
       target.onClose(() => {
         for (const item of listeners) item.dispose();
-        if (currentPanel() !== target) return;
+        if (control && currentPanel() !== target) return;
         if (control) {
           dashboardPanel = undefined;
           dashboardReady = false;
         } else {
-          panel = undefined;
-          webviewReady = false;
-          cockpitDashboardVisible = false;
+          cockpitPanels.delete(target);
+          cockpitDashboards.delete(target);
+          if (panel === target) panel = cockpitPanels.values().next().value;
+          if (!cockpitPanels.size) {
+            webviewReady = false;
+            cockpitDashboardVisible = false;
+          }
         }
         updateDashboardVisibility();
         if (options.releaseOnWindowClose && !disposed) shutdownIfUnused();
@@ -2851,7 +2903,7 @@ export function createStudioRuntime(
     ];
     try {
       if (control) await ensure();
-      if (currentPanel() !== target) return;
+      if (control ? currentPanel() !== target : !cockpitPanels.has(target)) return;
       await loadPage(target);
       if (!control) await options.focusCockpit?.();
     } catch (error) {
@@ -2879,7 +2931,7 @@ export function createStudioRuntime(
     if (disposed) return false;
     startupDiagnostics.mark('panel.open-request');
     try {
-      if (panel) panel.reveal();
+      if (panel) activePanel()?.reveal();
       else await mount(host.createPanel('cockpit'), 'cockpit');
       return true;
     } catch (error) {
@@ -2960,7 +3012,7 @@ export function createStudioRuntime(
       if (disposal) return disposal;
       disposed = true;
       disposal = (async () => {
-        panel?.dispose();
+        for (const target of [...cockpitPanels]) target.dispose();
         dashboardPanel?.dispose();
         await workstation.dispose();
         await diagnostic.dispose();

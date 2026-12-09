@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -149,7 +150,10 @@ function CriterionEditor({
                 <summary>Voir l’observation</summary>
                 <pre>{source.content}</pre>
               </details>
-              <button onClick={() => onOpenFeature(source.featureId)}>
+              <button
+                {...tabTarget({ view: 'sessions', featureId: source.featureId })}
+                onClick={() => onOpenFeature(source.featureId)}
+              >
                 Ouvrir la session et ses preuves
               </button>
             </div>

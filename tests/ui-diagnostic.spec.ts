@@ -125,7 +125,9 @@ async function setup(page: Page, theme: ThemeId = 'azure-clair', pickedPaths?: s
     { state: demoState, theme },
   );
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Diagnostic', level: 1, exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Diagnostic', level: 1, exact: true }),
+  ).toBeVisible();
   return { source, root, messages };
 }
 async function addSources(page: Page) {

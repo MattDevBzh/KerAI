@@ -757,7 +757,7 @@ export type HostMessage =
     >)
   | import('./workstation').WorkstationResult
   | import('./diagnostic').DiagnosticResult
-  | { type: 'devopsState'; state: DevOpsState }
+  | { type: 'devopsState'; state: DevOpsState; preventNavigation?: boolean }
   | import('./stateTransfer').StateTransfer
   | { type: 'hqWindowResult'; requestId: string; error?: string }
   | { type: 'error'; message: string; requestId?: string }

@@ -3,6 +3,8 @@ import type { ClientMessage, HostMessage } from '../src/shared/types';
 export { isDesktop } from './environment';
 import './environment';
 interface PersistedView extends Record<string, unknown> {
+  operationsTarget?: import('../src/shared/desktopTabs').DesktopTarget['operationsTarget'];
+  discussionDrafts?: Record<string, string>;
   diagnostic?: {
     query: import('../src/shared/diagnostic').LogQuery;
     columns: string[];
@@ -270,3 +272,5 @@ export const saveDeliveryEvidence = (
       Object.entries({ ...persistedView.deliveryEvidence, [scope]: value }).slice(-50),
     ),
   });
+
+export const savedDiscussionDrafts = () => persistedView.discussionDrafts ?? {};

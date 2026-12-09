@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, GitPullRequest, RefreshCw, Rocket, Settings2 } from 'lucide-react';
 import { DevOpsHeading } from './DevOpsHeading';
@@ -140,7 +141,11 @@ export function DevOpsDeployments({
                   <span>01 · SESSIONS</span>
                   {links.length ? (
                     links.map((l, i) => (
-                      <button key={i} onClick={() => onOpenFeature(l.featureId)}>
+                      <button
+                        key={i}
+                        {...tabTarget({ view: 'sessions', featureId: l.featureId })}
+                        onClick={() => onOpenFeature(l.featureId)}
+                      >
                         Ouvrir la session liée
                       </button>
                     ))

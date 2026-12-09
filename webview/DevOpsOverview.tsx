@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { ArrowUpRight, GitPullRequest, Rocket, Tickets } from 'lucide-react';
 import type { DevOpsState } from '../src/shared/devops';
 import { deliveryScope } from '../src/shared/deliveryDraft';
@@ -54,7 +55,10 @@ export function DevOpsOverview({
           </div>
           <h2>Tickets</h2>
           <p>{tickets.length} ticket(s) assigné(s) actif(s) dans les données chargées.</p>
-          <button onClick={() => onNavigate?.('devops-tickets')}>
+          <button
+            {...tabTarget({ view: 'devops-tickets' })}
+            onClick={() => onNavigate?.('devops-tickets')}
+          >
             Explorer les tickets <ArrowUpRight size={16} />
           </button>
         </section>
@@ -68,7 +72,7 @@ export function DevOpsOverview({
             {blocked.length} PR avec conflit ou demande de modification · {draft.length}{' '}
             brouillon(s).
           </p>
-          <button onClick={() => onNavigate?.('devops-prs')}>
+          <button {...tabTarget({ view: 'devops-prs' })} onClick={() => onNavigate?.('devops-prs')}>
             Ouvrir les pull requests <ArrowUpRight size={16} />
           </button>
         </section>
@@ -82,7 +86,7 @@ export function DevOpsOverview({
             {ready.length} session(s) liée(s) terminée(s). Prépare les fichiers, la branche et le
             dossier de livraison.
           </p>
-          <button onClick={() => onNavigate?.('delivery')}>
+          <button {...tabTarget({ view: 'delivery' })} onClick={() => onNavigate?.('delivery')}>
             Préparer une livraison <ArrowUpRight size={16} />
           </button>
         </section>
@@ -90,10 +94,30 @@ export function DevOpsOverview({
       <section className="devops-card">
         {state.config?.provider !== 'github' && (
           <div className="devops-actions operations-shortcuts">
-            <button onClick={() => onNavigate?.('devops-pipelines')}>Suivre les pipelines</button>
-            <button onClick={() => onNavigate?.('devops-production')}>Jusqu’en production</button>
-            <button onClick={() => onNavigate?.('devops-backlog')}>Backlog et critères</button>
-            <button onClick={() => onNavigate?.('devops-inbox')}>À ton attention</button>
+            <button
+              {...tabTarget({ view: 'devops-pipelines' })}
+              onClick={() => onNavigate?.('devops-pipelines')}
+            >
+              Suivre les pipelines
+            </button>
+            <button
+              {...tabTarget({ view: 'devops-production' })}
+              onClick={() => onNavigate?.('devops-production')}
+            >
+              Jusqu’en production
+            </button>
+            <button
+              {...tabTarget({ view: 'devops-backlog' })}
+              onClick={() => onNavigate?.('devops-backlog')}
+            >
+              Backlog et critères
+            </button>
+            <button
+              {...tabTarget({ view: 'devops-inbox' })}
+              onClick={() => onNavigate?.('devops-inbox')}
+            >
+              À ton attention
+            </button>
           </div>
         )}
         <h2>À traiter en premier</h2>
@@ -110,7 +134,12 @@ export function DevOpsOverview({
                     : 'Modifications demandées par un relecteur'}
                 </small>
               </span>
-              <button onClick={() => onNavigate?.('devops-prs')}>Consulter les PR</button>
+              <button
+                {...tabTarget({ view: 'devops-prs' })}
+                onClick={() => onNavigate?.('devops-prs')}
+              >
+                Consulter les PR
+              </button>
             </li>
           ))}
           {ready.slice(0, 4).map((f) => (
@@ -119,7 +148,12 @@ export function DevOpsOverview({
                 <strong>{f.title}</strong>
                 <small>Session terminée · livraison à vérifier</small>
               </span>
-              <button onClick={() => onOpenFeature(f.id)}>Ouvrir la session</button>
+              <button
+                {...tabTarget({ view: 'sessions', featureId: f.id })}
+                onClick={() => onOpenFeature(f.id)}
+              >
+                Ouvrir la session
+              </button>
             </li>
           ))}
           {!blocked.length && !ready.length && (

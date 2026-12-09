@@ -1,3 +1,4 @@
+import { installTabNavigation, useDesktopTabMetadata } from './DesktopNavigation';
 import { WorkstationUI } from './WorkstationUI';
 import './session-experience.css';
 import { hostName, isDesktop, productName } from './environment';
@@ -145,11 +146,12 @@ const projectScopedViews = new Set<View>([
   'devops-inbox',
 ]);
 export default function App() {
+  useEffect(installTabNavigation, []);
   const [operationsTarget, setOperationsTarget] = useState<{
     buildId?: number;
     ticketId?: number;
     scope?: string;
-  }>({});
+  }>(initialView.operationsTarget ?? {});
   const [accountCredits, setAccountCredits] = useState<AccountCredits | undefined>(
     isDemo
       ? { state: 'unavailable', message: 'Le quota du compte est disponible dans VS Code.' }
@@ -336,6 +338,7 @@ export default function App() {
       } else if (message.type === 'devopsState') {
         setDevops(message.state);
         if (
+          !message.preventNavigation &&
           message.state.ticketPreparation &&
           message.state.ticketPreparation.snapshotId !== ticketPreparationId.current &&
           !draftDirtyRef.current
@@ -382,8 +385,8 @@ export default function App() {
     return cleanup;
   }, []);
   useEffect(
-    () => persistView({ view, featureId, stepId, pairOpen, hqFeatureId }),
-    [view, featureId, stepId, pairOpen, hqFeatureId],
+    () => persistView({ view, featureId, stepId, pairOpen, hqFeatureId, operationsTarget }),
+    [view, featureId, stepId, pairOpen, hqFeatureId, operationsTarget],
   );
   const pairLocation = useRef(`${featureId}:${stepId}`);
   useEffect(() => {
@@ -583,6 +586,20 @@ export default function App() {
     send(message);
   };
   const selected = state && allFeatures(state.features).find((f) => f.id === featureId);
+  useDesktopTabMetadata(
+    (view === 'sessions' || view === 'reviews') && selected
+      ? selected.title
+      : view === 'discussion' && discussionId
+        ? (discussionState.discussions.find((d) => d.id === discussionId)?.title ?? 'Discussion')
+        : (navigationScreens.find((s) => s.id === view)?.label ?? 'KerAI'),
+    draftDirty,
+  );
+  useEffect(() => {
+    const error = (event: Event) =>
+      setNotice({ text: (event as CustomEvent<string>).detail, error: true });
+    window.addEventListener('kerai-tab-error', error);
+    return () => window.removeEventListener('kerai-tab-error', error);
+  }, []);
   useEffect(() => {
     if (selected?.reviewTarget && view === 'sessions') setView('reviews');
   }, [selected?.id, Boolean(selected?.reviewTarget), view]);

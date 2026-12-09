@@ -5,7 +5,10 @@ import path from 'node:path';
 
 const directory = path.resolve(process.argv[2] || 'releases/desktop');
 const files = (await readdir(directory))
-  .filter((file) => /^KerAI-.+\.(?:dmg|exe|zip|blockmap)$/.test(file))
+  .filter(
+    (file) =>
+      /^KerAI-.+\.(?:dmg|exe|zip|blockmap)$/.test(file) || /^latest(?:-mac)?\.yml$/.test(file),
+  )
   .sort();
 if (!files.length) throw new Error('No desktop installer or archive found.');
 const lines = [];

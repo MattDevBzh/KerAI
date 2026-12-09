@@ -27,7 +27,7 @@ for (const name of ['main', 'preload']) {
     logLevel: 'info',
   });
 }
-for (const name of ['settings', 'diff']) {
+for (const name of ['settings', 'diff', 'tabs']) {
   await build({
     entryPoints: [`src/desktop/${name}Page.ts`],
     outfile: `dist/desktop/pages/${name}.js`,
@@ -68,6 +68,10 @@ await writeFile(
     null,
     2,
   ) + '\n',
+);
+await writeFile(
+  path.join(staging, 'update-policy.json'),
+  JSON.stringify({ macSigned: process.env.KERAI_SIGNED_RELEASE === '1' }),
 );
 await writeFile(
   path.join(staging, 'build-info.json'),

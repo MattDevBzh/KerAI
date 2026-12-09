@@ -52,7 +52,7 @@ function panel() {
   } satisfies HostPanel & { inbound: typeof inbound; messages: HostMessage[] };
 }
 
-async function fixture() {
+async function fixture(multiplePanels = false) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'kerai-portable-')));
   cleanup.push(() => rm(root, { recursive: true, force: true }));
   vi.stubEnv('COPILOT_HOME', join(root, 'personal'));
@@ -105,7 +105,7 @@ async function fixture() {
     ensureSaved: async () => {},
     runTask: async () => {},
   };
-  const runtime = createStudioRuntime(host);
+  const runtime = createStudioRuntime(host, { multiplePanels });
   cleanup.push(runtime.dispose);
   expect(await runtime.open()).toBe(true);
   await runtime.dispatch({ type: 'ready' });
@@ -139,6 +139,29 @@ describe('portable application runtime', () => {
     expect(surfaces.cockpit).not.toBe(cockpit);
     await runtime.dispose();
     await expect(runtime.dispatch({ type: 'listTaskDrafts' })).rejects.toThrow('fermé');
+  });
+
+  it('routes tab replies to their origin while sharing state and keeping the engine alive after close', async () => {
+    const { runtime, surfaces } = await fixture(true);
+    const first = surfaces.cockpit!;
+    const second = panel();
+    await runtime.mount(second, 'cockpit');
+    second.inbound.emit({ type: 'ready' });
+    await vi.waitFor(() => expect(second.messages.some((m) => m.type === 'state')).toBe(true));
+    const old = first.messages.length;
+    second.inbound.emit({ type: 'listTaskDrafts' });
+    await vi.waitFor(() => expect(second.messages.some((m) => m.type === 'taskDrafts')).toBe(true));
+    expect(first.messages.slice(old).some((m) => m.type === 'taskDrafts')).toBe(false);
+    first.dispose();
+    second.inbound.emit({ type: 'resyncState' });
+    await vi.waitFor(() => expect(second.messages.at(-1)?.type).toBe('state'));
+    const ids = runtime.getState()!.projectCatalog!.projects.map((p) => p.id);
+    second.dispose();
+    const third = panel();
+    await runtime.mount(third, 'cockpit');
+    third.inbound.emit({ type: 'ready' });
+    await vi.waitFor(() => expect(third.messages.some((m) => m.type === 'state')).toBe(true));
+    expect(runtime.getState()!.projectCatalog!.projects.map((p) => p.id)).toEqual(ids);
   });
 
   it('resumes imported deletion records only after granting trust for their repository', async () => {

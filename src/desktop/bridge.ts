@@ -1,7 +1,7 @@
 import type { ClientMessage, HostMessage } from '../shared/types';
 
 export type DesktopView = 'cockpit' | 'dashboard';
-export type WindowKind = DesktopView | 'settings' | 'auxiliary';
+export type WindowKind = DesktopView | 'settings' | 'auxiliary' | 'tabs';
 export type ViewState = Record<string, unknown>;
 
 export interface DesktopBridge {
@@ -11,6 +11,17 @@ export interface DesktopBridge {
   getState(): ViewState | undefined;
   setState(state: ViewState): void;
   openSettings(): Promise<void>;
+  openTab?(
+    target: import('../shared/desktopTabs').DesktopTarget,
+    options?: { background?: boolean; newWindow?: boolean },
+  ): Promise<void>;
+  tabMetadata?(metadata: import('../shared/desktopTabs').TabMetadata): void;
+}
+
+export interface DesktopTabsBridge {
+  load(): Promise<import('../shared/desktopTabs').TabsSnapshot>;
+  command(command: import('../shared/desktopTabs').TabsCommand): Promise<void>;
+  subscribe(listener: (state: import('../shared/desktopTabs').TabsSnapshot) => void): () => void;
 }
 
 export interface EditorSettings {
@@ -58,6 +69,7 @@ export interface SettingsSnapshot {
   canImport: boolean;
   updateStatus: string;
   canInstallUpdate: boolean;
+  update?: import('../shared/desktopTabs').UpdateSnapshot;
   runningCommands: { id: string; name: string; directory: string }[];
 }
 
@@ -78,6 +90,7 @@ export interface DesktopSettingsBridge {
   continueToCockpit(): Promise<void>;
   checkUpdates(): Promise<string>;
   installUpdate(): Promise<string>;
+  automaticUpdates(enabled: boolean): Promise<void>;
 }
 
 export type AuxiliaryView =
@@ -120,4 +133,7 @@ export const channel = {
   openSettings: 'kerai:open-settings',
   settings: 'kerai:settings',
   auxiliary: 'kerai:auxiliary',
+  tabs: 'kerai:tabs',
+  tabsState: 'kerai:tabs-state',
+  tabMetadata: 'kerai:tab-metadata',
 } as const;

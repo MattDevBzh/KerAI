@@ -1,3 +1,5 @@
+import { tabTarget } from './DesktopNavigation';
+import { savedDiscussionDrafts } from './bridge';
 import { hostName } from './environment';
 import { SelectionActions } from './SelectionActions';
 import { ImagePicker, ImageGallery, useImageDraft } from './Images';
@@ -61,7 +63,8 @@ export function DiscussionUI({
   onCreateFeature: (discussionId: string, draft: DiscussionFeatureDraft) => void;
 }) {
   const [newId, setNewId] = useState(() => crypto.randomUUID());
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, string>>(savedDiscussionDrafts);
+  useEffect(() => persistView({ discussionDrafts: drafts }), [drafts]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [acceptedSends, setAcceptedSends] = useState<Record<string, string>>({});
   type Pending = { discussionId: string; action: 'send' | 'delete' | 'prepare'; content?: string };
@@ -224,6 +227,7 @@ export function DiscussionUI({
                   className={`discussion-history-item ${id === discussion.id ? 'active' : ''}`}
                   aria-current={id === discussion.id ? 'page' : undefined}
                   title={discussion.title}
+                  {...tabTarget({ view: 'discussion', discussionId: discussion.id })}
                   onClick={() => {
                     onSelect(discussion.id);
                     setHistoryOpen(false);

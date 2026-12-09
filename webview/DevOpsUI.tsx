@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { DevOpsHeading } from './DevOpsHeading';
 import { DevOpsOverview } from './DevOpsOverview';
 import { DeliveryDossier } from './DeliveryDossier';
@@ -147,7 +148,10 @@ export function PullRequestCard({
       )}
       {links.map((link) => (
         <div className="devops-actions" key={link.featureId + String(link.ticketId)}>
-          <button onClick={() => onOpenFeature(link.featureId)}>
+          <button
+            {...tabTarget({ view: 'sessions', featureId: link.featureId })}
+            onClick={() => onOpenFeature(link.featureId)}
+          >
             Feature {features.find((f) => f.id === link.featureId)?.title ?? link.featureId}
             {link.ticketId ? ` · ticket #${link.ticketId}` : ''}
           </button>
@@ -402,7 +406,11 @@ export function TicketCard({
       </details>
       <div className="devops-actions">
         {links.map((l) => (
-          <button key={l.featureId} onClick={() => onOpenFeature(l.featureId)}>
+          <button
+            key={l.featureId}
+            {...tabTarget({ view: 'sessions', featureId: l.featureId })}
+            onClick={() => onOpenFeature(l.featureId)}
+          >
             Ouvrir la feature {features.find((f) => f.id === l.featureId)?.title ?? l.featureId}
           </button>
         ))}
@@ -1168,7 +1176,12 @@ function DevOpsContent({
                   </button>
                 )}
                 {chosenFeature && (
-                  <button onClick={() => onOpenFeature(chosenFeature.id)}>Relire la session</button>
+                  <button
+                    {...tabTarget({ view: 'sessions', featureId: chosenFeature.id })}
+                    onClick={() => onOpenFeature(chosenFeature.id)}
+                  >
+                    Relire la session
+                  </button>
                 )}
               </div>
               {previousDraftFeature && chosenFeature && (

@@ -4,21 +4,21 @@ KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows 
 
 ## Installation
 
-| Système                     | Version v2.6.0                                                                                              |
+| Système                     | Version v2.7.0                                                                                              |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-win-x64.exe)    |
-| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-mac-arm64.dmg) |
-| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.0/KerAI-2.7.0-win-x64.exe)    |
+| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.0/KerAI-2.7.0-mac-arm64.dmg) |
+| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.0/KerAI-2.7.0-mac-x64.dmg)           |
 
-Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
+Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Installe une dernière fois la version 2.7.0 avec l’EXE pour activer les mises à jour automatiques Windows. Sur macOS, la recherche est automatique et l’installation reste manuelle. [Onglets et mises à jour](TABS-AND-UPDATES.md).
 
 Sur Windows, lance l’installateur pour ton compte, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau. Sur Mac, ouvre le DMG qui correspond à ta machine, glisse **KerAI.app** dans **Applications**, puis ouvre-la depuis le Finder. Tu peux vérifier le type de Mac dans ** → À propos de ce Mac**.
 
-Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.6.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.6.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
+Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.7.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.7.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
 
-Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/SHA256SUMS)
+Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.0/SHA256SUMS)
 
-[SHA256SUMS 2.6.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
+[SHA256SUMS 2.7.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
 
 ### Outils requis
 
@@ -33,7 +33,7 @@ Dans les réglages natifs, clique sur **Vérifier les outils et le compte** pour
 
 **Applications → Poste de dev** réunit les projets locaux, VS Code/Visual Studio, Git Extensions, les services avec profils et les conteneurs Docker. [Configuration et limites](WORKSTATION.md).
 
-## Passer à la version 2.6.0
+## Passer à la version 2.7.0
 
 Ferme KerAI, installe la nouvelle version, puis mets Copilot CLI à jour avec son gestionnaire habituel. Pour une installation npm : `npm install -g @github/copilot@latest`. Vérifie `copilot --version`, puis utilise **Vérifier les outils et le compte** dans KerAI. Le SDK intégré est `@microsoft/copilot-sdk` 2.0.9 ; le CLI reste un outil installé sur ta machine.
 
@@ -156,7 +156,7 @@ Le vérificateur de paquet accepte `--app <dossier_Resources/app> --packaged`. P
 
 ## Signature et mises à jour
 
-La configuration de validation produit un DMG et un ZIP sur macOS, et un installateur NSIS et un ZIP sur Windows. Pour préparer des installateurs signés, le build attend `KERAI_SIGNED_RELEASE=1` et `KERAI_UPDATE_URL` vers un hébergement HTTPS du canal `desktop`. Dans GitHub Actions, configure la variable de dépôt `KERAI_UPDATE_URL` puis lance manuellement **Validate KerAI Desktop** avec **signed** activé.
+La configuration de validation produit un DMG et un ZIP sur macOS, et un installateur NSIS et un ZIP sur Windows. Pour préparer des installateurs signés, le build attend `KERAI_SIGNED_RELEASE=1` et les certificats ci-dessous. Le canal GitHub `latest` est utilisé par défaut ; `KERAI_UPDATE_URL` peut imposer un hébergement HTTPS. Dans GitHub Actions, lance manuellement **Validate KerAI Desktop** avec **signed** activé.
 
 | Cible              | Secrets attendus par le workflow                                             |
 | ------------------ | ---------------------------------------------------------------------------- |
@@ -166,6 +166,6 @@ La configuration de validation produit un DMG et un ZIP sur macOS, et un install
 
 Pour un build signé hors CI, la configuration attend les variables exportées vers le processus de packaging. Le workflow les renseigne en `CSC_LINK` et `CSC_KEY_PASSWORD` pour le certificat, puis en `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` et `APPLE_TEAM_ID` pour la notarisation macOS. [Configuration du paquet](../desktop/electron-builder.cjs)
 
-Un canal de mise à jour utilisable doit servir les binaires de chaque cible, leurs métadonnées `desktop*.yml` et les fichiers associés générés par le build. Le ZIP macOS sert à la mise à jour et le DMG à l’installation manuelle. L’hébergement du canal est une étape distincte de la fabrication des artefacts par la CI.
+Un canal de mise à jour utilisable doit servir les binaires de chaque cible, leurs métadonnées `latest*.yml` et les fichiers associés générés par le build. Le ZIP macOS sert à la mise à jour et le DMG à l’installation manuelle. Le canal stable est publié dans les releases GitHub de KerAI ; les manifestes Mac sont fusionnés pour couvrir les deux architectures. Voir le [guide des mises à jour](TABS-AND-UPDATES.md).
 
 Dans un paquet configuré avec ce canal, **Mises à jour → Rechercher et télécharger** prépare la nouvelle version. **Installer et redémarrer** attend que les opérations soient terminées, puis ferme les processus et sauvegarde l’état avant le redémarrage. La validation d’un canal distribué doit couvrir la signature du paquet, l’installation sur chaque système et la conservation des données et des secrets après mise à jour.

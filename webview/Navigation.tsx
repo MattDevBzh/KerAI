@@ -1,3 +1,4 @@
+import { tabTarget } from './DesktopNavigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   BarChart3,
@@ -176,6 +177,7 @@ export function StudioNavigation({
         key={screen.id}
         className={`nav-item ${nested ? 'nav-child' : ''} ${view === screen.id ? 'active' : ''}`}
         title={screen.label}
+        {...tabTarget({ view: screen.id })}
         onClick={() => onNavigate(screen.id)}
         aria-label={screen.label}
         aria-current={view === screen.id ? 'page' : undefined}

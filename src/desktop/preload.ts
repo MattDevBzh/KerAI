@@ -3,6 +3,7 @@ import {
   channel,
   type DesktopAuxiliaryBridge,
   type DesktopBridge,
+  type DesktopTabsBridge,
   type DesktopSettingsBridge,
   type ViewBootstrap,
 } from './bridge';
@@ -36,8 +37,27 @@ if (
           ipcRenderer.send(channel.viewState, { revision: ++revision, state: next });
         },
         openSettings: () => ipcRenderer.invoke(channel.openSettings),
+        openTab: (target, options) =>
+          ipcRenderer.invoke(channel.tabs, { action: 'new', target, ...options }),
+        tabMetadata: (value) => ipcRenderer.send(channel.tabMetadata, value),
       };
       contextBridge.exposeInMainWorld('keraiDesktop', bridge);
+      break;
+    }
+    case '/tabs': {
+      const bridge: DesktopTabsBridge = {
+        load: () => ipcRenderer.invoke(channel.tabs, { action: 'snapshot' }),
+        command: (command) => ipcRenderer.invoke(channel.tabs, command),
+        subscribe(listener) {
+          const receive = (_event: unknown, state: Parameters<typeof listener>[0]) =>
+            listener(state);
+          ipcRenderer.on(channel.tabsState, receive);
+          return () => {
+            ipcRenderer.removeListener(channel.tabsState, receive);
+          };
+        },
+      };
+      contextBridge.exposeInMainWorld('keraiTabs', bridge);
       break;
     }
     case '/settings': {
@@ -59,6 +79,8 @@ if (
         continueToCockpit: () => ipcRenderer.invoke(channel.settings, 'continueToCockpit'),
         checkUpdates: () => ipcRenderer.invoke(channel.settings, 'checkUpdates'),
         installUpdate: () => ipcRenderer.invoke(channel.settings, 'installUpdate'),
+        automaticUpdates: (enabled) =>
+          ipcRenderer.invoke(channel.settings, 'automaticUpdates', enabled),
       };
       contextBridge.exposeInMainWorld('keraiDesktopSettings', bridge);
       break;
