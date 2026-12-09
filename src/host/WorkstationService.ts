@@ -43,6 +43,7 @@ interface ManagedService {
   exitCode?: number | null;
   error?: string;
   ended: boolean;
+  stopped?: boolean;
 }
 const MAX_LOG = 2 * 1024 * 1024;
 export class WorkstationService {
@@ -176,9 +177,11 @@ export class WorkstationService {
             ? 'stopped'
             : !p.ended
               ? 'running'
-              : p.error || p.exitCode
-                ? 'failed'
-                : 'exited',
+              : p.stopped
+                ? 'stopped'
+                : p.error || p.exitCode
+                  ? 'failed'
+                  : 'exited',
           pid: !p?.ended ? p?.child.pid : undefined,
           startedAt: p?.startedAt,
           exitCode: p?.exitCode,
@@ -333,6 +336,7 @@ export class WorkstationService {
     }
     for (let i = 0; i < 20 && !p.ended; i++) await delay(100);
     if (!p.ended) throw Error('Le processus n’a pas confirmé son arrêt. Réessaie.');
+    p.stopped = true;
     p.owners.clear();
   }
   private async release(owner: string, ids?: string[]) {

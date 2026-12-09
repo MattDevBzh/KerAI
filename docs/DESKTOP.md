@@ -4,21 +4,21 @@ KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows 
 
 ## Installation
 
-| Système                     | Version v2.5.0                                                                                              |
+| Système                     | Version v2.6.0                                                                                              |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/KerAI-2.5.0-win-x64.exe)    |
-| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/KerAI-2.5.0-mac-arm64.dmg) |
-| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/KerAI-2.5.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-win-x64.exe)    |
+| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-mac-arm64.dmg) |
+| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/KerAI-2.6.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
 Sur Windows, lance l’installateur pour ton compte, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau. Sur Mac, ouvre le DMG qui correspond à ta machine, glisse **KerAI.app** dans **Applications**, puis ouvre-la depuis le Finder. Tu peux vérifier le type de Mac dans ** → À propos de ce Mac**.
 
-Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.5.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.5.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
+Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.6.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.6.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
 
-Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/SHA256SUMS)
+Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/SHA256SUMS)
 
-[SHA256SUMS 2.5.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.5.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
+[SHA256SUMS 2.6.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.6.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
 
 ### Outils requis
 
@@ -29,7 +29,11 @@ Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du
 
 Dans les réglages natifs, clique sur **Vérifier les outils et le compte** pour contrôler les chemins trouvés et l’état du compte Copilot. Pour autoriser ce diagnostic à démarrer le CLI, utilise **Confiance → Autoriser**. Si le CLI démarre sans retrouver le compte, connecte-toi puis relance le diagnostic. Le **Journal de KerAI** est accessible dans le menu **Fenêtre** et indique les erreurs du lanceur.
 
-## Passer à la version 2.5.0
+## Poste de dev
+
+**Applications → Poste de dev** réunit les projets locaux, VS Code/Visual Studio, Git Extensions, les services avec profils et les conteneurs Docker. [Configuration et limites](WORKSTATION.md).
+
+## Passer à la version 2.6.0
 
 Ferme KerAI, installe la nouvelle version, puis mets Copilot CLI à jour avec son gestionnaire habituel. Pour une installation npm : `npm install -g @github/copilot@latest`. Vérifie `copilot --version`, puis utilise **Vérifier les outils et le compte** dans KerAI. Le SDK intégré est `@microsoft/copilot-sdk` 2.0.9 ; le CLI reste un outil installé sur ta machine.
 

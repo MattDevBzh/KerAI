@@ -117,7 +117,7 @@ describe('global workstation', () => {
     expect(await readFile(logs.logPath!, 'utf8')).toContain('$(touch ');
     await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
     const stopped = await f.call({ action: 'service', id: 'api', operation: 'stop' });
-    expect(stopped.snapshot?.services[0].status).not.toBe('running');
+    expect(stopped.snapshot?.services[0].status).toBe('stopped');
     expect(f.service.active).toBe(false);
   });
   it('preserves dependencies shared between profiles and prevents direct stop', async () => {
