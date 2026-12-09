@@ -38,6 +38,9 @@ export async function exerciseTabs(application, original, screenshot) {
   await command({ action: 'pin', id: secondId });
   assert.equal((await snapshot()).tabs[0].id, secondId);
   assert.equal((await snapshot()).tabs[0].pinned, true);
+  await expect
+    .poll(() => shell.evaluate(() => document.querySelector('[aria-selected="true"]')?.dataset.id))
+    .toBe(secondId);
   await shell.click('#detach');
   assert.equal(await discussion.evaluate(() => window.tabIdentity), 'same-native-renderer');
   await expect(discussion.locator('.discussion-input-box textarea')).toHaveValue(
@@ -128,6 +131,9 @@ export async function exerciseTabs(application, original, screenshot) {
     .toBe(false);
 
   await command({ action: 'activate', id: secondId });
+  await expect
+    .poll(() => shell.evaluate(() => document.querySelector('[aria-selected="true"]')?.dataset.id))
+    .toBe(secondId);
   await screenshot(shell, 'native-tabs');
   await screenshot(discussion, 'tab-discussion');
   // Check child WebContents too, not only the parent BrowserWindow.
@@ -157,6 +163,9 @@ export async function checkRestoredTabs(application, expected) {
     .toBe(expected.count);
   const saved = await shell.evaluate(() => window.keraiTabs.load());
   assert.equal(saved.activeId, expected.activeId);
+  await expect
+    .poll(() => shell.evaluate(() => document.querySelector('[aria-selected="true"]')?.dataset.id))
+    .toBe(expected.activeId);
   assert.equal(saved.tabs[0].pinned, true);
   const discussion = application.windows().filter((p) => p.url() === 'kerai://app/');
   await expect
