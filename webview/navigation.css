@@ -21,7 +21,6 @@
   width: calc(var(--navigation-rail-width) + var(--navigation-panel-width));
   padding: 0;
   overflow: visible;
-  z-index: 20;
 }
 .rail-sidebar > .brand {
   flex: none;
@@ -221,7 +220,7 @@
 .navigation-resizer {
   position: absolute;
   z-index: 1;
-  right: -3px;
+  right: 0;
   top: 0;
   bottom: 0;
   width: 6px;
