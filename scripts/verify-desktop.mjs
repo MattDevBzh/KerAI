@@ -75,6 +75,9 @@ const ui = (
   )
 ).join('\n');
 for (const marker of [
+  'azure-clair',
+  'setNavigationLayout',
+  'navigationLayoutState',
   'devopsSearchPrs',
   'devopsInspectPr',
   'devopsUpdateTicket',

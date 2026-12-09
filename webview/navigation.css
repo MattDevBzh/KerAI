@@ -1,0 +1,304 @@
+/* One navigation model for every palette. The contextual pane can be hidden or resized. */
+:root {
+  --navigation-rail-width: 78px;
+}
+.navigation-group[data-group='work'] {
+  --nav-accent: var(--group-work, var(--coral));
+}
+.navigation-group[data-group='decisions'] {
+  --nav-accent: var(--group-decisions, var(--coral));
+}
+.navigation-group[data-group='applications'] {
+  --nav-accent: var(--group-applications, var(--coral));
+}
+.navigation-group[data-group='delivery'] {
+  --nav-accent: var(--group-delivery, var(--coral));
+}
+.navigation-group[data-group='library'] {
+  --nav-accent: var(--group-library, var(--coral));
+}
+.sidebar.rail-sidebar {
+  width: calc(var(--navigation-rail-width) + var(--navigation-panel-width));
+  padding: 0;
+  overflow: visible;
+  z-index: 20;
+}
+.rail-sidebar > .brand {
+  flex: none;
+  height: 66px;
+  margin: 0;
+  padding: 0 20px;
+  gap: 30px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  overflow: hidden;
+}
+.rail-sidebar .brand > span:last-child {
+  display: block;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.rail-sidebar .brand > span:last-child > span {
+  display: inline;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.rail-sidebar nav.studio-navigation {
+  display: grid;
+  grid-template-columns: var(--navigation-rail-width) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+.navigation-rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--border);
+  background: var(--side);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.navigation-rail .nav-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+}
+.rail-sidebar .nav-group-toggle.navigation-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 78px;
+  gap: 7px;
+  padding: 10px 2px;
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 550;
+}
+.rail-sidebar .nav-group-toggle:hover,
+.rail-sidebar .nav-group-toggle[aria-expanded='true'] {
+  background: var(--panel);
+  color: var(--fg);
+}
+.rail-sidebar .nav-group-toggle.is-current {
+  border-left-color: var(--nav-accent);
+  color: var(--fg);
+  font-weight: 700;
+}
+.nav-group-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--nav-accent);
+  color: var(--on-accent);
+}
+.rail-count {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  min-width: 16px;
+  padding: 1px 3px;
+  font-size: 10px;
+  background: var(--fg);
+  color: var(--panel);
+  border: 1px solid var(--panel);
+  border-radius: 9px;
+}
+.navigation-rail-footer {
+  flex: none;
+  margin-top: auto;
+  padding: 16px 0;
+  display: flex;
+  justify-content: center;
+}
+.navigation-collapse {
+  width: 40px;
+  height: 40px;
+}
+.navigation-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px 12px;
+  background: var(--panel);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.navigation-panel[hidden] {
+  display: none;
+}
+.rail-sidebar .workspace-card {
+  border-top: 0;
+  padding: 16px 0;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+.rail-sidebar .navigation-search {
+  margin: 0 0 18px;
+}
+.navigation-panel-heading {
+  margin: 0 8px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.navigation-pages {
+  flex: 1;
+}
+.rail-sidebar .nav-group-pages {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rail-sidebar .nav-item.nav-child,
+.rail-sidebar .nav-item {
+  padding: 10px 8px;
+  margin: 0 0 4px;
+  min-height: 38px;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: none;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.rail-sidebar .nav-item > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rail-sidebar .nav-item.active {
+  background: var(--nav-accent);
+  color: var(--on-accent);
+  box-shadow: none;
+  border-color: var(--nav-accent);
+}
+.rail-sidebar .nav-item.active small {
+  background: transparent;
+  color: inherit;
+}
+.rail-sidebar .sidebar-bottom {
+  margin-top: 24px;
+  padding: 0;
+}
+.rail-sidebar .connection {
+  gap: 6px;
+}
+.rail-sidebar .connection > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rail-sidebar .connection strong {
+  font-size: 10px;
+}
+.rail-sidebar .connection > div > span {
+  font-size: 10px;
+}
+.sidebar.rail-sidebar.is-collapsed {
+  width: var(--navigation-rail-width);
+}
+.rail-sidebar.is-collapsed > .brand > span:last-child {
+  display: none;
+}
+.rail-sidebar.is-collapsed .navigation-rail {
+  border-right: 0;
+}
+.navigation-resizer {
+  position: absolute;
+  z-index: 1;
+  right: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.navigation-resizer:hover,
+.navigation-resizer:focus-visible,
+.navigation-resizer[data-resizing] {
+  background: var(--coral);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+body:has(.navigation-resizer[data-resizing]) {
+  cursor: ew-resize;
+  user-select: none;
+}
+.navigation-preference-error {
+  padding: 12px 24px;
+  color: var(--error);
+  border-bottom: 1px solid var(--error);
+}
+.rail-sidebar .nav-group-toggle:focus-visible {
+  outline-offset: -4px;
+}
+@container studio (max-width: 890px) {
+  .sidebar.rail-sidebar.is-open {
+    width: min(320px, calc(100 * var(--studio-vw) - 24px));
+    padding: 0;
+    z-index: 42;
+  }
+  .rail-sidebar.is-open > .brand {
+    padding: 0 20px;
+    height: 66px;
+    gap: 30px;
+  }
+  .rail-sidebar.is-open .navigation-close {
+    z-index: 2;
+    top: 18px;
+    right: 10px;
+  }
+  .rail-sidebar.is-open .brand-mark {
+    width: 37px;
+    height: 37px;
+  }
+  .rail-sidebar.is-open .nav-item span {
+    display: block;
+  }
+  .rail-sidebar.is-open .nav-item {
+    margin-bottom: 4px;
+  }
+  .rail-sidebar.is-open .workspace-card {
+    padding: 16px 0;
+  }
+  .rail-sidebar.is-open .connection {
+    justify-content: flex-start;
+  }
+  .rail-sidebar .navigation-rail-footer,
+  .rail-sidebar .navigation-resizer {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .rail-sidebar .nav-item.active {
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .nav-group-icon {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+  }
+  .rail-sidebar .nav-group-toggle.is-current {
+    border-color: Highlight;
+  }
+  .navigation-resizer:focus-visible {
+    background: Highlight;
+  }
+}

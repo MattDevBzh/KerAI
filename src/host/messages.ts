@@ -157,6 +157,15 @@ export const messageSchema = z.discriminatedUnion('type', [
     })
     .strict(),
   z.object({ type: z.literal('setTheme'), theme: z.enum(THEME_IDS), requestId: id }).strict(),
+  z
+    .object({
+      type: z.literal('setNavigationLayout'),
+      layout: z
+        .object({ collapsed: z.boolean(), width: z.number().int().min(170).max(360) })
+        .strict(),
+      requestId: id,
+    })
+    .strict(),
   z.object({ type: z.literal('setLivingHq'), enabled: z.boolean(), requestId: id }).strict(),
   z
     .object({

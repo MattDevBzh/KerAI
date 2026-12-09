@@ -49,7 +49,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await page.goto('/?demo=1');
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
   await expect(nav.locator('.nav-group-toggle')).toHaveCount(5);
-  await expect(nav.getByRole('button')).toHaveCount(9);
+  await expect(nav.locator('.nav-item:visible')).toHaveCount(4);
   const atelier = nav.getByRole('button', { name: 'Bibliothèque, navigation', exact: true });
   const devops = nav.getByRole('button', { name: 'DevOps, navigation', exact: true });
   await expect(atelier).toHaveAttribute('aria-expanded', 'false');
@@ -57,7 +57,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await atelier.focus();
   await page.keyboard.press('Enter');
   await expect(atelier).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('ArrowRight');
   await expect(nav.getByRole('button', { name: 'Canvas', exact: true })).toBeFocused();
   for (const name of ['Canvas', 'Mes équipes', 'Agents', 'Skills', 'Kits', 'Mémoire', 'Quêtes'])
     await expect(nav.getByRole('button', { name, exact: true })).toBeVisible();
@@ -67,7 +67,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
     'page',
   );
   await expect(page.locator('.topbar-context')).toHaveText('BIBLIOTHÈQUEAgents');
-  await atelier.click();
+  await page.getByRole('button', { name: 'Réduire le menu', exact: true }).click();
   await expect(nav.getByRole('button', { name: 'Agents', exact: true })).not.toBeVisible();
   await expect(atelier).toHaveClass(/is-current/);
   await devops.click();
@@ -102,7 +102,7 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
     'page',
   );
   await search.fill('devops');
-  await expect(nav.getByRole('button')).toHaveText([
+  await expect(nav.locator('.navigation-pages .nav-item')).toHaveText([
     'Vue d’ensemble',
     'Tickets',
     'Backlog',
@@ -118,7 +118,7 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
   await search.fill('introuvable');
   await expect(nav.getByRole('status')).toHaveText('Aucun écran. Essayez un autre mot.');
   await page.getByRole('button', { name: 'Effacer la recherche de navigation' }).click();
-  await expect(nav.getByRole('button')).toHaveCount(9);
+  await expect(nav.locator('.nav-item:visible')).toHaveCount(4);
 });
 
 for (const [view, name, group] of [

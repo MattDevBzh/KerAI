@@ -7,6 +7,7 @@ export const THEME_IDS = [
   'guilde-clair',
   'guilde-sombre',
   'halloween',
+  'azure-clair',
   'noob',
   'matrix',
   'dragonball',
@@ -17,12 +18,28 @@ export interface ThemeDefinition {
   name: string;
   kind: string;
   description: string;
-  family: 'native' | 'jardin' | 'papier' | 'guilde' | 'event' | 'noob' | 'matrix' | 'dragonball';
+  family:
+    | 'native'
+    | 'azure'
+    | 'jardin'
+    | 'papier'
+    | 'guilde'
+    | 'event'
+    | 'noob'
+    | 'matrix'
+    | 'dragonball';
   scheme?: 'light' | 'dark';
   /** A bundled seasonal pack, never a profile or a user-supplied path. */
   avatarPack?: 'halloween' | 'dragonball';
 }
 export const themeDefinitions: Record<ThemeId, ThemeDefinition> = {
+  'azure-clair': {
+    name: 'Azure',
+    kind: 'Clair',
+    description: 'Blanc, lignes nettes et une couleur par espace',
+    family: 'azure',
+    scheme: 'light',
+  },
   dragonball: {
     name: 'Dragon Ball',
     kind: 'Secret',

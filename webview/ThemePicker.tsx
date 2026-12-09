@@ -146,7 +146,7 @@ export function ThemePicker() {
         </div>
       </div>
       <p className="theme-collection-note">
-        Trois univers en clair et sombre, et un événement à choisir quand vous en avez envie.
+        Azure, trois univers en clair et sombre, et un événement à choisir quand vous en avez envie.
       </p>
       <fieldset
         className="theme-grid"

@@ -95,6 +95,7 @@ export function vscodeHost(
           'appearance.zoom',
           'appearance.livingHq',
           'appearance.sessionLayout',
+          'appearance.navigation',
           'appearance.theme',
           'favoriteAgentIds',
         ]) {

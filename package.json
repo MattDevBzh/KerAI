@@ -2,7 +2,7 @@
   "name": "feature-studio",
   "displayName": "Feature Studio",
   "description": "Le cockpit visuel de vos features et sessions GitHub Copilot CLI.",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "publisher": "MattDevBzh",
   "license": "MIT",
   "repository": {
@@ -120,6 +120,7 @@
             "guilde-clair",
             "guilde-sombre",
             "halloween",
+            "azure-clair",
             "noob",
             "matrix",
             "dragonball"
@@ -133,6 +134,7 @@
             "Guilde pixel — clair, ivoire et menthe.",
             "Guilde pixel — sombre, indigo et lavande.",
             "Halloween — événement sombre, avec vingt costumes d’agents.",
+            "Azure — clair, surfaces blanches et une couleur franche par groupe de navigation.",
             "Noob — récompense débloquée à 5 trophées.",
             "Matrix — récompense débloquée à 70 trophées.",
             "Dragon Ball — thème secret à découvrir, avec vingt costumes et un dojo."
@@ -256,6 +258,28 @@
             }
           },
           "description": "Ordre et visibilité des modules de l’écran de session. Préférence personnelle commune à tous les projets, modifiable depuis Personnaliser l’affichage."
+        },
+        "featureStudio.appearance.navigation": {
+          "type": "object",
+          "scope": "application",
+          "default": {
+            "collapsed": false,
+            "width": 210
+          },
+          "additionalProperties": false,
+          "properties": {
+            "collapsed": {
+              "type": "boolean",
+              "default": false
+            },
+            "width": {
+              "type": "number",
+              "minimum": 170,
+              "maximum": 360,
+              "default": 210
+            }
+          },
+          "description": "Menu du cockpit : volet replié ou ouvert et largeur en pixels, en plus du rail. Préférence personnelle commune à tous les thèmes et projets."
         }
       }
     }
@@ -269,7 +293,7 @@
     "test:ui": "playwright test",
     "test:extension": "node scripts/test-extension.mjs",
     "check": "npm run typecheck && npm test && npm run build",
-    "package": "vsce package --no-dependencies --out releases/feature-studio-2.3.0.vsix",
+    "package": "vsce package --no-dependencies --out releases/feature-studio-2.4.0.vsix",
     "vscode:prepublish": "npm run build",
     "format": "prettier --write \"src/**/*.ts\" \"webview/*.{ts,tsx,css,html}\" \"tests/*.ts\" \"scripts/*.{mjs,js}\" \"*.{json,ts}\" \".github/workflows/*.yml\" \".vscode/*.json\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"webview/*.{ts,tsx,css,html}\" \"tests/*.ts\" \"scripts/*.{mjs,js}\" \"*.{json,ts}\" \".github/workflows/*.yml\" \".vscode/*.json\"",

@@ -2,6 +2,7 @@ import { parse, type ParseError } from 'jsonc-parser';
 import { z } from 'zod';
 import { DRAGON_BALL_UNLOCK_KEY } from '../shared/dragonBall';
 import { normalizeSessionLayout } from '../shared/sessionLayout';
+import { normalizeNavigationLayout } from '../shared/navigationLayout';
 import { normalizeTheme } from '../shared/themes';
 import { normalizeZoom } from '../shared/zoom';
 
@@ -19,6 +20,7 @@ export const IMPORTABLE_SETTING_KEYS = [
   'appearance.theme',
   'appearance.zoom',
   'appearance.sessionLayout',
+  'appearance.navigation',
   'appearance.livingHq',
   'favoriteAgentIds',
   'defaultModel',
@@ -137,6 +139,7 @@ function filterSettings(values: Settings, warnings: string[]): Settings {
   const theme = read('appearance.theme');
   const zoom = read('appearance.zoom');
   const layout = read('appearance.sessionLayout');
+  const navigation = read('appearance.navigation');
   const livingHq = read('appearance.livingHq');
   const favorites = read('favoriteAgentIds');
   const model = read('defaultModel');
@@ -149,6 +152,8 @@ function filterSettings(values: Settings, warnings: string[]): Settings {
   if (layout && typeof layout === 'object' && !Array.isArray(layout))
     settings['appearance.sessionLayout'] = normalizeSessionLayout(layout);
   if (typeof livingHq === 'boolean') settings['appearance.livingHq'] = livingHq;
+  if (navigation && typeof navigation === 'object' && !Array.isArray(navigation))
+    settings['appearance.navigation'] = normalizeNavigationLayout(navigation);
   if (Array.isArray(favorites))
     settings.favoriteAgentIds = favorites.filter(
       (id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 500,

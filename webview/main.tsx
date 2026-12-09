@@ -9,6 +9,8 @@ import './styles.css';
 import './themes.css';
 import './ergonomics.css';
 import './desktop.css';
+import './navigation.css';
+import './azure-theme.css';
 import { ZoomProvider } from './ZoomControls';
 import { ThemeProvider } from './ThemePicker';
 import { SessionViewProvider } from './SessionViewPreference';

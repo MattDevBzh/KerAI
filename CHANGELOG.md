@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.4.0 — Azure clair et navigation à deux niveaux
+
+- Nouveau thème Azure clair : surfaces blanches, séparateurs nets, une couleur franche par groupe de menu et statuts contrastés ; écrans DevOps sans dégradés.
+- Rail commun à tous les thèmes : groupes toujours accessibles, volet des écrans repliable et largeur réglable par glissement ou au clavier.
+- Largeur et état du menu conservés dans les préférences personnelles, entre les projets, les thèmes et les réouvertures, dans KerAI Desktop et VS Code.
+- Navigation adaptée aux petites fenêtres, au zoom et au contraste élevé ; recherche de tous les écrans et retour au groupe actif conservés.
+
 ## 2.3.0 — Pipelines lisibles, backlog et preuves
 
 - Pipelines : contrastes renforcés en clair et sombre ; vue Exécutions conservée par défaut, catalogue alternatif avec dernier état de chaque pipeline et ouverture de son historique.

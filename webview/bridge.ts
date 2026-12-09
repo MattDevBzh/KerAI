@@ -170,6 +170,7 @@ function receiveMessage(incoming: HostMessage) {
       'zoomState',
       'livingHqState',
       'sessionLayoutState',
+      'navigationLayoutState',
       'observationPreview',
       'observationSource',
       'sessionStorage',

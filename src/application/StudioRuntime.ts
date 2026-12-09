@@ -9,6 +9,7 @@ import { TaskDraftStore } from '../host/TaskDraftStore';
 import { StateEncoder } from '../shared/stateTransfer';
 import { AttentionNotifications } from '../shared/attentionNotifications';
 import { normalizeSessionLayout } from '../shared/sessionLayout';
+import { normalizeNavigationLayout } from '../shared/navigationLayout';
 import type { Disposable, HostPanel, HostServices, Surface } from '../platform/HostServices';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -168,6 +169,14 @@ export function createStudioRuntime(
   const sendSessionLayout = (requestId?: string, error?: string) =>
     send({ type: 'sessionLayoutState', layout: getSessionLayout(), requestId, error });
   let sessionLayoutWrites = Promise.resolve();
+  const sendNavigationLayout = (requestId?: string, error?: string) =>
+    send({
+      type: 'navigationLayoutState',
+      layout: normalizeNavigationLayout(host.settings.get('appearance.navigation')),
+      requestId,
+      error,
+    });
+  let navigationWrites = Promise.resolve();
   let zoomWrites = Promise.resolve();
   // Theme writes share a queue so fast successive choices keep their requested order.
   let themeWrites = Promise.resolve();
@@ -191,6 +200,7 @@ export function createStudioRuntime(
       if (key === 'appearance.zoom') sendZoom();
       if (key === 'appearance.livingHq') sendLivingHq();
       if (key === 'appearance.sessionLayout') sendSessionLayout();
+      if (key === 'appearance.navigation') sendNavigationLayout();
       if (key === 'appearance.theme') sendTheme();
       if (key === 'favoriteAgentIds') service?.publish();
     }),
@@ -933,6 +943,7 @@ export function createStudioRuntime(
       sendZoom();
       sendLivingHq();
       sendSessionLayout();
+      sendNavigationLayout();
       send({ type: 'startup', stage: 'Préparation du projet…' });
       try {
         await bootstrap();
@@ -1130,6 +1141,24 @@ export function createStudioRuntime(
         }
       });
       await livingHqWrites;
+      return;
+    }
+    if (message.type === 'setNavigationLayout') {
+      navigationWrites = navigationWrites.then(async () => {
+        try {
+          await host.settings.update(
+            'appearance.navigation',
+            normalizeNavigationLayout(message.layout),
+          );
+          sendNavigationLayout(message.requestId);
+        } catch (error) {
+          sendNavigationLayout(
+            message.requestId,
+            redact(error instanceof Error ? error.message : String(error)),
+          );
+        }
+      });
+      await navigationWrites;
       return;
     }
     if (message.type === 'setSessionLayout') {

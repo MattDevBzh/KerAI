@@ -116,11 +116,11 @@ async function themeState(page: Page, theme: string, requestId?: string, error?:
   );
 }
 
-test('huit choix accessibles : ack, erreur corrélée et brouillon de réglages préservé pendant un run', async ({
+test('neuf choix accessibles : ack, erreur corrélée et brouillon de réglages préservé pendant un run', async ({
   page,
 }) => {
   await hosted(page, 'auto', 'dark', true);
-  await expect(page.getByRole('radio')).toHaveCount(8);
+  await expect(page.getByRole('radio')).toHaveCount(9);
   const draft = page.getByLabel('Durée maximale d’une tentative');
   await draft.fill('37');
   await page.getByRole('radio', { name: 'Suivre VS Code — Automatique' }).focus();

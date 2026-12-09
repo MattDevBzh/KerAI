@@ -3,7 +3,7 @@ import { useThemeAppearance } from './ThemePicker';
 /** Decorative scenery stays outside the interaction and accessibility trees. */
 export function ThemeScenery() {
   const { family } = useThemeAppearance();
-  if (family === 'native') return null;
+  if (family === 'native' || family === 'azure') return null;
   return (
     <div className={`theme-scenery scenery-${family}`} aria-hidden="true">
       {family === 'dragonball' && (

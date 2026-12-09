@@ -38,6 +38,7 @@ const host = vi.hoisted(() => {
     zoom: undefined as unknown,
     livingHq: undefined as unknown,
     sessionLayout: undefined as unknown,
+    navigationLayout: undefined as unknown,
     cliPath: undefined as unknown,
     failWrite: false,
     writes: [] as unknown[][],
@@ -104,23 +105,26 @@ vi.mock('vscode', () => ({
     isTrusted: false,
     getConfiguration: () => ({
       get: (key: string, fallback?: unknown) =>
-        key === 'appearance.theme'
-          ? host.theme
-          : key === 'appearance.zoom'
-            ? host.zoom
-            : key === 'appearance.livingHq'
-              ? host.livingHq
-              : key === 'appearance.sessionLayout'
-                ? host.sessionLayout
-                : key === 'cliPath'
-                  ? host.cliPath
-                  : fallback,
+        key === 'appearance.navigation'
+          ? host.navigationLayout
+          : key === 'appearance.theme'
+            ? host.theme
+            : key === 'appearance.zoom'
+              ? host.zoom
+              : key === 'appearance.livingHq'
+                ? host.livingHq
+                : key === 'appearance.sessionLayout'
+                  ? host.sessionLayout
+                  : key === 'cliPath'
+                    ? host.cliPath
+                    : fallback,
       update: async (...args: unknown[]) => {
         host.writes.push(args);
         if (host.failWrite) throw new Error('Le profil est en lecture seule.');
         if (args[0] === 'appearance.zoom') host.zoom = args[1];
         else if (args[0] === 'appearance.livingHq') host.livingHq = args[1];
         else if (args[0] === 'appearance.sessionLayout') host.sessionLayout = args[1];
+        else if (args[0] === 'appearance.navigation') host.navigationLayout = args[1];
         else if (args[0] === 'cliPath') host.cliPath = args[1];
         else host.theme = args[1];
         host.configurationChanged?.({
@@ -267,6 +271,7 @@ describe('personal theme host boundary', () => {
     host.zoom = undefined;
     host.livingHq = undefined;
     host.sessionLayout = undefined;
+    host.navigationLayout = undefined;
     host.cliPath = undefined;
     host.dedicated = false;
     host.mode = 3;
@@ -623,6 +628,55 @@ describe('personal theme host boundary', () => {
     await host.commands.get('featureStudio.open')!();
     expect(host.createPanel).toHaveBeenCalledTimes(1);
     expect(host.executeCommand).toHaveBeenCalledWith('workbench.action.closeSidebar');
+  });
+  it('persists rail preferences globally while busy, restores them and correlates failures', async () => {
+    const api = await activate();
+    const before = api.getState();
+    await Promise.all([
+      api.dispatch({
+        type: 'setNavigationLayout',
+        layout: { collapsed: false, width: 280 },
+        requestId: 'rail-width',
+      }),
+      api.dispatch({
+        type: 'setNavigationLayout',
+        layout: { collapsed: true, width: 280 },
+        requestId: 'rail-collapse',
+      }),
+    ]);
+    expect(host.writes).toEqual([
+      ['appearance.navigation', { collapsed: false, width: 280 }, 1],
+      ['appearance.navigation', { collapsed: true, width: 280 }, 1],
+    ]);
+    expect(api.getState()).toEqual(before);
+    expect(host.initialize).not.toHaveBeenCalled();
+    await host.commands.get('featureStudio.open')!();
+    await api.dispatch({ type: 'ready' });
+    expect(host.messages).toContainEqual(
+      expect.objectContaining({
+        type: 'navigationLayoutState',
+        layout: { collapsed: true, width: 280 },
+      }),
+    );
+    host.failWrite = true;
+    await api.dispatch({
+      type: 'setNavigationLayout',
+      layout: { collapsed: false, width: 210 },
+      requestId: 'rail-error',
+    });
+    expect(host.messages).toContainEqual({
+      type: 'navigationLayoutState',
+      layout: { collapsed: true, width: 280 },
+      requestId: 'rail-error',
+      error: 'Le profil est en lecture seule.',
+    });
+    await expect(
+      api.dispatch({
+        type: 'setNavigationLayout',
+        layout: { collapsed: false, width: 5000 },
+        requestId: 'bad-width',
+      }),
+    ).rejects.toThrow();
   });
   it('stores the session layout globally while busy, restores it on ready and reports write failures', async () => {
     const api = await activate();

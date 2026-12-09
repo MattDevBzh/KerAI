@@ -14,6 +14,8 @@ import {
   Menu,
   MessageSquare,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   RefreshCw,
   Search,
@@ -53,6 +55,7 @@ import { Sessions } from './Sessions';
 import { CreateReview } from './CreateReview';
 import { ThemeScenery } from './ThemeScenery';
 import { ZoomControls } from './ZoomControls';
+import { NavigationResizer, useNavigationLayout } from './NavigationLayout';
 
 import type { DiscussionFeatureDraft, DiscussionState } from '../src/shared/discussions';
 
@@ -150,6 +153,12 @@ export default function App() {
       ? { state: 'unavailable', message: 'Le quota du compte est disponible dans VS Code.' }
       : undefined,
   );
+  const {
+    layout: navigationLayout,
+    save: saveNavigation,
+    previewWidth,
+    error: navigationError,
+  } = useNavigationLayout();
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [navQuery, setNavQuery] = useState('');
   const [catalogQuery, setCatalogQuery] = useState({ agents: '', skills: '' });
@@ -238,6 +247,9 @@ export default function App() {
       ? initialView.view
       : 'sessions') as View,
   );
+  useEffect(() => {
+    document.documentElement.dataset.studioGroup = navigationGroup(view)?.id ?? 'delivery';
+  }, [view]);
   const [visitedViews, setVisitedViews] = useState(() => new Set<View>([view]));
   useEffect(() => {
     setVisitedViews((previous) => (previous.has(view) ? previous : new Set([...previous, view])));
@@ -674,7 +686,8 @@ export default function App() {
         role={navigationOpen ? 'dialog' : undefined}
         aria-modal={navigationOpen || undefined}
         aria-label={navigationOpen ? 'Navigation du cockpit' : undefined}
-        className={`sidebar ${navigationOpen ? 'is-open' : ''}`}
+        className={`sidebar rail-sidebar ${navigationOpen ? 'is-open' : ''} ${navigationLayout.collapsed && !navigationOpen ? 'is-collapsed' : ''}`}
+        style={{ '--navigation-panel-width': `${navigationLayout.width}px` } as React.CSSProperties}
       >
         <button
           className="icon-button navigation-close"
@@ -706,38 +719,102 @@ export default function App() {
             )}
           </span>
         </button>
-        <div className="workspace-card">
-          <span className="workspace-icon">
-            <FolderGit2 size={17} />
-          </span>
-          <div>
-            <strong title={state.workspace.path}>{state.workspace.name}</strong>
-            <span>
-              <GitBranch size={11} />
-              {state.workspace.branch || 'Sans branche'}
-            </span>
-          </div>
-        </div>
-        <label className="navigation-search search-field">
-          <Search size={15} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Rechercher un écran"
-            placeholder="Aller à…"
-            value={navQuery}
-            onChange={(event) => setNavQuery(event.target.value)}
-          />
-          {navQuery && (
-            <button
-              className="icon-button"
-              aria-label="Effacer la recherche de navigation"
-              onClick={() => setNavQuery('')}
-            >
-              <X size={14} />
-            </button>
-          )}
-        </label>
         <StudioNavigation
+          collapsed={navigationLayout.collapsed && !navigationOpen}
+          onExpand={() => {
+            setNavQuery('');
+            if (navigationLayout.collapsed && !navigationOpen) saveNavigation({ collapsed: false });
+          }}
+          railFooter={
+            <button
+              type="button"
+              className="icon-button navigation-collapse"
+              aria-label={navigationLayout.collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+              title={navigationLayout.collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+              aria-expanded={!navigationLayout.collapsed}
+              aria-controls="navigation-panel"
+              onClick={() => saveNavigation({ collapsed: !navigationLayout.collapsed })}
+            >
+              {navigationLayout.collapsed ? (
+                <PanelLeftOpen size={20} />
+              ) : (
+                <PanelLeftClose size={20} />
+              )}
+            </button>
+          }
+          header={
+            <>
+              <div className="workspace-card">
+                <span className="workspace-icon">
+                  <FolderGit2 size={17} />
+                </span>
+                <div>
+                  <strong title={state.workspace.path}>{state.workspace.name}</strong>
+                  <span>
+                    <GitBranch size={11} />
+                    {state.workspace.branch || 'Sans branche'}
+                  </span>
+                </div>
+              </div>
+              <label className="navigation-search search-field">
+                <Search size={15} aria-hidden="true" />
+                <input
+                  type="search"
+                  aria-label="Rechercher un écran"
+                  placeholder="Aller à…"
+                  value={navQuery}
+                  onChange={(event) => setNavQuery(event.target.value)}
+                />
+                {navQuery && (
+                  <button
+                    className="icon-button"
+                    aria-label="Effacer la recherche de navigation"
+                    onClick={() => setNavQuery('')}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </label>
+            </>
+          }
+          footer={
+            <div className="sidebar-bottom">
+              <div className="connection">
+                <span className={`connection-dot ${state.runtime.state}`} />
+                <div>
+                  <strong>
+                    {state.runtime.state === 'ready'
+                      ? 'Copilot connecté'
+                      : state.runtime.state === 'checking'
+                        ? 'Vérification…'
+                        : state.runtime.state === 'unavailable'
+                          ? 'Copilot indisponible'
+                          : 'Copilot à vérifier'}
+                  </strong>
+                  <span>{state.runtime.account ?? 'GitHub Copilot CLI'}</span>
+                </div>
+                <button
+                  className="icon-button"
+                  onClick={() => dispatch({ type: 'checkRuntime' })}
+                  aria-label="Vérifier Copilot"
+                >
+                  <RefreshCw size={14} />
+                </button>
+              </div>
+              <details className="sidebar-tools">
+                <summary>Outils du projet</summary>
+                <button className="sidebar-link" onClick={() => chooseView('kits')}>
+                  <Package size={14} /> Gérer les kits <ArrowUpRight size={13} />
+                </button>
+                <button
+                  className="sidebar-link"
+                  onClick={() => dispatch({ type: 'migrateUserKit' })}
+                >
+                  <ArrowUpRight size={14} /> Migrer les profils du projet
+                </button>
+              </details>
+            </div>
+          }
           view={view}
           query={navQuery}
           onNavigate={chooseView}
@@ -750,39 +827,13 @@ export default function App() {
             ).length
           }
         />
-        <div className="sidebar-bottom">
-          <div className="connection">
-            <span className={`connection-dot ${state.runtime.state}`} />
-            <div>
-              <strong>
-                {state.runtime.state === 'ready'
-                  ? 'Copilot connecté'
-                  : state.runtime.state === 'checking'
-                    ? 'Vérification…'
-                    : state.runtime.state === 'unavailable'
-                      ? 'Copilot indisponible'
-                      : 'Copilot à vérifier'}
-              </strong>
-              <span>{state.runtime.account ?? 'GitHub Copilot CLI'}</span>
-            </div>
-            <button
-              className="icon-button"
-              onClick={() => dispatch({ type: 'checkRuntime' })}
-              aria-label="Vérifier Copilot"
-            >
-              <RefreshCw size={14} />
-            </button>
-          </div>
-          <details className="sidebar-tools">
-            <summary>Outils du projet</summary>
-            <button className="sidebar-link" onClick={() => chooseView('kits')}>
-              <Package size={14} /> Gérer les kits <ArrowUpRight size={13} />
-            </button>
-            <button className="sidebar-link" onClick={() => dispatch({ type: 'migrateUserKit' })}>
-              <ArrowUpRight size={14} /> Migrer les profils du projet
-            </button>
-          </details>
-        </div>
+        {!navigationLayout.collapsed && !navigationOpen && (
+          <NavigationResizer
+            width={navigationLayout.width}
+            preview={previewWidth}
+            save={(width) => saveNavigation({ width })}
+          />
+        )}
       </aside>
       <div className="main-shell" inert={navigationOpen}>
         <ThemeScenery />
@@ -834,6 +885,11 @@ export default function App() {
             </button>
           </div>
         </header>
+        {navigationError && (
+          <p className="navigation-preference-error" role="alert">
+            {navigationError}
+          </p>
+        )}
         {isDemo && (
           <div className="demo-banner">
             <Sparkles size={15} />

@@ -1,0 +1,262 @@
+html[data-studio-theme-effective='azure-clair'],
+html[data-studio-theme='azure-clair']:not([data-studio-theme-effective]),
+.theme-preview-azure-clair {
+  --bg: #ffffff;
+  --side: #f3f4f6;
+  --panel: #ffffff;
+  --panel-soft: #f3f4f6;
+  --fg: #202124;
+  --muted: #5b6068;
+  --border: #c8cdd2;
+  --input-border: #858b93;
+  --coral: #006fc4;
+  --on-accent: #ffffff;
+  --accent-hover: var(--coral);
+  --apricot: #ad5500;
+  --lavender: #7441b8;
+  --green: #08783e;
+  --error: #c42b1c;
+  --success-bg: #ffffff;
+  --error-bg: #ffffff;
+  --group-work: #08783e;
+  --group-decisions: #7441b8;
+  --group-applications: #ad5500;
+  --group-delivery: #006fc4;
+  --group-library: #006b75;
+  --radius: 4px;
+  --shadow: 0 4px 24px #20212424;
+  color-scheme: light;
+}
+html[data-studio-theme-effective='azure-clair'][data-studio-group='work'] {
+  --coral: #08783e;
+}
+html[data-studio-theme-effective='azure-clair'][data-studio-group='decisions'] {
+  --coral: #7441b8;
+}
+html[data-studio-theme-effective='azure-clair'][data-studio-group='applications'] {
+  --coral: #ad5500;
+}
+html[data-studio-theme-effective='azure-clair'][data-studio-group='library'] {
+  --coral: #006b75;
+}
+html[data-studio-theme-effective='azure-clair'] {
+  font-family:
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .main-shell,
+    .topbar,
+    .page-heading,
+    .session-card,
+    .library-card,
+    .dashboard-hero,
+    .devops-hero,
+    .operations-hero
+  ) {
+  background: var(--panel);
+  box-shadow: none;
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .card,
+    .session-card,
+    .library-card,
+    .devops-card,
+    .devops-filters,
+    .devops-empty,
+    .devops-stats > div,
+    .pipeline-detail,
+    .pipeline-run,
+    .pipeline-catalogue,
+    .operations-panel,
+    .theme-choice-content
+  ) {
+  border-radius: 4px;
+  box-shadow: none;
+  border-color: var(--border);
+}
+html[data-studio-theme-effective='azure-clair'] :is(button, input, select, textarea) {
+  border-radius: 3px;
+}
+html[data-studio-theme-effective='azure-clair'] .button.primary:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transform: none;
+}
+html[data-studio-theme-effective='azure-clair'] .devops-dashboard {
+  --devops-accent: var(--coral);
+}
+html[data-studio-theme-effective='azure-clair'] .devops-hero-art {
+  display: none;
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(.devops-dashboard .devops-hero, .operations-hero) {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 0 24px;
+}
+html[data-studio-theme-effective='azure-clair'] .devops-dashboard h1 {
+  font-size: 30px;
+  letter-spacing: -0.6px;
+}
+html[data-studio-theme-effective='azure-clair'] .devops-stats {
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+html[data-studio-theme-effective='azure-clair'] .devops-stats > div {
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+}
+html[data-studio-theme-effective='azure-clair'] .devops-stats > div:last-child {
+  border-right: 0;
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(.pipeline-run[aria-pressed='true'], .pipeline-catalogue-row:hover) {
+  background: var(--panel-soft);
+  border-color: var(--coral);
+  box-shadow: inset 3px 0 var(--coral);
+}
+html[data-studio-theme-effective='azure-clair'] .nav-group-icon {
+  border-radius: 3px;
+}
+.theme-preview-azure-clair .theme-preview-sidebar i:nth-child(2) {
+  background: var(--group-work);
+}
+.theme-preview-azure-clair .theme-preview-sidebar i:nth-child(3) {
+  background: var(--group-decisions);
+}
+
+/* The Azure collection uses neutral surfaces. Color identifies a space or a status. */
+html[data-studio-theme-effective='azure-clair'] .devops-panel .ops-heading {
+  background: var(--panel);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 8px 0 24px;
+}
+html[data-studio-theme-effective='azure-clair'] .ops-heading::before {
+  display: none;
+}
+html[data-studio-theme-effective='azure-clair'] .ops-heading .ops-heading-icon {
+  background: var(--coral);
+  color: var(--on-accent);
+  border: 0;
+  border-radius: 4px;
+  flex-basis: 44px;
+  height: 44px;
+}
+html[data-studio-theme-effective='azure-clair'] .devops-panel .ops-heading h1 {
+  font-size: 30px;
+  font-weight: 600;
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .devops-panel .ops-route-card,
+    .devops-panel .ops-route-card:nth-child(n + 2),
+    .delivery-workspace .delivery-session-context,
+    .operations-trace-form,
+    .operations-journey > div,
+    .operations-notices,
+    .operations-production-observation,
+    .operations-error,
+    .devops-panel .pr-comment,
+    .overview-strip
+  ) {
+  background: var(--panel);
+  border-color: var(--border);
+  border-radius: 4px;
+  box-shadow: none;
+}
+html[data-studio-theme-effective='azure-clair'] .ops-route-card {
+  --route-color: var(--coral);
+}
+html[data-studio-theme-effective='azure-clair'] .ops-route-heading {
+  color: var(--coral);
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .operations-stats,
+    .operations-toolbar,
+    .devops-operations .operations-build,
+    .operations-detail,
+    .operations-view-switch,
+    .operations-inbox-item,
+    .operations-environment
+  ) {
+  border-radius: 4px;
+  border-color: var(--border);
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .devops-pipelines .operations-build.selected,
+    .operations-environment.selected,
+    .tickets-panel .ticket-list-row:hover,
+    .pr-desk .pr-row:hover,
+    .delivery-workspace .delivery-files label:has(input:checked)
+  ) {
+  background: var(--panel-soft);
+  border-color: var(--coral);
+  box-shadow: inset 3px 0 var(--coral);
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .operations-tabs button[aria-pressed='true'],
+    .pr-toolbar button[aria-pressed='true'],
+    .operations-view-switch button[aria-pressed='true']
+  ) {
+  background: var(--coral);
+  color: var(--on-accent);
+  border-color: var(--coral);
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(.operations-status.tone-success, .ops-status-success) {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+html[data-studio-theme-effective='azure-clair'] .operations-status.tone-danger {
+  background: var(--error);
+  color: white;
+  border-color: var(--error);
+}
+html[data-studio-theme-effective='azure-clair'] .operations-status.tone-active {
+  background: #006fc4;
+  color: white;
+  border-color: #006fc4;
+}
+html[data-studio-theme-effective='azure-clair'] .ops-status-pending {
+  background: var(--apricot);
+  color: white;
+  border-color: var(--apricot);
+}
+html[data-studio-theme-effective='azure-clair']
+  :is(
+    .operations-inbox-icon,
+    .operations-inbox-icon.build,
+    .operations-inbox-icon.changes,
+    .tickets-panel .ticket-list-heading,
+    .delivery-workspace .delivery-stage-icon
+  ) {
+  background: var(--panel-soft);
+  color: var(--fg);
+  border-color: var(--border);
+}
+html[data-studio-theme-effective='azure-clair']
+  .delivery-workspace
+  .delivery-stages
+  li.done
+  .delivery-stage-icon {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+html[data-studio-theme-effective='azure-clair'] .context-dot {
+  background: var(--coral);
+}

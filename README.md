@@ -8,15 +8,15 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.3.0`                                                                                            |
+| Système                               | Version `v2.4.0`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/KerAI-2.3.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.4.0/KerAI-2.4.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.4.0/KerAI-2.4.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.4.0/KerAI-2.4.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. La distribution se met à jour manuellement depuis GitHub.
 
-[Version 2.3.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.3.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.3.0/SHA256SUMS) · [Notes de version](docs/releases/v2.3.0.md)
+[Version 2.4.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.4.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.4.0/SHA256SUMS) · [Notes de version](docs/releases/v2.4.0.md)
 
 ## DevOps, du ticket à la production
 
@@ -49,7 +49,9 @@ L’application embarque son runtime. Utilise `gh` pour les fonctions GitHub qui
 
 Le contrôle **Zoom** de l’en-tête et **Réglages → Apparence → Taille de l’interface** agrandissent ensemble les textes, boutons et avatars. **Auto** suit l’espace disponible ; un pourcentage fixe est conservé entre les projets et les réouvertures. Le compteur **Copilot** affiche les crédits du compte ; clique dessus pour consulter le renouvellement et les détails disponibles.
 
-Le menu regroupe les écrans dans **Travail**, **Décisions**, **Applications**, **DevOps** et **Bibliothèque**. **Décisions** réunit le centre de validation, les statistiques et la consommation ; **Applications** donne accès aux Canvas ; **DevOps** rassemble la vue d’ensemble, les tickets, les PR, les pipelines, la production, la boîte de réception et la livraison ; **Bibliothèque** conserve les équipes, agents, skills et kits. Un seul groupe se déplie à la fois ; celui de la page restaurée s’ouvre automatiquement. La roue dentée de l’en-tête, à côté du compteur Copilot, ouvre les **Réglages**. La recherche retrouve aussi les pages des groupes repliés.
+Le rail regroupe les écrans dans **Travail**, **Décisions**, **Applications**, **DevOps** et **Bibliothèque**. Clique sur un groupe pour afficher ses écrans. Le bouton au bas du rail réduit ou agrandit le volet ; glisse sa bordure droite pour régler sa largeur. Au clavier, la poignée accepte les flèches gauche/droite et Début/Fin ; un double-clic rétablit la largeur par défaut. La largeur et le repli sont mémorisés pour tous les thèmes et projets. Dans une petite fenêtre, **Menu** ouvre une navigation complète. La roue dentée de l’en-tête ouvre les **Réglages** et la recherche retrouve aussi les pages des autres groupes.
+
+**Réglages → Apparence → Azure — Clair** active le nouveau thème : fonds blancs, séparateurs nets et une couleur par groupe (vert, violet, orange, bleu, turquoise). Les écrans DevOps gardent des surfaces neutres et des statuts francs. Les autres thèmes bénéficient du même menu et conservent leurs palettes.
 
 ## Sessions et Dashboard
 

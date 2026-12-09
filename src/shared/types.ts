@@ -420,6 +420,11 @@ export type ClientMessage =
   | { type: 'setAgentFavorite'; agentId: string; favorite: boolean; requestId: string }
   | { type: 'setLivingHq'; enabled: boolean; requestId: string }
   | { type: 'setSessionLayout'; layout: SessionLayoutPreference; requestId: string }
+  | {
+      type: 'setNavigationLayout';
+      layout: import('./navigationLayout').NavigationLayoutPreference;
+      requestId: string;
+    }
   | { type: 'hqWindow'; action: 'detach' | 'fullscreen'; requestId: string }
   | { type: 'setZoom'; zoom: ZoomPreference; requestId: string }
   | { type: 'setTheme'; theme: ThemeId; requestId: string }
@@ -734,6 +739,12 @@ export type HostMessage =
   | {
       type: 'sessionLayoutState';
       layout: SessionLayoutPreference;
+      requestId?: string;
+      error?: string;
+    }
+  | {
+      type: 'navigationLayoutState';
+      layout: import('./navigationLayout').NavigationLayoutPreference;
       requestId?: string;
       error?: string;
     }

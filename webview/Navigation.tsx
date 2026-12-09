@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   BarChart3,
   ChartNoAxesCombined,
@@ -6,7 +6,6 @@ import {
   AppWindow,
   Bot,
   BrainCircuit,
-  ChevronDown,
   FileCheck2,
   FolderGit2,
   GitBranch,
@@ -124,7 +123,17 @@ export function StudioNavigation({
   validationCount,
   trophies,
   devopsUnread,
+  header,
+  footer,
+  railFooter,
+  collapsed,
+  onExpand,
 }: {
+  header: ReactNode;
+  footer: ReactNode;
+  railFooter: ReactNode;
+  collapsed: boolean;
+  onExpand: () => void;
   view: View;
   query: string;
   onNavigate: (view: View) => void;
@@ -168,48 +177,87 @@ export function StudioNavigation({
       `${screen.label} ${navigationGroup(screen.id)?.label ?? ''} ${navigationGroup(screen.id)?.description ?? ''}`,
     ).includes(search),
   );
+  const selectedGroup =
+    navigationGroups.find((group) => group.id === expanded) ?? navigationGroups[0];
   return (
-    <nav aria-label="Navigation principale">
-      {search ? (
-        matches.length ? (
-          matches.map((screen) => renderScreen(screen.id))
-        ) : (
-          <p className="muted navigation-empty" role="status">
-            Aucun écran. Essayez un autre mot.
-          </p>
-        )
-      ) : (
-        <>
-          <div className="nav-groups">
-            {navigationGroups.map((group) => {
-              const current = group.views.includes(view);
-              const open = expanded === group.id;
-              return (
-                <div className="nav-group" key={group.id}>
-                  <button
-                    className={`nav-item nav-group-toggle ${current ? 'is-current' : ''}`}
-                    title={group.description}
-                    aria-label={`${group.label}, navigation`}
-                    aria-expanded={open}
-                    aria-controls={`nav-group-${group.id}`}
-                    onClick={() => setExpanded(open ? undefined : group.id)}
-                  >
-                    <group.icon size={18} aria-hidden="true" />
-                    <span>{group.label}</span>
-                    {group.id === 'decisions' && validationCount > 0 && (
-                      <small>{validationCount}</small>
-                    )}
-                    <ChevronDown className="nav-group-chevron" size={14} aria-hidden="true" />
-                  </button>
-                  <div className="nav-group-pages" id={`nav-group-${group.id}`} hidden={!open}>
-                    {group.views.map((id) => renderScreen(id, true))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
+    <nav className="studio-navigation" aria-label="Navigation principale">
+      <div className="navigation-rail">
+        <div className="nav-groups">
+          {navigationGroups.map((group) => (
+            <button
+              key={group.id}
+              className={`nav-group-toggle navigation-group ${group.views.includes(view) ? 'is-current' : ''}`}
+              data-group={group.id}
+              title={group.description}
+              aria-label={`${group.label}, navigation`}
+              aria-expanded={!collapsed && expanded === group.id}
+              aria-controls={`nav-group-${group.id}`}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight' && !collapsed && expanded === group.id) {
+                  event.preventDefault();
+                  document
+                    .getElementById(`nav-group-${group.id}`)
+                    ?.querySelector('button')
+                    ?.focus();
+                }
+              }}
+              onClick={() => {
+                setExpanded(group.id);
+                onExpand();
+              }}
+            >
+              <span className="nav-group-icon">
+                <group.icon size={20} aria-hidden="true" />
+              </span>
+              <span>{group.label}</span>
+              {group.id === 'decisions' && validationCount > 0 && (
+                <small
+                  className="rail-count"
+                  aria-label={`${validationCount} validations en attente`}
+                >
+                  {validationCount}
+                </small>
+              )}
+              {group.id === 'delivery' && !!devopsUnread && (
+                <small className="rail-count">{devopsUnread}</small>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="navigation-rail-footer">{railFooter}</div>
+      </div>
+      <div
+        className="navigation-panel navigation-group"
+        data-group={selectedGroup.id}
+        id="navigation-panel"
+        hidden={collapsed}
+      >
+        {header}
+        <div className="navigation-pages">
+          <h2 className="navigation-panel-heading">{search ? 'Résultats' : selectedGroup.label}</h2>
+          {search ? (
+            matches.length ? (
+              matches.map((screen) => renderScreen(screen.id))
+            ) : (
+              <p className="muted navigation-empty" role="status">
+                Aucun écran. Essayez un autre mot.
+              </p>
+            )
+          ) : (
+            navigationGroups.map((group) => (
+              <div
+                className="nav-group-pages"
+                key={group.id}
+                id={`nav-group-${group.id}`}
+                hidden={expanded !== group.id}
+              >
+                {group.views.map((id) => renderScreen(id, true))}
+              </div>
+            ))
+          )}
+        </div>
+        {footer}
+      </div>
     </nav>
   );
 }

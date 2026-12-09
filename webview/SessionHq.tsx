@@ -25,6 +25,7 @@ import './session-hq.css';
 
 export const hqRooms = {
   native: { backdrop: 'papier', title: 'L’atelier de l’équipe' },
+  azure: { backdrop: 'papier', title: 'L’atelier de l’équipe' },
   jardin: { backdrop: 'atelier', title: 'Le jardin des idées' },
   papier: { backdrop: 'papier', title: 'L’atelier des idées' },
   guilde: { backdrop: 'guilde', title: 'La salle de la guilde' },

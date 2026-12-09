@@ -571,7 +571,33 @@ try {
   await expect(reopenedSettings.locator('#running-commands')).toContainText('Aucune commande');
   await closePage(reopenedSettings);
 
-  progress('restore renderer view, session and trust after relaunch');
+  progress('personal Azure theme and resizable navigation');
+  await request(
+    cockpit,
+    { type: 'setTheme', theme: 'azure-clair', requestId: randomUUID() },
+    'themeState',
+  );
+  await request(cockpit, { type: 'setZoom', zoom: 100, requestId: randomUUID() }, 'zoomState');
+  await expect(cockpit.locator('html')).toHaveAttribute(
+    'data-studio-theme-effective',
+    'azure-clair',
+  );
+  const railHandle = cockpit.getByRole('separator', { name: 'Largeur du menu' });
+  await railHandle.focus();
+  await railHandle.press('Shift+ArrowRight');
+  await expect(railHandle).toHaveAttribute('aria-valuenow', '240');
+  await cockpit.getByRole('button', { name: 'Réduire le menu', exact: true }).click();
+  await expect(cockpit.locator('.rail-sidebar')).toHaveCSS('width', '78px');
+  await expect
+    .poll(
+      async () =>
+        JSON.parse(await readFile(path.join(userData, 'settings.json'), 'utf8')).settings[
+          'appearance.navigation'
+        ],
+    )
+    .toEqual({ collapsed: true, width: 240 });
+
+  progress('restore renderer view, session, trust and appearance after relaunch');
   const viewId = randomUUID();
   await cockpit.evaluate((id) => {
     const bridge = window.keraiDesktop;
@@ -586,6 +612,13 @@ try {
   await expect(restored.getByRole('heading', { name: 'Smoke de KerAI', exact: true })).toBeVisible({
     timeout: 25_000,
   });
+  await expect(restored.locator('html')).toHaveAttribute(
+    'data-studio-theme-effective',
+    'azure-clair',
+  );
+  await expect(restored.locator('.rail-sidebar')).toHaveCSS('width', '78px');
+  await restored.getByRole('button', { name: 'Agrandir le menu', exact: true }).click();
+  await expect(restored.locator('.rail-sidebar')).toHaveCSS('width', '318px');
   await screenshot(restored, 'cockpit');
   const latest = await state(restored);
   assert.equal(latest.features.find((f) => f.id === featureId).canvases[0].id, canvasId);
