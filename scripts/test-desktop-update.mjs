@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { _electron, expect } from '@playwright/test';
+import { nativeTabStrip } from './desktop-native-test.mjs';
 
 assert.equal(process.platform, 'win32', 'NSIS update verification requires Windows');
 assert.equal(process.env.CI, 'true', 'Do not install test applications on a personal workstation');
@@ -98,7 +99,7 @@ try {
     cockpit.getByRole('button', { name: 'Nouvelle session', exact: true }).first(),
   ).toBeVisible({ timeout: 35_000 });
   await cockpit.evaluate(() => window.keraiDesktop.openTab({ view: 'diagnostic-explorer' }));
-  const strip = await windowAt('/tabs');
+  const strip = await nativeTabStrip(application);
   await expect
     .poll(async () => (await strip.evaluate(() => window.keraiTabs.load())).tabs.length)
     .toBe(2);
@@ -176,7 +177,7 @@ try {
   stopInstalledProcesses();
   application = await _electron.launch({ executablePath: installed, env, timeout: 45_000 });
   assert.equal(await application.evaluate(({ app }) => app.getVersion()), version);
-  const restored = await windowAt('/tabs');
+  const restored = await nativeTabStrip(application);
   await expect
     .poll(async () => (await restored.evaluate(() => window.keraiTabs.load())).tabs.length)
     .toBe(2);

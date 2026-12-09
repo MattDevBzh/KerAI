@@ -1,23 +1,11 @@
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
-
-async function tabStrip(application, predicate = () => true) {
-  const find = () =>
-    application
-      .windows()
-      .find((p) => !p.isClosed() && p.url() === 'kerai://app/tabs' && predicate(p));
-  // The content WebContentsView can finish before Playwright attaches to its
-  // parent BrowserWindow, especially during a packaged Windows restart.
-  await expect.poll(() => Boolean(find()), { timeout: 35_000 }).toBe(true);
-  const shell = find();
-  await shell.waitForFunction(() => typeof window.keraiTabs?.load === 'function');
-  return shell;
-}
+import { nativeTabStrip } from './desktop-native-test.mjs';
 
 export async function exerciseTabs(application, original, screenshot) {
   const pages = () =>
     application.windows().filter((p) => !p.isClosed() && p.url() === 'kerai://app/');
-  const shell = await tabStrip(application);
+  const shell = await nativeTabStrip(application);
   const snapshot = () => shell.evaluate(() => window.keraiTabs.load());
   const command = (value) => shell.evaluate((value) => window.keraiTabs.command(value), value);
   const originalId = (await snapshot()).activeId;
@@ -50,18 +38,12 @@ export async function exerciseTabs(application, original, screenshot) {
   await command({ action: 'pin', id: secondId });
   assert.equal((await snapshot()).tabs[0].id, secondId);
   assert.equal((await snapshot()).tabs[0].pinned, true);
-  await command({ action: 'detach', id: secondId });
-  await expect
-    .poll(
-      () =>
-        application.windows().filter((p) => !p.isClosed() && p.url() === 'kerai://app/tabs').length,
-    )
-    .toBe(2);
+  await shell.click('#detach');
   assert.equal(await discussion.evaluate(() => window.tabIdentity), 'same-native-renderer');
   await expect(discussion.locator('.discussion-input-box textarea')).toHaveValue(
     'Brouillon conservé pendant les déplacements',
   );
-  const detached = await tabStrip(application, (p) => p !== shell);
+  const detached = await nativeTabStrip(application, shell.id);
   await discussion.evaluate(() => {
     document.title = 'Native shortcut fixture';
   });
@@ -100,8 +82,9 @@ export async function exerciseTabs(application, original, screenshot) {
       id: secondId,
       windowId,
     })
-    .catch((error) => {
-      if (!/closed/.test(error.message)) throw error;
+    .catch(async (error) => {
+      // Moving the last tab destroys the source renderer before its IPC reply.
+      if (!(await detached.isClosed())) throw error;
     });
   await expect.poll(() => detached.isClosed()).toBe(true);
   assert.equal(await discussion.evaluate(() => window.tabIdentity), 'same-native-renderer');
@@ -168,7 +151,7 @@ export async function checkRestoredTabs(application, expected) {
       () => application.windows().filter((p) => !p.isClosed() && p.url() === 'kerai://app/').length,
     )
     .toBe(expected.count);
-  const shell = await tabStrip(application);
+  const shell = await nativeTabStrip(application);
   await expect
     .poll(async () => (await shell.evaluate(() => window.keraiTabs.load())).tabs.length)
     .toBe(expected.count);
