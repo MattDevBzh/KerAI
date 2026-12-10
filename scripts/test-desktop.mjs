@@ -372,7 +372,9 @@ try {
   assert.equal(created.error, undefined);
   const featureId = created.featureId;
   assert.ok(featureId);
-  await expect(cockpit.getByText('Smoke de KerAI', { exact: true }).first()).toBeVisible();
+  await expect(
+    cockpit.getByRole('heading', { name: 'Smoke de KerAI', exact: true, level: 1 }),
+  ).toBeVisible();
 
   progress('Canvas library, isolated interactive preview and persisted shared content');
   const canvases = await request(

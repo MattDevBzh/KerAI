@@ -322,3 +322,51 @@ test('petite fenêtre : ajout de chemin et détail accessibles, table défilante
   await expect(page.getByRole('button', { name: 'Fermer', exact: true })).toBeVisible();
   await page.screenshot({ path: 'artifacts/design/diagnostic/mobile.png', fullPage: true });
 });
+
+test('configures and previews custom log levels, reclassifying the imported source', async ({
+  page,
+}) => {
+  await setup(page);
+  await addSources(page);
+  await navigate(page, 'Sources de logs');
+  await page.getByRole('button', { name: 'Reconnaître les niveaux', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reconnaître les niveaux' });
+  await dialog.getByRole('button', { name: 'Ajouter une correspondance' }).click();
+  await dialog.getByLabel('Marqueur 1', { exact: true }).fill('error');
+  await dialog.getByLabel('Niveau 1', { exact: true }).selectOption('warning');
+  await dialog.getByLabel('Exemple de log').fill('2026-12-10 10:00:00 [ERR] failed');
+  await dialog.getByRole('button', { name: 'Tester la reconnaissance' }).click();
+  await expect(dialog.locator('output')).toContainText('Erreur');
+  await dialog.getByLabel('Exemple de log').fill('2026-12-10 10:00:00 [ERROR] failed');
+  await dialog.getByRole('button', { name: 'Tester la reconnaissance' }).click();
+  await expect(dialog.locator('output')).toContainText('Avertissement');
+  await page.screenshot({ path: 'artifacts/design/diagnostic/level-rules.png', fullPage: true });
+  await dialog.getByRole('button', { name: 'Appliquer aux logs existants' }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reconnaître les niveaux', exact: true }).click();
+  await expect(dialog.getByLabel('Marqueur 1', { exact: true })).toHaveValue('error');
+  await expect(dialog.getByLabel('Niveau 1', { exact: true })).toHaveValue('warning');
+});
+
+test('imports good files from a mixed directory and exposes rejected file details', async ({
+  page,
+}) => {
+  const { root } = await setup(page);
+  const batch = path.join(root, 'batch');
+  await mkdir(batch);
+  await writeFile(
+    path.join(batch, 'good.log'),
+    '2026-12-10 10:00:00 [INF] user=42\n2026-12-10 10:00:01 [WRN] Slow',
+  );
+  await writeFile(path.join(batch, 'broken.log'), Buffer.from([0, 1, 2]));
+  await page.getByRole('button', { name: 'Ajouter mes premiers logs' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ajouter des sources de logs' });
+  await dialog.getByRole('button', { name: 'Saisir un chemin' }).click();
+  await dialog.getByLabel('Fichier ou dossier 1').fill(batch);
+  await dialog.getByLabel('Nom de l’analyse').fill('Lecture partielle');
+  await dialog.getByRole('button', { name: 'Indexer les logs' }).click();
+  await expect(page.locator('.diagnostic-chart-stats')).toContainText('2');
+  await navigate(page, 'Sources de logs');
+  await page.getByText(/Bilan de lecture/).click();
+  await expect(page.getByText(/Fichier ignoré :.*broken.log/)).toBeVisible();
+});

@@ -14,17 +14,28 @@ import {
   type WorkstationResult,
 } from '../src/shared/workstation';
 import { workstationConfigSchema } from '../src/core/workstationSchemas';
-import { localHealthUrl, projectChild, portOpen } from '../src/host/workstation/system';
+import {
+  localHealthUrl,
+  projectChild,
+  portOpen,
+  resolveTool,
+} from '../src/host/workstation/system';
 import { parseMessage } from '../src/host/messages';
 vi.mock('../src/host/workstation/system', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/host/workstation/system')>()),
   dockerSnapshot: async () => ({ available: false, context: '', local: false, containers: [] }),
-  resolveTool: async () => undefined,
+  resolveTool: vi.fn(async (): Promise<string | undefined> => undefined),
   gitSummary: async () => ({ branch: 'test', changes: 2 }),
   openCodeProjects: async () => new Set(),
 }));
+vi.mock('../src/desktop/tools', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/desktop/tools')>()),
+  launchExternal: vi.fn(async () => {}),
+}));
+import { launchExternal } from '../src/desktop/tools';
 const cleanups: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
+  vi.clearAllMocks();
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 async function fixture() {
@@ -87,6 +98,26 @@ async function freePort() {
   return port;
 }
 describe('global workstation', () => {
+  it('launches Git Extensions visibly in the selected project and reports launch failures', async () => {
+    const f = await fixture();
+    const command: WorkstationCommand = {
+      action: 'open',
+      projectId: f.project.id,
+      target: 'gitExtensions',
+    };
+    vi.mocked(resolveTool).mockResolvedValueOnce(process.execPath);
+    expect((await f.call(command)).notice).toContain('Ouverture demandée à Git Extensions');
+    expect(launchExternal).toHaveBeenCalledWith(process.execPath, ['browse', f.project.path], {
+      cwd: f.project.path,
+      visible: true,
+      observeMs: 2000,
+    });
+    vi.mocked(resolveTool).mockResolvedValueOnce(process.execPath);
+    vi.mocked(launchExternal).mockRejectedValueOnce(Error('code 7'));
+    expect((await f.call(command)).error).toMatch(/Impossible de lancer Git Extensions.*code 7/);
+    expect((await f.call(command)).error).toContain('GitExtensions.exe');
+  });
+
   it('persists global configuration and keeps it independent of the selected project', async () => {
     const f = await fixture();
     f.config.services = [f.make('api')];

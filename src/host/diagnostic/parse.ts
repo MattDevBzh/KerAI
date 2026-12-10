@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { LogEvent, LogLevel, LogMapping } from '../../shared/diagnostic';
+import type { LogEvent, LogLevel, LogMapping, LogLevelRule } from '../../shared/diagnostic';
 
 const aliases = {
   timestamp: ['@t', 'timestamp', '@timestamp', 'Timestamp', 'time', 'Time', 'datetime', 'ts'],
@@ -70,8 +70,16 @@ function pick(value: Record<string, unknown>, key: string): unknown {
 }
 const text = (value: unknown) =>
   value == null ? '' : typeof value === 'string' ? value : JSON.stringify(value);
-export function normalizeLogLevel(value: unknown): LogLevel {
-  const level = text(value).toLowerCase().trim();
+const levelToken = (value: unknown) =>
+  text(value)
+    .trim()
+    .replace(/^[\[({](.*)[\])}]$/, '$1')
+    .trim()
+    .toLowerCase();
+export function normalizeLogLevel(value: unknown, rules: LogLevelRule[] = []): LogLevel {
+  const level = levelToken(value);
+  const custom = rules.find((r) => levelToken(r.token) === level);
+  if (custom) return custom.level;
   if (/^(trace|trc|trce|verbose|vrb)$/.test(level)) return 'trace';
   if (/^(debug|dbg|dbug)$/.test(level)) return 'debug';
   if (/^(info|information|informational|inf)$/.test(level)) return 'info';
@@ -167,6 +175,7 @@ export function parseLogEvent(
     endLine: number;
     server?: string;
     mapping: LogMapping;
+    levelRules?: LogLevelRule[];
     offsetMinutes: number;
   },
 ): LogEvent {
@@ -178,6 +187,7 @@ export function parseLogEvent(
   } catch {
     /* Plain logs and exception continuations remain readable. */
   }
+  const structured = Boolean(object);
   const fields: LogEvent['fields'] = {};
   if (object) flatten(object, '', fields);
   else {
@@ -216,16 +226,28 @@ export function parseLogEvent(
   const firstLine = raw
     .split('\n')[0]
     .replace(/^\s*\[?\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:?\d\d)?\]?\s*/, '');
-  const plainLevel = !object
-    ? firstLine.match(
-        /^\s*[[({]?(TRACE|TRC|TRCE|VERBOSE|VRB|DEBUG|DBG|DBUG|INFO|INFORMATION|INF|WARNING|WARN|WRN|ERROR|ERR|FAIL|FATAL|FTL|CRITICAL|CRIT)(?=$|[\s\]:)])/i,
-      )?.[1]
-    : undefined;
-  const levelText =
-    read('level') ||
-    plainLevel ||
-    (object && Object.hasOwn(object, '@t') && Object.hasOwn(object, '@mt') ? 'info' : '');
-  const level = normalizeLogLevel(levelText);
+  const rules = options.levelRules ?? [];
+  // Logfmt fields do not suppress a text header; structured severity stays authoritative.
+  const candidates = structured
+    ? []
+    : [
+        firstLine.match(/^\s*[({]?([^\s[\]():{}]+)(?=$|[\s:)}])/i)?.[1] ?? '',
+        ...Array.from(firstLine.matchAll(/\[([^\]\r\n]{1,64})\]/g), (m) => m[1]),
+      ];
+  const mappedLevel = read('level');
+  const recognized = candidates.find(
+    (value) =>
+      rules.some((r) => levelToken(r.token) === levelToken(value)) ||
+      normalizeLogLevel(value) !== 'unknown',
+  );
+  const level =
+    mappedLevel !== '' && mappedLevel != null
+      ? normalizeLogLevel(mappedLevel, rules)
+      : recognized !== undefined
+        ? normalizeLogLevel(recognized, rules)
+        : object && Object.hasOwn(object, '@t') && Object.hasOwn(object, '@mt')
+          ? 'info'
+          : 'unknown';
   const exception = object ? text(object['@x'] ?? object.Exception ?? object.exception) : '';
   const message =
     (text(read('message')) || raw).slice(0, 262144) +

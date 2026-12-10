@@ -458,10 +458,31 @@ export class WorkstationService {
       return;
     }
     const executable = await resolveTool(tool, this.config.tools[tool]);
-    if (!executable) throw Error(`Outil ${tool} introuvable. Indique son chemin dans Outils.`);
+    if (!executable)
+      throw Error(
+        `${tool === 'gitExtensions' ? 'Git Extensions' : tool} introuvable. Dans Poste de dev → Outils, indique le chemin complet de l’exécutable${tool === 'gitExtensions' ? ' GitExtensions.exe' : ''}.`,
+      );
     if (tool === 'gitExtensions') {
-      await launchExternal(executable, ['browse', project.path]);
-      return;
+      try {
+        await launchExternal(executable, ['browse', project.path], {
+          cwd: project.path,
+          visible: true,
+          observeMs: 2000,
+        });
+      } catch (error) {
+        throw Error(
+          'Impossible de lancer Git Extensions pour ' +
+            project.name +
+            ' : ' +
+            (error as Error).message +
+            ' Vérifie son chemin dans Outils et essaie de lancer cet exécutable directement.',
+        );
+      }
+      return (
+        'Ouverture demandée à Git Extensions pour « ' +
+        project.name +
+        ' ». Si aucune fenêtre n’apparaît, vérifie Git Extensions dans Outils.'
+      );
     }
     const target = settings.target
       ? await projectChild(project.path, settings.target)
@@ -488,8 +509,10 @@ export class WorkstationService {
       await this.host.manageTrust(this.project(command.projectId).path);
     else if (command.action === 'discover')
       return { discovery: await this.discover(command.projectId) };
-    else if (command.action === 'open') await this.open(command);
-    else if (command.action === 'profile') {
+    else if (command.action === 'open') {
+      const notice = await this.open(command);
+      if (notice) return { notice };
+    } else if (command.action === 'profile') {
       const profile = this.config.profiles.find((p) => p.id === command.id);
       if (!profile) throw Error('Profil inconnu.');
       const owner = 'profile:' + profile.id;

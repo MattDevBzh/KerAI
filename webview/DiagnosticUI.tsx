@@ -34,6 +34,7 @@ import {
 import { logAnalysisDraft } from '../src/shared/logAnalysis';
 import type { ClientMessage } from '../src/shared/types';
 import { initialView, isHosted, persistView, subscribe } from './bridge';
+import { DiagnosticLevelsDialog } from './DiagnosticLevelsDialog';
 import { DiagnosticSourceDialog } from './DiagnosticSourceDialog';
 import { DiagnosticDetail, diagnosticDate, diagnosticLine } from './DiagnosticDetail';
 import { StudioDialog } from './StudioDialog';
@@ -92,6 +93,7 @@ export function DiagnosticUI({
   const [querying, setQuerying] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('');
+  const [levelsId, setLevelsId] = useState<string>();
   const [sourceDialog, setSourceDialog] = useState(false),
     [removeId, setRemoveId] = useState<string>();
   const [sourceDraft, setSourceDraft] =
@@ -162,7 +164,7 @@ export function DiagnosticUI({
         Error('Ouvre KerAI Desktop ou l’extension pour lire les fichiers de ton ordinateur.'),
       );
     const requestId = crypto.randomUUID();
-    if (['import', 'refresh', 'export'].includes(command.action))
+    if (['import', 'refresh', 'levels', 'export'].includes(command.action))
       setOperation({
         id: requestId,
         label: command.action === 'export' ? 'Export des résultats' : 'Indexation des journaux',
@@ -395,13 +397,21 @@ export function DiagnosticUI({
                     .
                   </p>
                 </details>
-                {source.warnings.map((w) => (
-                  <p className="diagnostic-source-warning" key={w}>
-                    {w}
-                  </p>
-                ))}
+                {source.warnings.length > 0 && (
+                  <details className="diagnostic-source-warning">
+                    <summary>Bilan de lecture · {source.warnings.length} signalements</summary>
+                    {source.warnings.map((w, index) => (
+                      <p className="diagnostic-source-warning" key={index}>
+                        {w}
+                      </p>
+                    ))}
+                  </details>
+                )}
               </div>
               <div className="diagnostic-source-actions">
+                <button className="button" disabled={busy} onClick={() => setLevelsId(source.id)}>
+                  Reconnaître les niveaux
+                </button>
                 <button
                   className="button"
                   disabled={busy}
@@ -439,8 +449,9 @@ export function DiagnosticUI({
           ))}
           {hasSources && (
             <p className="diagnostic-hint">
-              Les chemins liés sont relus à ta demande. Si un fichier change pendant sa lecture,
-              l’index précédent est conservé. Pour modifier un serveur ou le mappage, ajoute une
+              Les chemins liés sont relus à ta demande. Un fichier illisible ou modifié pendant sa
+              lecture est signalé et exclu ; les autres sont traités. Si aucun fichier ne peut être
+              lu, l’index précédent est conservé. Pour modifier un serveur ou le mappage, ajoute une
               nouvelle source puis retire l’ancien index.
             </p>
           )}
@@ -1180,6 +1191,19 @@ export function DiagnosticUI({
             </div>
           )}
         </>
+      )}
+      {levelsId && library.sources.find((s) => s.id === levelsId) && (
+        <DiagnosticLevelsDialog
+          source={library.sources.find((s) => s.id === levelsId)!}
+          call={call}
+          onClose={() => setLevelsId(undefined)}
+          onApplied={() => {
+            setLevelsId(undefined);
+            setSelected([]);
+            setDetail(undefined);
+            void search(queryRef.current);
+          }}
+        />
       )}
       {sourceDialog && (
         <DiagnosticSourceDialog

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.1 — Reconnaissance des logs et Git Extensions
+
+- Diagnostic reconnaît les niveaux entre crochets, dont `[INF]`, après un préfixe et dans les lignes contenant des champs clé=valeur.
+- Correspondances personnalisées par source, test sur un exemple et reclassement des événements existants sans perdre les favoris ni relire les originaux.
+- Un fichier illisible, binaire ou corrompu est signalé et exclu ; les autres fichiers continuent. Aucun événement partiel du fichier rejeté n’est conservé. Si tous les fichiers échouent, la lecture précédente est préservée.
+- Git Extensions : lancement visible sous Windows, dossier de travail du projet, détection des installations utilisateur, erreurs de démarrage et retour sur la carte du projet.
+- [Fiche de version](docs/releases/v2.7.1.md).
+
 ## 2.7.0 — Onglets et mises à jour
 
 - Onglets natifs : Ctrl/Cmd+clic, clic molette, raccourcis, duplication, épinglage, réouverture et glisser-déposer entre fenêtres.

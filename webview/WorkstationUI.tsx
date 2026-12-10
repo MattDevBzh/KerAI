@@ -171,8 +171,22 @@ export function WorkstationUI({
     return () => clearInterval(timer);
   }, [visible, call]);
   const save = async (config: WorkstationConfig) => !(await call({ action: 'save', config })).error;
-  const open = (id: string, target: Extract<WorkstationCommand, { action: 'open' }>['target']) =>
-    void call({ action: 'open', projectId: id, target });
+  const [opening, setOpening] = useState<{ id: string; message: string; error?: boolean }>();
+  const open = async (
+    id: string,
+    target: Extract<WorkstationCommand, { action: 'open' }>['target'],
+  ) => {
+    setOpening({
+      id,
+      message: target === 'gitExtensions' ? 'Lancement de Git Extensions…' : 'Ouverture en cours…',
+    });
+    const result = await call({ action: 'open', projectId: id, target });
+    setOpening({
+      id,
+      message: result.error || result.notice || 'Ouverture demandée.',
+      error: Boolean(result.error),
+    });
+  };
   const showLogs = async (id: string, name: string, container = false) => {
     const context = container ? snapshot?.docker.context : undefined;
     const result = await call({ action: 'logs', id, container, context });
@@ -434,6 +448,14 @@ export function WorkstationUI({
                         <GitBranch size={16} /> Git Extensions
                       </button>
                     </div>
+                    {opening?.id === p.id && (
+                      <p
+                        className={opening.error ? 'ws-alert error' : 'ws-alert'}
+                        aria-live="polite"
+                      >
+                        {opening.message}
+                      </p>
+                    )}
                     <div className="ws-project-shortcuts">
                       <button onClick={() => open(p.id, 'terminal')} disabled={busy}>
                         <Terminal size={14} /> Terminal

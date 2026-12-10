@@ -408,3 +408,97 @@ describe('local log index', () => {
     expect(engine.library().queries).toHaveLength(0);
   });
 });
+
+describe('log recognition and partial folder imports', () => {
+  it('recognizes bracketed levels after prefixes and beside logfmt fields, with structured priority', () => {
+    const options = {
+      sourceId: 's',
+      file: 'a.log',
+      line: 1,
+      endLine: 1,
+      mapping: {},
+      offsetMinutes: 0,
+    };
+    for (const raw of [
+      '10/12/2026 10:00:00 [12] [INF] Ready',
+      '2026-12-10 10:00:00 [INF] user=42',
+      '[INF] path=/api',
+    ])
+      expect(parseLogEvent(raw, options).level).toBe('info');
+    expect(parseLogEvent('{"level":"[WRN]","message":"[ERR] is quoted"}', options).level).toBe(
+      'warning',
+    );
+    expect(parseLogEvent('A message about error rates', options).level).toBe('unknown');
+    expect(parseLogEvent('ERROR Received an [INFO] marker', options).level).toBe('error');
+    expect(
+      parseLogEvent('[NOTICE] Done request=42', {
+        ...options,
+        levelRules: [{ token: '[NOTICE]', level: 'info' }],
+      }).level,
+    ).toBe('info');
+  });
+  it('reclassifies stored snapshots without originals, preserves favourites and persists rules for refresh', async () => {
+    const { engine, file, ingest, query } = await fixture();
+    const p = await file('custom.log', '[NOTICE] Ready\n[INF] Good');
+    const source = await ingest([{ path: p }], { mode: 'linked' });
+    const id = query({ levels: ['unknown'] }).events[0].id;
+    engine.bookmark(id, true);
+    const rules = [{ token: 'notice', level: 'info' as const }];
+    expect(engine.previewLevels(source.id, rules, '[NOTICE] Hello')).toBe('info');
+    await rm(p);
+    await engine.levels(
+      source.id,
+      rules,
+      () => {},
+      () => false,
+    );
+    expect(query({ levels: ['info'] }).total).toBe(2);
+    expect(query({ bookmarked: true }).events[0].id).toBe(id);
+    await file('custom.log', '[NOTICE] Another');
+    await engine.refresh(
+      source.id,
+      () => {},
+      () => false,
+    );
+    expect(query({ levels: ['info'] }).total).toBe(1);
+    expect(engine.library().sources[0].levelRules).toEqual(rules);
+  });
+  it('isolates bad files, rolls back their partial events and reports each failed path', async () => {
+    const { root, engine, file, ingest, query } = await fixture();
+    await file('a.log', '[INF] first');
+    await file('b.json', '[{"message":"discard","specialField":42},null]');
+    await file('c.log.gz', Buffer.from('not gzip'));
+    await file('d.log', Buffer.from('[ERR] partial\n[ERR] partial2\n\0bad'));
+    await file('e.log', '[WRN] last');
+    const source = await ingest([{ path: root }, { path: path.join(root, 'missing.log') }]);
+    expect(query().total).toBe(2);
+    expect(source.files).toBe(2);
+    expect(source.warnings.join('\n')).toMatch(/missing.log/);
+    for (const name of ['b.json', 'c.log.gz', 'd.log'])
+      expect(source.warnings.join('\n')).toContain(name);
+    expect(source.fieldNames).not.toContain('specialField');
+    expect(query({ levels: ['error'] }).total).toBe(0);
+    expect(engine.library().sources).toHaveLength(1);
+  });
+  it('keeps the previous levels when reclassification is cancelled', async () => {
+    const { engine, file, ingest, query } = await fixture();
+    const p = await file(
+      'many.log',
+      Array.from({ length: 1200 }, (_, i) => '[CUSTOM] ' + i).join('\n'),
+    );
+    const source = await ingest([{ path: p }]);
+    let stop = false;
+    await expect(
+      engine.levels(
+        source.id,
+        [{ token: 'CUSTOM', level: 'error' }],
+        () => {
+          stop = true;
+        },
+        () => stop,
+      ),
+    ).rejects.toThrow('annulée');
+    expect(query({ levels: ['unknown'] }).total).toBe(1200);
+    expect(engine.library().sources[0].levelRules).toBeUndefined();
+  });
+});

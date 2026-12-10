@@ -12,10 +12,12 @@ import type {
   LogQuery,
   LogSearch,
   LogSource,
+  LogLevelRule,
   SavedLogQuery,
 } from '../../shared/diagnostic';
-import { parseLogEvent, parseLogJson, isContinuation } from './parse';
+import { parseLogEvent, parseLogJson, isContinuation, incidentSignature } from './parse';
 
+class ImportStopped extends Error {}
 const MAX_BYTES = 512 * 1024 * 1024,
   MAX_EVENTS = 1_000_000,
   MAX_EVENT_BYTES = 262144;
@@ -63,7 +65,11 @@ export class DiagnosticEngine {
     if (!source) throw Error('Source introuvable. Actualise la liste.');
     return source;
   }
-  private async files(command: ImportCommand): Promise<FileInfo[]> {
+  private async files(
+    command: ImportCommand,
+    warnings: string[],
+    cancelled: () => boolean,
+  ): Promise<FileInfo[]> {
     const files: FileInfo[] = [],
       seen = new Set<string>();
     let visited = 0;
@@ -73,40 +79,49 @@ export class DiagnosticEngine {
       depth: number,
       explicit: boolean,
     ) => {
+      if (cancelled())
+        throw new ImportStopped('Import annulé. La lecture précédente est conservée.');
       if (++visited > 20_000)
-        throw Error('Trop de fichiers parcourus. Choisis un dossier plus précis.');
-      const location = await realpath(input);
-      if (seen.has(location))
-        throw Error('Un même fichier ou dossier apparaît plusieurs fois : ' + location);
-      seen.add(location);
-      const info = await stat(location);
-      if (info.isDirectory()) {
-        if (depth > 8) throw Error('Arborescence trop profonde. Choisis un dossier plus précis.');
-        for (const entry of (await readdir(location, { withFileTypes: true })).sort((a, b) =>
-          a.name.localeCompare(b.name),
-        )) {
-          if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue;
-          if (
-            (entry.isFile() && supported.test(entry.name)) ||
-            (entry.isDirectory() && command.recursive)
-          )
-            await visit(path.join(location, entry.name), server, depth + 1, false);
-        }
-      } else if (info.isFile() && (explicit || supported.test(location))) {
-        if (files.length >= 1000)
-          throw Error('Limite de 1 000 fichiers par source. Sépare les périodes.');
-        if (info.size > MAX_BYTES)
-          throw Error('Un fichier dépasse 512 Mo. Sépare la période à importer.');
-        files.push({ path: location, server, size: info.size, mtime: info.mtimeMs });
-      } else if (explicit)
-        throw Error('Ce chemin ne désigne pas un fichier régulier ou un dossier.');
+        throw new ImportStopped('Trop de fichiers parcourus. Choisis un dossier plus précis.');
+      try {
+        const location = await realpath(input);
+        if (seen.has(location))
+          throw new ImportStopped(
+            'Un même fichier ou dossier apparaît plusieurs fois : ' + location,
+          );
+        seen.add(location);
+        const info = await stat(location);
+        if (info.isDirectory()) {
+          if (depth > 8) throw Error('Arborescence trop profonde. Choisis un dossier plus précis.');
+          for (const entry of (await readdir(location, { withFileTypes: true })).sort((a, b) =>
+            a.name.localeCompare(b.name),
+          )) {
+            if (entry.isSymbolicLink() || entry.name.startsWith('.')) continue;
+            if (
+              (entry.isFile() && supported.test(entry.name)) ||
+              (entry.isDirectory() && command.recursive)
+            )
+              await visit(path.join(location, entry.name), server, depth + 1, false);
+          }
+        } else if (info.isFile() && (explicit || supported.test(location))) {
+          if (files.length >= 1000)
+            throw new ImportStopped('Limite de 1 000 fichiers par source. Sépare les périodes.');
+          if (info.size > MAX_BYTES)
+            throw Error('Un fichier dépasse 512 Mo. Sépare la période à importer.');
+          files.push({ path: location, server, size: info.size, mtime: info.mtimeMs });
+        } else if (explicit)
+          throw Error('Ce chemin ne désigne pas un fichier régulier ou un dossier.');
+      } catch (error) {
+        if (error instanceof ImportStopped) throw error;
+        warnings.push(input + ' : ' + (error as Error).message);
+      }
     };
     for (const input of command.inputs) {
       if (!path.isAbsolute(input.path))
         throw Error('Indique un chemin absolu vers un fichier ou un dossier.');
       await visit(input.path, input.server, 0, true);
     }
-    if (!files.length) throw Error('Aucun fichier .log, .txt, .json, .jsonl ou .ndjson trouvé.');
+    if (!files.length) throw Error('Aucun fichier exploitable. ' + warnings.join('\n'));
     return files;
   }
   async ingest(
@@ -117,11 +132,19 @@ export class DiagnosticEngine {
   ) {
     if (!previousId && this.library().sources.length >= 100)
       throw Error('Limite de 100 sources. Retire une ancienne importation.');
-    const files = await this.files(command);
+    const warnings: string[] = [];
+    const files = await this.files(command, warnings, cancelled);
     const fingerprint = createHash('sha256').update(JSON.stringify(files)).digest('hex');
-    if (previousId && this.source(previousId).fingerprint === fingerprint)
+    if (
+      previousId &&
+      !warnings.length &&
+      !this.source(previousId).warnings.some((w) => w.startsWith('Fichier ignoré :')) &&
+      this.source(previousId).fingerprint === fingerprint
+    )
       return 'Les fichiers n’ont pas changé.';
     const id = previousId ?? randomUUID();
+    const levelRules = previousId ? this.source(previousId).levelRules : undefined;
+    let filesRead = 0;
     let count = 0,
       bytes = 0,
       undated = 0,
@@ -129,7 +152,8 @@ export class DiagnosticEngine {
       lastProgress = 0;
     const fieldNames = new Set<string>();
     const check = () => {
-      if (cancelled()) throw Error('Import annulé. La lecture précédente est conservée.');
+      if (cancelled())
+        throw new ImportStopped('Import annulé. La lecture précédente est conservée.');
     };
     const insert = this.db.prepare('INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     const add = (raw: string, file: FileInfo, line: number, endLine: number) => {
@@ -141,10 +165,12 @@ export class DiagnosticEngine {
             path.basename(file.path) +
             ', ligne ' +
             line +
-            '. Import interrompu sans remplacer la lecture précédente.',
+            '. Fichier ignoré.',
         );
       if (++count > MAX_EVENTS)
-        throw Error('Limite d’un million d’événements par source. Sépare les périodes.');
+        throw new ImportStopped(
+          'Limite d’un million d’événements par source. Sépare les périodes.',
+        );
       const event = parseLogEvent(raw, {
         sourceId: id,
         file: file.path,
@@ -152,138 +178,169 @@ export class DiagnosticEngine {
         endLine,
         server: file.server,
         mapping: command.mapping,
+        levelRules,
         offsetMinutes: command.offsetMinutes,
       });
       for (const key of Object.keys(event.fields)) if (fieldNames.size < 100) fieldNames.add(key);
       if (event.timestamp === undefined) undated++;
       if (event.level === 'unknown') unknown++;
-      insert.run(
-        event.id,
-        id,
-        event.file,
-        line,
-        endLine,
-        event.timestamp ?? null,
-        event.originalTime ?? '',
-        event.level,
-        event.server,
-        event.service,
-        event.category,
-        event.traceId,
-        event.message,
-        event.raw,
-        JSON.stringify(event.fields),
-        event.signature,
-        event.raw.toLowerCase(),
-      );
+      try {
+        insert.run(
+          event.id,
+          id,
+          event.file,
+          line,
+          endLine,
+          event.timestamp ?? null,
+          event.originalTime ?? '',
+          event.level,
+          event.server,
+          event.service,
+          event.category,
+          event.traceId,
+          event.message,
+          event.raw,
+          JSON.stringify(event.fields),
+          event.signature,
+          event.raw.toLowerCase(),
+        );
+      } catch (error) {
+        throw new ImportStopped((error as Error).message);
+      }
     };
     this.db.exec('BEGIN IMMEDIATE');
     try {
       if (previousId) this.db.prepare('DELETE FROM events WHERE sourceId=?').run(id);
       for (const file of files) {
         check();
-        // JSON arrays/pretty objects have a bounded dedicated reader; NDJSON streams at any supported size.
-        let jsonDocument: unknown;
-        if (/\.json$/i.test(file.path) && file.size <= 32 * 1024 * 1024) {
-          const contents = await readFile(file.path, 'utf8');
-          try {
-            jsonDocument = parseLogJson(contents.replace(/^\uFEFF/, ''));
-          } catch {
-            /* NDJSON or plain text. */
-          }
-          if (jsonDocument && typeof jsonDocument === 'object') {
-            bytes += file.size;
-            if (bytes > MAX_BYTES)
-              throw Error('Limite de 512 Mo analysés par source. Sépare les périodes.');
-            const values = Array.isArray(jsonDocument) ? jsonDocument : [jsonDocument];
-            // JSON-array positions are identified as item numbers, never claimed to be physical line numbers.
-            for (let index = 0; index < values.length; index++) {
-              if (
-                !values[index] ||
-                typeof values[index] !== 'object' ||
-                Array.isArray(values[index])
-              )
-                throw Error('Le document JSON doit contenir des objets de log.');
-              add(
-                JSON.stringify(values[index]),
-                file,
-                Array.isArray(jsonDocument) ? -(index + 1) : 1,
-                Array.isArray(jsonDocument) ? -(index + 1) : contents.split('\n').length,
+        const before = { count, undated, unknown, fields: new Set(fieldNames) };
+        this.db.exec('SAVEPOINT log_file');
+        try {
+          await (async () => {
+            // JSON arrays/pretty objects have a bounded dedicated reader; NDJSON streams at any supported size.
+            let jsonDocument: unknown;
+            if (/\.json$/i.test(file.path) && file.size <= 32 * 1024 * 1024) {
+              const contents = new TextDecoder('utf-8', { fatal: true }).decode(
+                await readFile(file.path),
               );
-              if (index % 1000 === 0) {
-                progress({ events: count, bytes, file: file.path });
-                await yieldLoop();
-                check();
+              if (contents.includes('\0'))
+                throw Error('Fichier binaire ou UTF-16 détecté : convertis les logs en UTF-8.');
+              try {
+                jsonDocument = parseLogJson(contents.replace(/^\uFEFF/, ''));
+              } catch {
+                /* NDJSON or plain text. */
               }
+              if (jsonDocument && typeof jsonDocument === 'object') {
+                bytes += file.size;
+                if (bytes > MAX_BYTES)
+                  throw new ImportStopped(
+                    'Limite de 512 Mo analysés par source. Sépare les périodes.',
+                  );
+                const values = Array.isArray(jsonDocument) ? jsonDocument : [jsonDocument];
+                // JSON-array positions are identified as item numbers, never claimed to be physical line numbers.
+                for (let index = 0; index < values.length; index++) {
+                  if (
+                    !values[index] ||
+                    typeof values[index] !== 'object' ||
+                    Array.isArray(values[index])
+                  )
+                    throw Error('Le document JSON doit contenir des objets de log.');
+                  add(
+                    JSON.stringify(values[index]),
+                    file,
+                    Array.isArray(jsonDocument) ? -(index + 1) : 1,
+                    Array.isArray(jsonDocument) ? -(index + 1) : contents.split('\n').length,
+                  );
+                  if (index % 1000 === 0) {
+                    progress({ events: count, bytes, file: file.path });
+                    await yieldLoop();
+                    check();
+                  }
+                }
+                const after = await stat(file.path);
+                if (after.size !== file.size || after.mtimeMs !== file.mtime)
+                  throw Error(
+                    'Un fichier a changé pendant sa lecture. Réessaie sur une copie stable.',
+                  );
+                return;
+              }
+            }
+            const source = createReadStream(file.path, { highWaterMark: 65536 });
+            const stream = /\.gz$/i.test(file.path) ? source.pipe(createGunzip()) : source;
+            source.on('error', (error) => stream.destroy(error));
+            const decoder = new TextDecoder('utf-8', { fatal: true });
+            let buffer = '',
+              pending = '',
+              first = 1,
+              line = 0;
+            const consume = (value: string) => {
+              line++;
+              const clean = value.replace(/\r$/, '').replace(line === 1 ? /^\uFEFF/ : /$^/, '');
+              if (clean.includes('\0'))
+                throw Error('Fichier binaire ou UTF-16 détecté : convertis les logs en UTF-8.');
+              if (!pending && /^\s*(?:\[\s*(?:$|\{)|\{\s*$)/.test(clean))
+                throw Error(
+                  'Document JSON multiligne non pris en charge en lecture continue. Utilise un fichier .json de 32 Mo maximum, ou convertis-le en NDJSON avant compression.',
+                );
+              if (pending && (!clean.trim() || isContinuation(clean))) {
+                if (Buffer.byteLength(pending) + Buffer.byteLength(clean) + 1 > MAX_EVENT_BYTES)
+                  throw Error('Une exception dépasse 256 Ko. Fichier ignoré.');
+                pending += '\n' + clean;
+              } else {
+                if (pending) add(pending, file, first, line - 1);
+                first = line;
+                pending = clean;
+              }
+            };
+            try {
+              for await (const chunk of stream) {
+                check();
+                bytes += chunk.length;
+                if (bytes > MAX_BYTES)
+                  throw new ImportStopped(
+                    'Limite de 512 Mo décompressés par source. Sépare les périodes.',
+                  );
+                buffer += decoder.decode(chunk, { stream: true });
+                let newline: number;
+                while ((newline = buffer.indexOf('\n')) >= 0) {
+                  consume(buffer.slice(0, newline));
+                  buffer = buffer.slice(newline + 1);
+                }
+                if (Buffer.byteLength(buffer) > MAX_EVENT_BYTES)
+                  throw Error(
+                    'Une ligne dépasse 256 Ko. Convertis un grand tableau JSON en NDJSON.',
+                  );
+                if (Date.now() - lastProgress > 150) {
+                  progress({ events: count, bytes, file: file.path });
+                  lastProgress = Date.now();
+                }
+                await yieldLoop();
+              }
+              buffer += decoder.decode();
+              if (buffer) consume(buffer);
+              if (pending) add(pending, file, first, line);
+            } finally {
+              stream.destroy();
+              source.destroy();
             }
             const after = await stat(file.path);
             if (after.size !== file.size || after.mtimeMs !== file.mtime)
               throw Error('Un fichier a changé pendant sa lecture. Réessaie sur une copie stable.');
-            continue;
-          }
+          })();
+          this.db.exec('RELEASE log_file');
+          filesRead++;
+        } catch (error) {
+          this.db.exec('ROLLBACK TO log_file; RELEASE log_file');
+          if (error instanceof ImportStopped) throw error;
+          ({ count, undated, unknown } = before);
+          fieldNames.clear();
+          for (const field of before.fields) fieldNames.add(field);
+          warnings.push('Fichier ignoré : ' + file.path + ' : ' + (error as Error).message);
         }
-        const source = createReadStream(file.path, { highWaterMark: 65536 });
-        const stream = /\.gz$/i.test(file.path) ? source.pipe(createGunzip()) : source;
-        source.on('error', (error) => stream.destroy(error));
-        const decoder = new TextDecoder('utf-8', { fatal: true });
-        let buffer = '',
-          pending = '',
-          first = 1,
-          line = 0;
-        const consume = (value: string) => {
-          line++;
-          const clean = value.replace(/\r$/, '').replace(line === 1 ? /^\uFEFF/ : /$^/, '');
-          if (clean.includes('\0'))
-            throw Error('Fichier binaire ou UTF-16 détecté : convertis les logs en UTF-8.');
-          if (!pending && /^\s*(?:\[\s*(?:$|\{)|\{\s*$)/.test(clean))
-            throw Error(
-              'Document JSON multiligne non pris en charge en lecture continue. Utilise un fichier .json de 32 Mo maximum, ou convertis-le en NDJSON avant compression.',
-            );
-          if (pending && (!clean.trim() || isContinuation(clean))) {
-            if (Buffer.byteLength(pending) + Buffer.byteLength(clean) + 1 > MAX_EVENT_BYTES)
-              throw Error(
-                'Une exception dépasse 256 Ko. Import interrompu sans remplacer la lecture précédente.',
-              );
-            pending += '\n' + clean;
-          } else {
-            if (pending) add(pending, file, first, line - 1);
-            first = line;
-            pending = clean;
-          }
-        };
-        try {
-          for await (const chunk of stream) {
-            check();
-            bytes += chunk.length;
-            if (bytes > MAX_BYTES)
-              throw Error('Limite de 512 Mo décompressés par source. Sépare les périodes.');
-            buffer += decoder.decode(chunk, { stream: true });
-            let newline: number;
-            while ((newline = buffer.indexOf('\n')) >= 0) {
-              consume(buffer.slice(0, newline));
-              buffer = buffer.slice(newline + 1);
-            }
-            if (Buffer.byteLength(buffer) > MAX_EVENT_BYTES)
-              throw Error('Une ligne dépasse 256 Ko. Convertis un grand tableau JSON en NDJSON.');
-            if (Date.now() - lastProgress > 150) {
-              progress({ events: count, bytes, file: file.path });
-              lastProgress = Date.now();
-            }
-            await yieldLoop();
-          }
-          buffer += decoder.decode();
-          if (buffer) consume(buffer);
-          if (pending) add(pending, file, first, line);
-        } finally {
-          stream.destroy();
-          source.destroy();
-        }
-        const after = await stat(file.path);
-        if (after.size !== file.size || after.mtimeMs !== file.mtime)
-          throw Error('Un fichier a changé pendant sa lecture. Réessaie sur une copie stable.');
       }
       check();
-      const warnings = [];
+      if (!filesRead) throw Error('Aucun fichier exploitable. ' + warnings.join('\n'));
+
       if (undated)
         warnings.push(
           undated +
@@ -292,7 +349,7 @@ export class DiagnosticEngine {
       if (unknown)
         warnings.push(
           unknown +
-            ' niveaux non reconnus ; utilise le filtre « Non reconnu » ou ajuste le mappage.',
+            ' niveaux non reconnus ; utilise le filtre « Non reconnu » ou ouvre « Reconnaître les niveaux » dans Sources.',
         );
       const source: LogSource & { recursive: boolean } = {
         id,
@@ -300,12 +357,13 @@ export class DiagnosticEngine {
         mode: command.mode,
         inputs: command.inputs,
         mapping: command.mapping,
+        levelRules,
         offsetMinutes: command.offsetMinutes,
         recursive: command.recursive,
         indexedAt: new Date().toISOString(),
         count,
         bytes,
-        files: files.length,
+        files: filesRead,
         warnings,
         fingerprint,
         fieldNames: [...fieldNames].sort(),
@@ -315,11 +373,86 @@ export class DiagnosticEngine {
         .run(id, JSON.stringify(source));
       this.db.exec('DELETE FROM bookmarks WHERE id NOT IN (SELECT id FROM events); COMMIT');
       progress({ events: count, bytes, file: '' });
-      return count + ' événements indexés depuis ' + files.length + ' fichiers.';
+      return (
+        count +
+        ' événements indexés depuis ' +
+        filesRead +
+        ' fichiers.' +
+        (warnings.length ? ' Consulte le bilan dans Sources.' : '')
+      );
     } catch (error) {
       this.db.exec('ROLLBACK');
       throw error;
     }
+  }
+  previewLevels(sourceId: string, rules: LogLevelRule[], sample: string) {
+    const source = this.source(sourceId);
+    return parseLogEvent(sample, {
+      sourceId,
+      file: '',
+      line: 1,
+      endLine: 1,
+      mapping: source.mapping,
+      offsetMinutes: source.offsetMinutes,
+      levelRules: rules,
+    }).level;
+  }
+  async levels(
+    sourceId: string,
+    rules: LogLevelRule[],
+    progress: Progress,
+    cancelled: () => boolean,
+  ) {
+    const source = this.source(sourceId);
+    let count = 0,
+      unknown = 0;
+    const update = this.db.prepare('UPDATE events SET level=?, signature=? WHERE id=?');
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const row of this.db
+        .prepare('SELECT * FROM events WHERE sourceId=?')
+        .iterate(sourceId)) {
+        if (cancelled())
+          throw Error('Modification annulée. Les niveaux précédents sont conservés.');
+        const level = this.previewLevelsForSource(source, rules, String(row.raw));
+        if (level === 'unknown') unknown++;
+        update.run(
+          level,
+          incidentSignature(String(row.message), String(row.category), level),
+          row.id,
+        );
+        if (++count % 1000 === 0) {
+          progress({ events: count, bytes: 0, file: '' });
+          await yieldLoop();
+        }
+      }
+      if (cancelled()) throw Error('Modification annulée. Les niveaux précédents sont conservés.');
+      source.levelRules = rules;
+      source.warnings = source.warnings.filter((w) => !w.includes('niveaux non reconnus'));
+      if (unknown)
+        source.warnings.push(
+          unknown + ' niveaux non reconnus ; ajuste la reconnaissance des niveaux.',
+        );
+      this.db
+        .prepare('UPDATE sources SET value=? WHERE id=?')
+        .run(JSON.stringify(source), sourceId);
+      this.db.exec('COMMIT');
+      return count + ' événements reclassés. Les originaux et favoris sont conservés.';
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  private previewLevelsForSource(source: LogSource, rules: LogLevelRule[], sample: string) {
+    return parseLogEvent(sample, {
+      sourceId: source.id,
+      file: '',
+      line: 1,
+      endLine: 1,
+      mapping: source.mapping,
+      offsetMinutes: source.offsetMinutes,
+      levelRules: rules,
+    }).level;
   }
   async refresh(id: string, progress: Progress, cancelled: () => boolean) {
     const source = this.source(id) as LogSource & { recursive?: boolean };

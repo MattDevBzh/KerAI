@@ -30,7 +30,10 @@ export const run = (
   );
 export async function resolveTool(tool: DevTool, configured = ''): Promise<string | undefined> {
   if (tool === 'visualStudio' && process.platform !== 'win32') return undefined;
-  if (configured) return canonicalExecutable(configured, true).catch(() => undefined);
+  if (configured)
+    return canonicalExecutable(configured.trim().replace(/^"(.*)"$/, '$1'), true).catch(
+      () => undefined,
+    );
   const names =
     tool === 'code'
       ? ['code', 'code-insiders']
@@ -59,6 +62,8 @@ export async function resolveTool(tool: DevTool, configured = ''): Promise<strin
       dirs.push(
         path.join(pf, 'GitExtensions/GitExtensions.exe'),
         path.join(pf86, 'GitExtensions/GitExtensions.exe'),
+        path.join(process.env.LOCALAPPDATA || '', 'Programs/GitExtensions/GitExtensions.exe'),
+        path.join(process.env.LOCALAPPDATA || '', 'GitExtensions/GitExtensions.exe'),
       );
     if (tool === 'visualStudio') {
       const vswhere = path.join(pf86, 'Microsoft Visual Studio/Installer/vswhere.exe');

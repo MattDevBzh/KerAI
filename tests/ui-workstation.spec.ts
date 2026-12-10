@@ -258,6 +258,11 @@ test('filters projects, saves favorites and routes Git Extensions to the correct
   });
   await page.getByRole('button', { name: 'Git Extensions', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Git Extensions introuvable');
+  await expect(page.locator('.ws-project .ws-alert')).toContainText('Git Extensions introuvable');
+  await page.screenshot({
+    path: 'artifacts/design/workstation/git-extensions-feedback.png',
+    fullPage: true,
+  });
   await page.getByRole('button', { name: 'Favoris', exact: true }).click();
   await page.getByRole('textbox', { name: 'Rechercher un projet' }).fill('frontend');
   await expect(page.locator('.ws-project')).toHaveCount(1);

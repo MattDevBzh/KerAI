@@ -210,27 +210,50 @@ export async function editorInvocation(executable: string, argv: string[]) {
   );
 }
 
-export async function launchExternal(executable: string, argv: string[]) {
+export async function launchExternal(
+  executable: string,
+  argv: string[],
+  options: { cwd?: string; visible?: boolean; observeMs?: number } = {},
+) {
   const launch = await editorInvocation(executable, argv);
   await new Promise<void>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let settled = false,
+      details = '';
     const child = spawn(launch.command, launch.argv, {
-      cwd: homedir(),
+      cwd: options.cwd ?? homedir(),
       shell: false,
-      windowsHide: true,
+      windowsHide: !options.visible,
       detached: true,
-      stdio: 'ignore',
+      stdio: options.observeMs ? ['ignore', 'ignore', 'pipe'] : 'ignore',
     });
-    child.once('error', reject);
-    if (launch.launchServices) {
-      child.once('exit', (code) => {
-        if (code === 0) resolve();
-        else reject(new Error('Le système n’a pas pu ouvrir l’éditeur configuré.'));
-      });
-      return;
-    }
-    child.once('spawn', () => {
+    child.stderr?.on('data', (chunk) => {
+      details = (details + String(chunk)).slice(-2000);
+    });
+    const done = (error?: Error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       child.unref();
-      resolve();
+      (child.stderr as (NodeJS.ReadableStream & { unref?: () => void }) | null)?.unref?.();
+      if (error) reject(error);
+      else resolve();
+    };
+    child.once('error', (error) => done(error));
+    child.once('exit', (code, signal) => {
+      if (code === 0)
+        done(); // Single-instance applications may hand off to an existing window.
+      else
+        done(
+          new Error(
+            `Le programme s’est arrêté au démarrage (code ${code ?? signal}). ${details.trim()}`,
+          ),
+        );
+    });
+    child.once('spawn', () => {
+      if (launch.launchServices) return;
+      if (options.observeMs) timer = setTimeout(() => done(), options.observeMs);
+      else done();
     });
   });
 }

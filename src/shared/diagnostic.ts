@@ -17,6 +17,10 @@ export const LOG_LEVEL_LABELS: Record<LogLevel, string> = {
   critical: 'Critique',
   unknown: 'Non reconnu',
 };
+export interface LogLevelRule {
+  token: string;
+  level: LogLevel;
+}
 export interface LogMapping {
   timestamp?: string;
   level?: string;
@@ -36,6 +40,7 @@ export interface LogSource {
   mode: 'import' | 'linked';
   inputs: LogInput[];
   mapping: LogMapping;
+  levelRules?: LogLevelRule[];
   offsetMinutes: number;
   indexedAt: string;
   count: number;
@@ -139,6 +144,8 @@ export type DiagnosticCommand =
       offsetMinutes: number;
       recursive: boolean;
     }
+  | { action: 'levels'; sourceId: string; rules: LogLevelRule[] }
+  | { action: 'previewLevels'; sourceId: string; rules: LogLevelRule[]; sample: string }
   | { action: 'refresh'; sourceId: string }
   | { action: 'remove'; sourceId: string }
   | { action: 'query'; query: LogQuery }
@@ -161,6 +168,7 @@ export interface DiagnosticResult {
   detail?: { event: LogEvent; context: LogEvent[] };
   paths?: string[];
   notice?: string;
+  levelPreview?: LogLevel;
   error?: string;
   progress?: { events: number; bytes: number; file: string };
 }

@@ -42,6 +42,19 @@ export const logQuerySchema = z
     (q) => q.from === undefined || q.to === undefined || q.from <= q.to,
     'La fin doit suivre le début.',
   );
+const levelRules = z
+  .array(z.object({ token: z.string().trim().min(1).max(64), level: z.enum(LOG_LEVELS) }).strict())
+  .max(32)
+  .refine((rules) => {
+    const tokens = rules.map((r) =>
+      r.token
+        .trim()
+        .replace(/^[\[({](.*)[\])}]$/, '$1')
+        .trim()
+        .toLowerCase(),
+    );
+    return tokens.every(Boolean) && new Set(tokens).size === tokens.length;
+  }, 'Chaque marqueur doit être non vide et unique.');
 export const diagnosticCommandSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('library') }).strict(),
   z.object({ action: z.literal('pick'), directory: z.boolean().optional() }).strict(),
@@ -74,6 +87,15 @@ export const diagnosticCommandSchema = z.discriminatedUnion('action', [
         .strict(),
       offsetMinutes: z.number().int().min(-840).max(840),
       recursive: z.boolean(),
+    })
+    .strict(),
+  z.object({ action: z.literal('levels'), sourceId: id, rules: levelRules }).strict(),
+  z
+    .object({
+      action: z.literal('previewLevels'),
+      sourceId: id,
+      rules: levelRules,
+      sample: z.string().min(1).max(8000),
     })
     .strict(),
   z.object({ action: z.literal('refresh'), sourceId: id }).strict(),

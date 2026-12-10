@@ -42,6 +42,22 @@ parentPort!.on(
             result.notice = await engine.ingest(command, progress, isCancelled);
             result.library = engine.library();
             break;
+          case 'previewLevels':
+            result.levelPreview = engine.previewLevels(
+              command.sourceId,
+              command.rules,
+              command.sample,
+            );
+            break;
+          case 'levels':
+            result.notice = await engine.levels(
+              command.sourceId,
+              command.rules,
+              progress,
+              isCancelled,
+            );
+            result.library = engine.library();
+            break;
           case 'refresh':
             result.notice = await engine.refresh(command.sourceId, progress, isCancelled);
             result.library = engine.library();
