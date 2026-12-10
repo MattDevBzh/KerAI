@@ -24,7 +24,7 @@ Ctrl/Cmd+clic ou clic molette pour ouvrir tes écrans dans des onglets, détache
 
 ## Poste de dev, tous tes projets au même endroit
 
-Dans **Applications → Poste de dev**, retrouve les projets de la machine, leur branche et leurs favoris. Ouvre VS Code, Visual Studio ou Git Extensions sur le dépôt choisi, prépare des services et des profils de lancement, surveille les ports et la disponibilité, pilote tes conteneurs Docker locaux et envoie leurs logs vers Diagnostic. [Guide Poste de dev](docs/WORKSTATION.md).
+Dans **Applications → Poste de dev**, retrouve les projets de la machine, leur branche et leurs favoris. Ouvre VS Code, Visual Studio ou Git Extensions sur le dépôt choisi, prépare des services et des profils de lancement, surveille les ports et la disponibilité, pilote tes conteneurs Docker ou Podman locaux et envoie leurs logs vers Diagnostic. [Guide Poste de dev](docs/WORKSTATION.md).
 
 ## Diagnostic, de plusieurs jours de logs à une investigation
 

@@ -94,6 +94,17 @@ jobs:
         if: env.FEATURE_STUDIO_SKIP_TESTS != 'true'
         env:
           FEATURE_STUDIO_CATALOG_CLI: ${{ runner.temp }}/copilot-catalog/node_modules/.bin/copilot
+      - name: Verify real Docker and Podman containers
+        if: env.FEATURE_STUDIO_SKIP_TESTS != 'true'
+        run: |
+          if ! command -v podman >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+          npx vitest run tests/workstation-containers-runtime.test.ts --maxWorkers=1
+        env:
+          KERAI_CONTAINER_SMOKE: '1'
+          KERAI_CONTAINER_SUDO: '1'
       - run: npm run test:ui
         if: env.FEATURE_STUDIO_SKIP_TESTS != 'true'
       - run: xvfb-run -a npm run test:extension

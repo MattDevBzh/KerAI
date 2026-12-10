@@ -31,7 +31,7 @@ Dans les réglages natifs, clique sur **Vérifier les outils et le compte** pour
 
 ## Poste de dev
 
-**Applications → Poste de dev** réunit les projets locaux, VS Code/Visual Studio, Git Extensions, les services avec profils et les conteneurs Docker. [Configuration et limites](WORKSTATION.md).
+**Applications → Poste de dev** réunit les projets locaux, VS Code/Visual Studio, Git Extensions, les services avec profils et les conteneurs Docker ou Podman. [Configuration et limites](WORKSTATION.md).
 
 ## Passer à la version 2.7.1
 

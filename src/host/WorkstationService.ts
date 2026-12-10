@@ -1,3 +1,10 @@
+import {
+  containerEnvironment,
+  containerSnapshot,
+  probeContainers,
+  sameContainerTarget,
+  containerLabel,
+} from './workstation/containers';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -22,8 +29,6 @@ import {
 } from '../shared/workstation';
 import {
   commandInvocation,
-  dockerEnvironment,
-  dockerSnapshot,
   gitSummary,
   health,
   launchExternal,
@@ -114,7 +119,7 @@ export class WorkstationService {
     await this.load();
     const [presence, docker, tools] = await Promise.all([
       openCodeProjects(),
-      dockerSnapshot(),
+      containerSnapshot(this.config.containerEngine),
       Promise.all(
         (['code', 'visualStudio', 'gitExtensions'] as DevTool[]).map(async (id) => {
           const executable = await resolveTool(id, this.config.tools[id]);
@@ -426,7 +431,7 @@ export class WorkstationService {
       });
     if (files.some((f) => /^(docker-)?compose.*\.ya?ml$/i.test(f)))
       notes.push(
-        'Fichier Compose détecté. Les conteneurs existants sont regroupés par projet dans Docker.',
+        'Fichier Compose détecté. Les conteneurs existants sont regroupés par projet dans Conteneurs (Docker ou Podman).',
       );
     return { targets: targets.slice(0, 100), suggestions, notes };
   }
@@ -531,49 +536,50 @@ export class WorkstationService {
       }
       if (command.operation !== 'stop') await this.launch([command.id], owner);
     } else if (command.action === 'container') {
-      const docker = await dockerSnapshot();
+      const probe = await probeContainers(this.config.containerEngine);
+      const docker = probe.snapshot;
       const container = docker.containers.find((c) => c.id === command.id);
-      if (!docker.available || !docker.local || docker.context !== command.context || !container)
-        throw Error('Le contexte Docker ou le conteneur a changé. Actualise avant de réessayer.');
+      if (!sameContainerTarget(docker, command) || !container)
+        throw Error(
+          'Le moteur, son contexte ou le conteneur a changé. Actualise avant de réessayer.',
+        );
       const approved = await this.host.showWarningMessage(
         `${command.operation === 'stop' ? 'Arrêter' : command.operation === 'restart' ? 'Redémarrer' : 'Démarrer'} le conteneur « ${container.name} » ?`,
         {
           modal: true,
-          detail: `Contexte local : ${docker.context}. Ce conteneur peut être partagé avec des outils extérieurs à KerAI.`,
+          detail: `Moteur ${containerLabel(docker.engine)} · contexte local : ${docker.context}. Ce conteneur peut être partagé avec des outils extérieurs à KerAI.`,
         },
         'Confirmer',
       );
       if (approved !== 'Confirmer') return { notice: 'Action annulée.' };
-      const current = await dockerSnapshot();
+      const current = await containerSnapshot(this.config.containerEngine);
       if (
-        current.context !== docker.context ||
-        !current.local ||
+        !sameContainerTarget(current, docker) ||
         !current.containers.some((c) => c.id === command.id)
       )
-        throw Error('Le contexte Docker a changé pendant la confirmation.');
+        throw Error('Le moteur ou son contexte a changé pendant la confirmation.');
       await run(
-        'docker',
-        ['--context', docker.context, command.operation, command.id],
+        probe.executable,
+        [...probe.args, command.operation, command.id],
         undefined,
-        dockerEnvironment(),
+        containerEnvironment(),
         30000,
       );
     } else if (command.action === 'logs') {
       let logs: string;
       if (command.container) {
-        const docker = await dockerSnapshot();
+        const probe = await probeContainers(this.config.containerEngine);
+        const docker = probe.snapshot;
         if (
-          !docker.available ||
-          !docker.local ||
-          docker.context !== command.context ||
+          !sameContainerTarget(docker, command) ||
           !docker.containers.some((c) => c.id === command.id)
         )
           throw Error('Contexte local ou conteneur indisponible. Actualise la liste.');
         logs = await run(
-          'docker',
-          ['--context', docker.context, 'logs', '--tail', '1500', '--timestamps', command.id],
+          probe.executable,
+          [...probe.args, 'logs', '--tail', '1500', '--timestamps', command.id],
           undefined,
-          dockerEnvironment(),
+          containerEnvironment(),
           8000,
           true,
         );

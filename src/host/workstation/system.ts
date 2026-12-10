@@ -7,7 +7,7 @@ import https from 'node:https';
 import path from 'node:path';
 import os from 'node:os';
 import { canonicalExecutable, executableOnPath, launchExternal } from '../../desktop/tools';
-import type { DevTool, DevContainer } from '../../shared/workstation';
+import type { DevTool } from '../../shared/workstation';
 export { launchExternal };
 export const run = (
   exe: string,
@@ -177,83 +177,6 @@ export async function gitSummary(root: string) {
     };
   } catch {
     return {};
-  }
-}
-export function dockerEnvironment() {
-  const env = { ...process.env };
-  delete env.DOCKER_HOST;
-  delete env.DOCKER_CONTEXT;
-  delete env.DOCKER_TLS_VERIFY;
-  delete env.DOCKER_CERT_PATH;
-  return env;
-}
-export async function dockerSnapshot() {
-  const fallback = {
-    available: false,
-    context: '',
-    local: false,
-    containers: [] as DevContainer[],
-  };
-  try {
-    // Resolve the effective user choice, including DOCKER_HOST, before pinning every operation.
-    if (process.env.DOCKER_HOST && !process.env.DOCKER_CONTEXT)
-      return {
-        ...fallback,
-        error:
-          'DOCKER_HOST est défini. Choisis un contexte Docker local explicite pour piloter les conteneurs.',
-      };
-    const context = process.env.DOCKER_CONTEXT || (await run('docker', ['context', 'show'])).trim();
-    const env = dockerEnvironment();
-    const endpoint = (
-      await run(
-        'docker',
-        ['context', 'inspect', context, '--format', '{{.Endpoints.docker.Host}}'],
-        undefined,
-        env,
-      )
-    ).trim();
-    const local = /^(unix|npipe):\/\//.test(endpoint);
-    if (!local)
-      return {
-        ...fallback,
-        context,
-        error: 'Contexte distant : pilotage désactivé dans le Poste de dev local.',
-      };
-    const output = await run(
-      'docker',
-      ['--context', context, 'ps', '-a', '--no-trunc', '--format', '{{json .}}'],
-      undefined,
-      env,
-    );
-    const containers = output
-      .trim()
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => {
-        const row = JSON.parse(line) as Record<string, string>;
-        const labels = Object.fromEntries(
-          (row.Labels || '').split(',').map((p) => {
-            const i = p.indexOf('=');
-            return [p.slice(0, i), p.slice(i + 1)];
-          }),
-        );
-        return {
-          id: row.ID,
-          name: row.Names,
-          image: row.Image,
-          state: row.State,
-          status: row.Status,
-          ports: row.Ports,
-          composeProject: labels['com.docker.compose.project'] || '',
-          composeService: labels['com.docker.compose.service'] || '',
-        };
-      });
-    return { available: true, context, local, containers };
-  } catch (error) {
-    return {
-      ...fallback,
-      error: `Docker indisponible : ${String((error as Error).message).slice(0, 400)}`,
-    };
   }
 }
 export async function openTerminal(root: string) {

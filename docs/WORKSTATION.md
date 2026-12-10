@@ -1,6 +1,6 @@
 # Poste de dev
 
-Le menu **Applications → Poste de dev** réunit les projets de la machine, leurs commandes et les conteneurs Docker. Sa sélection reste indépendante du projet actif dans les sessions.
+Le menu **Applications → Poste de dev** réunit les projets de la machine, leurs commandes et les conteneurs Docker ou Podman. Sa sélection reste indépendante du projet actif dans les sessions.
 
 ## Mes projets
 
@@ -35,17 +35,21 @@ Un port occupé hors de KerAI bloque le lancement. KerAI n’arrête pas le proc
 
 Un projet doit être approuvé avant d’ouvrir un outil ou de lancer une commande. Les réglages et la détection des fichiers restent disponibles en consultation.
 
-## Docker
+## Conteneurs — Podman et Docker
 
-Tous les conteneurs du contexte local actif sont visibles, même arrêtés ou lancés hors de KerAI : image, état, santé fournie par Docker, ports et labels de projet/service Compose. Les actions démarrer, arrêter et redémarrer demandent confirmation avec le nom du conteneur et le contexte, puis revérifient ce contexte.
+Choisis **Automatique**, **Podman** ou **Docker** dans l’onglet **Conteneurs**. Le choix reste enregistré pour ce poste. Le mode automatique préfère un moteur Podman local disponible, puis Docker. Un choix explicite ne bascule pas silencieusement vers l’autre moteur.
 
-Les moteurs accessibles par socket Unix ou named pipe Windows sont pilotables. Un contexte TCP/SSH distant est signalé et ne reçoit aucune action. Une variable `DOCKER_HOST` sans contexte explicite est également signalée. Chaque commande utilise un contexte explicite ; KerAI ne change jamais le contexte global de Docker.
+Tous les conteneurs du moteur affiché sont visibles, même arrêtés ou lancés hors de KerAI : image, état, ports et labels de projet/service Compose. Les actions démarrer, arrêter et redémarrer demandent confirmation puis revérifient le moteur, la connexion et le conteneur. Les logs et leur export vers Diagnostic suivent cette même sélection.
+
+Docker utilise le contexte local actif, accessible par socket Unix ou named pipe Windows. Podman utilise le moteur natif sous Linux, ou la connexion à une machine Podman locale sous Windows et Mac. Démarre cette machine depuis Podman Desktop avant d’actualiser. Les anciennes versions de Podman sans indicateur `IsMachine` sont reconnues par les métadonnées et le port SSH de la machine.
+
+Un moteur distant est signalé et ne reçoit aucune action. Une variable `DOCKER_HOST` sans contexte Docker explicite est également signalée. KerAI ne change jamais le contexte global ni la connexion par défaut de tes outils.
 
 Cette version ne crée ni ne supprime de conteneur, de volume ou de projet Compose. Les statistiques CPU/RAM et le lancement d’un fichier Compose pourront compléter ce socle.
 
 ## Logs et Diagnostic
 
-Les services conservent leurs derniers 2 millions de caractères de sortie dans la session KerAI. Docker fournit ses 1 500 dernières lignes, dans une limite de lecture de 2 Mio. Les logs peuvent être actualisés puis envoyés à **Diagnostic**, qui prépare l’import d’un instantané local. Le contenu cesse d’évoluer pendant l’analyse ; il faut créer un nouvel instantané pour retrouver les sorties récentes. L’import conserve les capacités multi-jours et multi-serveurs de Diagnostic.
+Les services conservent leurs derniers 2 millions de caractères de sortie dans la session KerAI. Docker ou Podman fournit ses 1 500 dernières lignes, dans une limite de lecture de 2 Mio. Les logs peuvent être actualisés puis envoyés à **Diagnostic**, qui prépare l’import d’un instantané local. Le contenu cesse d’évoluer pendant l’analyse ; il faut créer un nouvel instantané pour retrouver les sorties récentes. L’import conserve les capacités multi-jours et multi-serveurs de Diagnostic.
 
 ## Stockage et limites
 

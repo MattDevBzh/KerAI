@@ -1,4 +1,6 @@
 export type DevTool = 'code' | 'visualStudio' | 'gitExtensions';
+export type ContainerEngine = 'docker' | 'podman';
+export type ContainerPreference = 'auto' | ContainerEngine;
 export interface DevProjectSettings {
   favorite: boolean;
   tags: string[];
@@ -33,6 +35,7 @@ export interface LaunchProfile {
 }
 export interface WorkstationConfig {
   version: 1;
+  containerEngine?: ContainerPreference;
   tools: Record<DevTool, string>;
   projects: Record<string, DevProjectSettings>;
   services: LocalServiceConfig[];
@@ -83,6 +86,8 @@ export interface WorkstationSnapshot {
   services: LocalServiceState[];
   tools: { id: DevTool; path?: string; available: boolean; detail: string }[];
   docker: {
+    engine?: ContainerEngine;
+    target?: string;
     available: boolean;
     context: string;
     local: boolean;
@@ -117,8 +122,23 @@ export type WorkstationCommand =
     }
   | { action: 'service'; id: string; operation: 'start' | 'stop' | 'restart' }
   | { action: 'profile'; id: string; operation: 'start' | 'stop' }
-  | { action: 'logs'; id: string; container?: boolean; diagnostic?: boolean; context?: string }
-  | { action: 'container'; id: string; operation: 'start' | 'stop' | 'restart'; context: string };
+  | {
+      action: 'logs';
+      id: string;
+      container?: boolean;
+      diagnostic?: boolean;
+      context?: string;
+      engine?: ContainerEngine;
+      target?: string;
+    }
+  | {
+      action: 'container';
+      id: string;
+      operation: 'start' | 'stop' | 'restart';
+      context: string;
+      engine?: ContainerEngine;
+      target?: string;
+    };
 export interface WorkstationMessage {
   type: 'workstation';
   requestId: string;

@@ -28,6 +28,7 @@ export const localServiceSchema = z
 export const workstationConfigSchema = z
   .object({
     version: z.literal(1),
+    containerEngine: z.enum(['auto', 'docker', 'podman']).optional(),
     tools: z.object({ code: text, visualStudio: text, gitExtensions: text }).strict(),
     projects: z
       .record(
@@ -125,6 +126,8 @@ export const workstationMessageSchema = z
           container: z.boolean().optional(),
           diagnostic: z.boolean().optional(),
           context: text.optional(),
+          engine: z.enum(['docker', 'podman']).optional(),
+          target: text.optional(),
         })
         .strict(),
       z
@@ -133,6 +136,8 @@ export const workstationMessageSchema = z
           id: z.string().regex(/^[a-f0-9]{64}$/),
           operation: z.enum(['start', 'stop', 'restart']),
           context: text,
+          engine: z.enum(['docker', 'podman']).optional(),
+          target: text.optional(),
         })
         .strict(),
     ]),

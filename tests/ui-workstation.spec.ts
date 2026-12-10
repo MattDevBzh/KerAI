@@ -90,6 +90,8 @@ function fixture(): WorkstationSnapshot {
       { id: 'gitExtensions', available: true, detail: 'Git Extensions détecté' },
     ],
     docker: {
+      engine: 'docker',
+      target: 'docker-endpoint',
       available: true,
       local: true,
       context: 'desktop-linux',
@@ -149,6 +151,8 @@ async function setup(page: Page, theme: ThemeId = 'azure-clair') {
             let result: any = { type: 'workstationResult', requestId: message.requestId };
             if (c.action === 'save') {
               snapshot.config = c.config;
+              snapshot.docker.engine = c.config.containerEngine === 'podman' ? 'podman' : 'docker';
+              snapshot.docker.target = snapshot.docker.engine + '-endpoint';
               for (const p of snapshot.projects) p.settings = c.config.projects[p.id] || p.settings;
               snapshot.services = snapshot.config.services.map(
                 (s: any) =>
@@ -225,7 +229,7 @@ for (const theme of THEME_IDS)
     await expect(
       page.locator('.ws-service').first().getByRole('button', { name: 'Arrêter', exact: true }),
     ).toBeDisabled();
-    await page.getByRole('button', { name: 'Docker', exact: false }).click();
+    await page.getByRole('button', { name: 'Conteneurs', exact: false }).click();
     await expect(page.getByRole('heading', { name: 'kerytics-postgres-1' })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -307,10 +311,33 @@ test('small screens keep projects, forms and Docker accessible', async ({ page }
   await page.getByRole('button', { name: 'Configurer Kerytics API', exact: true }).click();
   await expect(page.getByLabel('Éditeur préféré')).toBeVisible();
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
-  await page.getByRole('button', { name: 'Docker', exact: false }).click();
+  await page.getByRole('button', { name: 'Conteneurs', exact: false }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await mkdir('artifacts/design/workstation', { recursive: true });
   await page.screenshot({ path: 'artifacts/design/workstation/mobile.png', fullPage: true });
+});
+
+test('remembers Podman selection and pins controls and Diagnostic logs to that engine', async ({
+  page,
+}) => {
+  await setup(page);
+  await page.getByRole('button', { name: 'Conteneurs', exact: false }).click();
+  await page.getByLabel('Moteur de conteneurs', { exact: true }).selectOption('podman');
+  await expect(page.getByLabel('Moteur de conteneurs', { exact: true })).toHaveValue('podman');
+  await page.getByRole('button', { name: 'Redémarrer kerytics-postgres-1' }).click();
+  expect(await page.evaluate(() => (window as any).wsRequests.at(-1).command)).toMatchObject({
+    action: 'container',
+    engine: 'podman',
+    target: 'podman-endpoint',
+  });
+  await page.getByRole('button', { name: 'Logs', exact: true }).first().click();
+  expect(await page.evaluate(() => (window as any).wsRequests.at(-1).command)).toMatchObject({
+    action: 'logs',
+    engine: 'podman',
+    target: 'podman-endpoint',
+  });
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click();
+  await page.screenshot({ path: 'artifacts/design/workstation/podman.png', fullPage: true });
 });

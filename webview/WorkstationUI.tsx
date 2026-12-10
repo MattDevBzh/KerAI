@@ -74,6 +74,8 @@ export function WorkstationUI({
     name: string;
     container: boolean;
     context?: string;
+    engine?: WorkstationSnapshot['docker']['engine'];
+    target?: string;
     text: string;
   }>();
   const ref = useRef(dispatch);
@@ -187,10 +189,28 @@ export function WorkstationUI({
       error: Boolean(result.error),
     });
   };
-  const showLogs = async (id: string, name: string, container = false) => {
-    const context = container ? snapshot?.docker.context : undefined;
-    const result = await call({ action: 'logs', id, container, context });
-    if (result.logs !== undefined) setLogs({ id, name, container, context, text: result.logs });
+  const showLogs = async (
+    id: string,
+    name: string,
+    container = false,
+    previous?: {
+      context?: string;
+      engine?: WorkstationSnapshot['docker']['engine'];
+      target?: string;
+    },
+  ) => {
+    const selection =
+      previous ??
+      (container
+        ? {
+            context: snapshot?.docker.context,
+            engine: snapshot?.docker.engine,
+            target: snapshot?.docker.target,
+          }
+        : {});
+    const result = await call({ action: 'logs', id, container, ...selection });
+    if (result.logs !== undefined)
+      setLogs({ id, name, container, ...selection, text: result.logs });
   };
   const sendDiagnostic = async () => {
     if (!logs) return;
@@ -199,6 +219,8 @@ export function WorkstationUI({
       id: logs.id,
       container: logs.container,
       context: logs.context,
+      engine: logs.engine,
+      target: logs.target,
       diagnostic: true,
     });
     if (result.logPath) {
@@ -297,7 +319,7 @@ export function WorkstationUI({
           [
             { id: 'projects', name: 'Mes projets', icon: FolderOpen },
             { id: 'services', name: 'Services & profils', icon: Activity },
-            { id: 'docker', name: 'Docker', icon: Box },
+            { id: 'docker', name: 'Conteneurs', icon: Box },
           ] as const
         ).map((t) => (
           <button
@@ -669,13 +691,39 @@ export function WorkstationUI({
             <div>
               <h2>Conteneurs de la machine</h2>
               <p>
-                Contexte : <strong>{snapshot?.docker.context || 'non détecté'}</strong> ·{' '}
+                {snapshot?.docker.engine === 'podman' ? 'Podman' : 'Docker'} · Contexte :{' '}
+                <strong>{snapshot?.docker.context || 'non détecté'}</strong> ·{' '}
                 {snapshot?.docker.local ? 'moteur local' : 'moteur non pilotable ici'}
               </p>
             </div>
             <span className="ws-note">
               Tous les projets Compose, y compris ceux lancés hors de KerAI.
             </span>
+          </div>
+          <div className="ws-engine-choice">
+            <label>
+              Moteur de conteneurs
+              <select
+                aria-label="Moteur de conteneurs"
+                disabled={busy || !snapshot}
+                value={snapshot?.config.containerEngine || 'auto'}
+                onChange={(e) =>
+                  snapshot &&
+                  void save({
+                    ...snapshot.config,
+                    containerEngine: e.target.value as WorkstationConfig['containerEngine'],
+                  })
+                }
+              >
+                <option value="auto">Automatique · Podman puis Docker</option>
+                <option value="podman">Podman</option>
+                <option value="docker">Docker</option>
+              </select>
+            </label>
+            <p className="ws-note">
+              Le choix est conservé pour ce poste. Les actions et les logs utilisent le moteur
+              affiché, y compris les machines locales de Podman Desktop.
+            </p>
           </div>
           {snapshot?.docker.error && (
             <p className="ws-alert" role="status">
@@ -718,6 +766,8 @@ export function WorkstationUI({
                         action: 'container',
                         id: c.id,
                         context: snapshot.docker.context,
+                        engine: snapshot.docker.engine,
+                        target: snapshot.docker.target,
                         operation: c.state === 'running' ? 'stop' : 'start',
                       })
                     }
@@ -735,6 +785,8 @@ export function WorkstationUI({
                           action: 'container',
                           id: c.id,
                           context: snapshot.docker.context,
+                          engine: snapshot.docker.engine,
+                          target: snapshot.docker.target,
                           operation: 'restart',
                         })
                       }
@@ -749,10 +801,14 @@ export function WorkstationUI({
           {!snapshot?.docker.containers.length && (
             <div className="ws-empty">
               <Box size={40} />
-              <h2>{snapshot?.docker.available ? 'Aucun conteneur local' : 'Docker en attente'}</h2>
+              <h2>
+                {snapshot?.docker.available
+                  ? 'Aucun conteneur local'
+                  : 'Moteur de conteneurs en attente'}
+              </h2>
               <p>
-                Lance Docker Desktop ou ton moteur local, puis actualise. Les conteneurs arrêtés
-                seront visibles eux aussi.
+                Lance Podman Desktop, Docker Desktop ou ton moteur local, puis actualise. Les
+                conteneurs arrêtés seront visibles eux aussi.
               </p>
             </div>
           )}
@@ -884,7 +940,7 @@ export function WorkstationUI({
             <button
               className="button secondary"
               disabled={busy}
-              onClick={() => void showLogs(logs.id, logs.name, logs.container)}
+              onClick={() => void showLogs(logs.id, logs.name, logs.container, logs)}
             >
               <RefreshCw size={14} /> Actualiser les logs
             </button>

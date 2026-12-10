@@ -1,7 +1,8 @@
 # Changelog
 
-## 2.7.1 — Reconnaissance des logs et Git Extensions
+## 2.7.1 — Logs, Podman et Git Extensions
 
+- **Podman et Docker** : onglet Conteneurs, choix automatique ou explicite mémorisé, machines Podman locales Windows/Mac, mêmes commandes et logs vers Diagnostic.
 - Diagnostic reconnaît les niveaux entre crochets, dont `[INF]`, après un préfixe et dans les lignes contenant des champs clé=valeur.
 - Correspondances personnalisées par source, test sur un exemple et reclassement des événements existants sans perdre les favoris ni relire les originaux.
 - Un fichier illisible, binaire ou corrompu est signalé et exclu ; les autres fichiers continuent. Aucun événement partiel du fichier rejeté n’est conservé. Si tous les fichiers échouent, la lecture précédente est préservée.

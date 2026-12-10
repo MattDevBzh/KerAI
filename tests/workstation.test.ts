@@ -23,10 +23,13 @@ import {
 import { parseMessage } from '../src/host/messages';
 vi.mock('../src/host/workstation/system', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/host/workstation/system')>()),
-  dockerSnapshot: async () => ({ available: false, context: '', local: false, containers: [] }),
   resolveTool: vi.fn(async (): Promise<string | undefined> => undefined),
   gitSummary: async () => ({ branch: 'test', changes: 2 }),
   openCodeProjects: async () => new Set(),
+}));
+vi.mock('../src/host/workstation/containers', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/host/workstation/containers')>()),
+  containerSnapshot: async () => ({ available: false, context: '', local: false, containers: [] }),
 }));
 vi.mock('../src/desktop/tools', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/desktop/tools')>()),
@@ -120,6 +123,7 @@ describe('global workstation', () => {
 
   it('persists global configuration and keeps it independent of the selected project', async () => {
     const f = await fixture();
+    f.config.containerEngine = 'podman';
     f.config.services = [f.make('api')];
     expect((await f.call({ action: 'save', config: f.config })).error).toBeUndefined();
     const other = path.join(f.root, 'other');
@@ -128,6 +132,7 @@ describe('global workstation', () => {
     await f.catalog.select([p.id]);
     const state = await f.service.snapshot();
     expect(state.projects).toHaveLength(2);
+    expect(state.config.containerEngine).toBe('podman');
     expect(state.config.services[0].projectId).toBe(f.project.id);
     expect(
       JSON.parse(await readFile(path.join(f.catalog.directory, 'workstation.json'), 'utf8'))

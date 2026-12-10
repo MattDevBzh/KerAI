@@ -8,6 +8,8 @@ import type { HostServices } from '../src/platform/HostServices';
 import type { WorkstationCommand, WorkstationResult } from '../src/shared/workstation';
 const mock = vi.hoisted(() => ({
   context: 'local',
+  engine: 'docker' as 'docker' | 'podman',
+  target: 'endpoint',
   local: true,
   approved: true,
   switchAfterConfirm: false,
@@ -15,7 +17,18 @@ const mock = vi.hoisted(() => ({
 }));
 vi.mock('../src/host/workstation/system', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/host/workstation/system')>()),
-  dockerSnapshot: async () => ({
+  resolveTool: async () => undefined,
+  gitSummary: async () => ({}),
+  openCodeProjects: async () => new Set(),
+  run: async (_exe: string, args: string[]) => {
+    mock.calls.push(args);
+    return '2026-12-09T12:00:00Z INFO docker fixture';
+  },
+}));
+vi.mock('../src/host/workstation/containers', async (importOriginal) => {
+  const snapshot = () => ({
+    engine: mock.engine,
+    target: mock.target,
     available: true,
     local: mock.local,
     context: mock.context,
@@ -31,19 +44,24 @@ vi.mock('../src/host/workstation/system', async (importOriginal) => ({
         composeService: 'db',
       },
     ],
-  }),
-  resolveTool: async () => undefined,
-  gitSummary: async () => ({}),
-  openCodeProjects: async () => new Set(),
-  run: async (_exe: string, args: string[]) => {
-    mock.calls.push(args);
-    return '2026-12-09T12:00:00Z INFO docker fixture';
-  },
-}));
+  });
+  return {
+    ...(await importOriginal<typeof import('../src/host/workstation/containers')>()),
+    containerSnapshot: async () => snapshot(),
+    probeContainers: async () => ({
+      snapshot: snapshot(),
+      executable: mock.engine,
+      args:
+        mock.engine === 'podman' ? ['--url', 'unix:///podman.sock'] : ['--context', mock.context],
+    }),
+  };
+});
 const cleanups: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   mock.context = 'local';
+  mock.engine = 'docker';
+  mock.target = 'endpoint';
   mock.local = true;
   mock.approved = true;
   mock.switchAfterConfirm = false;
@@ -137,4 +155,31 @@ it('bounds Docker logs and preserves the selected context through the Diagnostic
     (await call({ action: 'logs', id: 'a'.repeat(64), container: true, context: 'local' })).error,
   ).toBeTruthy();
   expect(mock.calls).toHaveLength(1);
+});
+it('routes Podman control and Diagnostic logs to the same pinned engine and rejects stale endpoints', async () => {
+  const call = await fixture();
+  mock.engine = 'podman';
+  const selection = { engine: 'podman' as const, context: 'local', target: 'endpoint' };
+  expect(
+    (await call({ action: 'container', id: 'a'.repeat(64), operation: 'restart', ...selection }))
+      .error,
+  ).toBeUndefined();
+  expect(mock.calls[0]).toEqual(['--url', 'unix:///podman.sock', 'restart', 'a'.repeat(64)]);
+  expect(
+    (
+      await call({
+        action: 'logs',
+        id: 'a'.repeat(64),
+        container: true,
+        diagnostic: true,
+        ...selection,
+      })
+    ).logPath,
+  ).toMatch(/\.log$/);
+  mock.target = 'changed';
+  expect(
+    (await call({ action: 'container', id: 'a'.repeat(64), operation: 'stop', ...selection }))
+      .error,
+  ).toBeTruthy();
+  expect(mock.calls).toHaveLength(2);
 });
