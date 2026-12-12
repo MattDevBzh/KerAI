@@ -489,12 +489,14 @@ async function startDesktop() {
               .filter(Boolean)
               .join(' · '),
           });
+          if (status.profilePath)
+            items.push({ label: 'Profil Copilot · COPILOT_HOME', status: status.profilePath });
           items.push({
             label: 'Compte Copilot',
             status: status.authenticated
               ? `Connecté${status.account ? ` (${status.account})` : ''}.`
               : status.authenticated === false
-                ? 'Connexion requise. Lance copilot login depuis ton terminal, puis réessaie.'
+                ? 'Connexion requise. Dans un terminal dédié, affecte le profil affiché à COPILOT_HOME puis lance copilot login avec le binaire indiqué.'
                 : status.protocolMismatch && status.error
                   ? status.error
                   : 'Démarrage du CLI impossible. Vérifie le chemin puis consulte le journal.',

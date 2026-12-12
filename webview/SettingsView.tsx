@@ -213,6 +213,11 @@ export function SettingsView({
                 state.runtime.physicalPath !== state.runtime.cliPath && (
                   <small>Exécutable réel · {state.runtime.physicalPath}</small>
                 )}
+              {state.runtime.profilePath && (
+                <small>
+                  Profil Copilot · COPILOT_HOME <code>{state.runtime.profilePath}</code>
+                </small>
+              )}
               {state.runtime.protocolVersion !== undefined && (
                 <small>
                   Protocole {state.runtime.protocolVersion} ·{' '}

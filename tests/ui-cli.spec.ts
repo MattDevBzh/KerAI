@@ -10,6 +10,9 @@ test('shows the resolved Windows CLI after an auth failure and offers automatic 
   state.runtime = {
     state: 'unavailable',
     cliPath: executable,
+    profilePath: 'C:/KerAI/Profil de test/copilot-runtime',
+    authenticated: false,
+    protocolVersion: 4,
     cliSource: 'path',
     models: [],
     error: 'Connexion GitHub nécessaire.',
@@ -33,7 +36,12 @@ test('shows the resolved Windows CLI after an auth failure and offers automatic 
     { state },
   );
   await page.goto('/');
-  await expect(page.locator('.runtime-location code')).toHaveText(executable);
+  await expect(page.locator('.runtime-location code')).toHaveText([
+    executable,
+    state.runtime.profilePath!,
+  ]);
+  await expect(page.locator('.runtime-location')).toContainText('COPILOT_HOME');
+  await expect(page.locator('.runtime-location')).toContainText('Protocole 4 · compatible');
   await expect(page.locator('.runtime-location')).toContainText('PATH de VS Code');
   await page.getByRole('button', { name: 'Détection automatique', exact: true }).click();
   await expect

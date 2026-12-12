@@ -489,6 +489,7 @@ export class CopilotCliAdapter implements AgentAdapter {
       client = await this.newClient();
       const launch = this.launches.get(client)!;
       executable.cliPath = launch.executable;
+      executable.profilePath = join(this.options.storagePath, 'copilot-runtime');
       executable.cliSource = launch.source;
       executable.physicalPath = await launch.physicalPath();
       await withSignal(client.start(), controller.signal);
@@ -506,7 +507,7 @@ export class CopilotCliAdapter implements AgentAdapter {
           authenticated: false,
           models: [],
           error:
-            'CLI compatible. Connecte le compte avec copilot login dans le profil utilisé par KerAI puis relance la vérification.',
+            'CLI compatible. Dans un terminal dédié, utilise le chemin du profil affiché pour COPILOT_HOME, puis lance copilot login avec le binaire indiqué.',
         };
       const models = await withSignal(client.listModels(), controller.signal);
       const native = await withSignal(

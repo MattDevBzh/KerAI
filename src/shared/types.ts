@@ -317,6 +317,7 @@ export interface RuntimeStatus {
   cliPath?: string;
   cliSource?: 'configured' | 'path' | 'user-install' | 'kerai';
   physicalPath?: string;
+  profilePath?: string;
   protocolVersion?: number;
   protocolMismatch?: boolean;
   version?: string;

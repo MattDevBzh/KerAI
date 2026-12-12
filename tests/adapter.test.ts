@@ -906,7 +906,11 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
   it('checks metadata and probes a disposable native catalog without sending a prompt', async () => {
     const status = await adapter.check();
     expect(status).toMatchObject({ state: 'ready', version: '1.0.122', authenticated: true });
-    expect(status).toMatchObject({ cliPath: process.execPath, cliSource: 'configured' });
+    expect(status).toMatchObject({
+      cliPath: process.execPath,
+      cliSource: 'configured',
+      profilePath: join(storage, 'copilot-runtime'),
+    });
     expect(status.models.map((m) => m.id)).toEqual(['auto', 'gpt-test']);
     expect(fake.client.createSession).toHaveBeenCalledOnce();
     expect(fake.client.deleteSession).toHaveBeenCalledWith('persistent-session');
@@ -961,6 +965,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     expect(await adapter.check()).toMatchObject({
       state: 'unavailable',
       authenticated: false,
+      profilePath: join(storage, 'copilot-runtime'),
       cliPath: process.execPath,
       cliSource: 'configured',
     });

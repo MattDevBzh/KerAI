@@ -41,6 +41,25 @@ npm install --prefix "$HOME/.kerai/cli/1.0.125" --save-exact --ignore-scripts @g
 
 Repasse sur la détection automatique. KerAI cherchera d’abord le binaire natif de cette installation, puis le PATH et les emplacements usuels. Tu peux aussi choisir un chemin absolu dans les réglages. L’application ne met pas à jour cette installation dédiée.
 
+### Si le CLI est compatible et le compte déconnecté
+
+Dans un terminal dédié, reprends les deux chemins affichés par le diagnostic. Remplace les valeurs d’exemple et ferme le terminal après la connexion. Le profil de l’application peut être différent de celui de l’extension.
+
+Sur macOS, utilise le chemin du profil pour la seule commande de connexion.
+
+```sh
+COPILOT_HOME="/chemin/du/profil" "/chemin/du/binaire/copilot" --no-auto-update login
+```
+
+Sous Windows, utilise une fenêtre PowerShell dédiée.
+
+```powershell
+$env:COPILOT_HOME = 'C:\chemin\du\profil'
+& 'C:\chemin\du\binaire\copilot.exe' --no-auto-update login
+```
+
+Relance ensuite **Vérifier les outils et le compte** dans KerAI.
+
 ### Consultation de secours
 
 Si un projet connu et approuvé ne charge plus ses sessions, ouvre **Réglages → Espaces de travail → Consulter … en lecture seule**. La liste distingue les sessions consultables des fragments en erreur. Sélectionne une session pour lire les derniers livrables enregistrés. Cette vue n’active ni le projet ni les agents et ne répare aucun fichier. Elle exige un index de version 17 encore lisible.
