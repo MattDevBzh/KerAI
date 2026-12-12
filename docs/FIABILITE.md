@@ -1,6 +1,6 @@
 # Fiabilité des sessions et de Copilot
 
-Le candidat local du 12 décembre 2026 part du commit `0b999b7` de KerAI 2.7.1. Il conserve le format de stockage 17 et les règles de validation humaine. Le numéro public reste inchangé pendant la qualification.
+KerAI 2.8.0 reprend le format de stockage 17 et les règles de validation humaine de la version 2.7.1.
 
 ## Parcours à essayer
 

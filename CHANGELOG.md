@@ -1,6 +1,6 @@
 # Changelog
 
-## En préparation — Fiabilité des sessions et de Copilot
+## 2.8.0 — Reprise des sessions, consommation et Copilot
 
 - **Connexion**. Le diagnostic indique le binaire, la version, le protocole et l’état du compte. Le choix manuel est prioritaire. Une installation dédiée facultative permet de conserver la version système.
 - **Consommation et statistiques**. Les sous-équipes sont incluses quel que soit l’ordre des étapes. Chaque modèle reçoit sa part des appels en binôme. La tentative et sa validation restent uniques. Les coûts indisponibles restent signalés.
@@ -8,7 +8,7 @@
 - **Données locales**. En cas de fragment endommagé, les sessions lisibles du projet peuvent être consultées séparément. Les exports de journaux distinguent la sélection des résultats filtrés et appliquent le masquage par défaut. Les originaux restent accessibles sur choix explicite.
 - **Parcours**. Une aide locale suggère un parcours. Un avis Copilot facultatif demande confirmation avant transmission et laisse le choix à l’utilisateur.
 - **Compatibilité**. SDK 2.0.12, CLI de référence 1.0.125 et contrôle de compatibilité 1.0.122. Les appels programmatiques sont testés sur des données synthétiques uniquement. La vue Production distingue le commit annoncé par l’URL de la provenance du paquet.
-- [Périmètre et vérifications](docs/FIABILITE.md).
+- [Notes de version](docs/releases/v2.8.0.md) · [Périmètre et vérifications](docs/FIABILITE.md).
 
 ## 2.7.1 — Logs, Podman et Git Extensions
 

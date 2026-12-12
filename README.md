@@ -8,15 +8,19 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.7.1`                                                                                            |
+| Système                               | Version `v2.8.0`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.1/KerAI-2.7.1-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.1/KerAI-2.7.1-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.1/KerAI-2.7.1-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/KerAI-2.8.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/KerAI-2.8.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/KerAI-2.8.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Depuis la 2.7.0 installée, KerAI télécharge cette mise à jour Windows automatiquement. Pour une version antérieure, installe cet EXE une fois. Sur macOS, la recherche est automatique et l’installation reste manuelle. [Onglets et mises à jour](docs/TABS-AND-UPDATES.md).
 
-[Version 2.7.1](https://github.com/MattDevBzh/KerAI/releases/tag/v2.7.1) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.7.1/SHA256SUMS) · [Notes de version](docs/releases/v2.7.1.md)
+[Version 2.8.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.8.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/SHA256SUMS) · [Notes de version](docs/releases/v2.8.0.md)
+
+## Reprendre une session
+
+Le Dashboard rassemble les décisions en attente et les changements depuis ta dernière visite. Utilise **Aller à…** pour retrouver un ticket, un critère ou un livrable récent. Ouvre la tentative pour examiner les preuves avant de valider. [Détails de la version 2.8.0](docs/FIABILITE.md)
 
 ## Onglets et mises à jour
 
