@@ -119,7 +119,7 @@ function fixture(): StudioState {
   data.features = [one, two, archived];
   return data;
 }
-async function hosted(page: Page) {
+async function hosted(page: Page, initial = fixture()) {
   await page.addInitScript((state) => {
     const messages: ClientMessage[] = [];
     Object.assign(window, {
@@ -136,7 +136,7 @@ async function hosted(page: Page) {
         },
       }),
     });
-  }, fixture());
+  }, initial);
   await page.goto('/');
   await navigate(page, 'Consommation');
 }
@@ -263,4 +263,37 @@ test('consommation : période vide et mobile accessible sans débordement global
   );
   await page.getByText('Détail des 5 tentative(s)', { exact: true }).click();
   await expect(page.locator('.usage-attempt-details')).toContainText('révision 4');
+});
+test('une tentative partagée conserve un seul accord et ses deux coûts filtrables', async ({
+  page,
+}) => {
+  const data = fixture();
+  const f = data.features[0],
+    step = f.steps[0],
+    a = step.attempts.at(-1)!;
+  data.features = [f];
+  step.attempts = [a];
+  a.usage = {
+    source: 'measured',
+    model: 'B',
+    unit: 'nano-AIU',
+    inputTokens: 30,
+    outputTokens: 3,
+    cost: 3e9,
+    byModel: {
+      A: { cost: 1e9, inputTokens: 10, outputTokens: 1 },
+      B: { cost: 2e9, inputTokens: 20, outputTokens: 2 },
+    },
+  };
+  await hosted(page, data);
+  const modelTable = page.getByRole('region', { name: 'Par modèle effectif', exact: true });
+  await expect(modelTable.locator('meter')).toHaveCount(2);
+  await expect(modelTable.locator('meter').first()).toHaveAttribute('value', '1');
+  await expect(modelTable.locator('meter').last()).toHaveAttribute('value', '2');
+  await page.getByLabel('Filtrer par modèle effectif').selectOption({ label: 'A' });
+  await expect(modelTable.locator('meter')).toHaveCount(1);
+  await expect(
+    page.locator('.usage-outcomes div').filter({ hasText: 'Validées par un humain' }),
+  ).toContainText('1');
+  await expect(page.getByRole('article', { name: 'Tokens d’entrée' })).toContainText('10');
 });

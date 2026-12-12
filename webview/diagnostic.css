@@ -1215,3 +1215,14 @@
     min-height: 36px;
   }
 }
+.diagnostic-popover .diagnostic-export {
+  width: min(330px, 80vw);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.45;
+}
+.diagnostic-export pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

@@ -138,3 +138,16 @@ describe('automatic CLI discovery', () => {
     ).rejects.toThrow('Détection automatique');
   });
 });
+
+it('prefers the opt-in KerAI CLI over an outdated launcher but preserves an explicit path', async () => {
+  const native =
+    '/home/matt/.kerai/cli/1.0.125/node_modules/@github/copilot-linux-' + process.arch + '/copilot';
+  const env = { HOME: '/home/matt', PATH: '/bin' };
+  files.add('/bin/copilot');
+  files.add(native);
+  expect(await resolveCopilotExecutable('auto', 'linux', env)).toEqual({
+    cliPath: native,
+    cliSource: 'kerai',
+  });
+  expect(await resolveCopilotPath('/bin/copilot', 'linux', env)).toBe('/bin/copilot');
+});

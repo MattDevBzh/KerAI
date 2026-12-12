@@ -24,6 +24,7 @@ import {
   type SessionListFilters,
 } from '../src/shared/sessionList';
 import { progressLabel, stepResolved } from '../src/shared/optionalSteps';
+import { matchDecision } from './SessionResults';
 import { searchText } from './Ergonomics';
 import { isHosted, persistView, savedSessionList, savedReviewList, subscribe } from './bridge';
 import './sessions.css';
@@ -142,7 +143,8 @@ export function Sessions({
         (!query ||
           searchText(
             `${feature.title} ${feature.description} ${reviewSessionBranchLabel(feature)} ${feature.workflowName} ${(feature.canvases ?? []).map((canvas) => canvas.title).join(' ')} ${projects.map((p) => `${p.name} ${p.path}`).join(' ')}`,
-          ).includes(query)),
+          ).includes(query) ||
+          Boolean(matchDecision(feature, query, false))),
     )
     .sort((a, b) =>
       filters.sort === 'title'
@@ -335,7 +337,7 @@ export function Sessions({
               <Search size={16} />
               <input
                 aria-label={reviewMode ? 'Rechercher une relecture' : 'Rechercher une session'}
-                placeholder="Titre, branche, projet…"
+                placeholder="Titre, branche, critère, ticket…"
                 value={filters.search}
                 disabled={Boolean(pending)}
                 onChange={(event) => change({ search: event.target.value })}

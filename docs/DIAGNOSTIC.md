@@ -35,7 +35,7 @@ Clique sur son message pour ouvrir le détail : contenu brut, champs reconnus, d
 
 ## Exporter ou préparer une analyse
 
-L’export **CSV / JSONL** contient tous les résultats des filtres appliqués, pas uniquement la page visible ou les lignes cochées. Le CSV protège les cellules qui pourraient être interprétées comme des formules. Les contenus bruts de l’export ne sont pas masqués.
+Avant l’export **CSV / JSONL**, vérifie le nombre de lignes et le périmètre choisi. Tu peux exporter la sélection ou tous les résultats du filtre. Par défaut, KerAI masque les secrets reconnus et omet les champs libres et les données brutes. L’aperçu montre le premier message de la page. Relis le fichier avant de le partager, le masquage peut laisser des données personnelles ou des secrets spécifiques au projet. La case **Exporter les originaux sans masquage** demande explicitement la version non expurgée. Le CSV protège les cellules susceptibles d’être interprétées comme des formules.
 
 Sélectionne jusqu’à 20 événements, ou utilise **Préparer une analyse** dans le détail. KerAI prépare une demande qui conserve les références, distingue faits et hypothèses et masque les formes courantes de secrets. Relis et modifie les extraits : ce masquage n’est pas exhaustif. La demande contient au maximum 48 000 caractères d’extraits, avec 8 000 par événement.
 

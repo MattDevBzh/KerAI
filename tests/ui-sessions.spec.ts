@@ -269,3 +269,44 @@ test('the report title and first paragraph are visible at 1280 by 720', async ({
     ),
   ).toBeInViewport();
 });
+
+test('la recherche ouvre la bonne étape et ses contrôles sans lancer une action', async ({
+  page,
+}, info) => {
+  await sessions(page, 2);
+  await page.evaluate(() => {
+    const state = Reflect.get(window, 'sessionState') as typeof demoState;
+    const f = state.features[1],
+      step = f.steps[0];
+    f.status = 'attention';
+    step.status = 'awaiting_review';
+    const a = step.attempts[0];
+    a.status = 'awaiting_review';
+    a.artifact = {
+      name: 'rapport.md',
+      content: '# Conformité du formulaire\nVérifier la navigation au clavier.',
+      updatedAt: f.updatedAt,
+    };
+    f.criteria = [{ id: 'one', text: 'Critère clavier', evidence: '', status: 'pending' }];
+    window.postMessage({ type: 'state', state }, '*');
+  });
+  const search = page.getByLabel('Rechercher un écran');
+  await search.fill('conformite du formulaire');
+  const hits = page.getByRole('region', { name: 'Sessions trouvées' });
+  await hits.getByRole('button', { name: /Session 02/ }).click();
+  await expect(page.getByRole('heading', { name: 'Conformité du formulaire' })).toBeVisible();
+  const panel = page.getByRole('group', { name: 'Contrôles avant validation' });
+  await expect(panel).toBeVisible();
+  await panel.getByText('Critères de la session', { exact: false }).click();
+  await expect(panel).toContainText('À vérifier · Critère clavier');
+  await page.screenshot({ path: info.outputPath('preuves.png') });
+  await panel.getByRole('button', { name: /Tests de cette tentative/ }).click();
+  await expect(page.locator('#tab-evidence')).toHaveAttribute('aria-selected', 'true');
+  expect(
+    await page.evaluate(() =>
+      Reflect.get(window, 'sessionMessages').some((m: ClientMessage) =>
+        ['approveStep', 'runStep', 'createFeature'].includes(m.type),
+      ),
+    ),
+  ).toBe(false);
+});

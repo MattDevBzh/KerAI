@@ -86,13 +86,25 @@ parentPort!.on(
             break;
           case 'export': {
             if (!message.exportPath) throw Error('Destination d’export manquante.');
+            const count = await engine.export(
+              command.query,
+              message.exportPath,
+              command.format,
+              isCancelled,
+              command.original === true,
+              command.eventIds,
+            );
+            const expected = command.eventIds?.length ?? command.expectedTotal;
+            if (expected !== undefined && count !== expected)
+              throw Error(
+                'Le nombre de résultats a changé. Actualisez la recherche avant de relancer l’export.',
+              );
             result.notice =
-              (await engine.export(
-                command.query,
-                message.exportPath,
-                command.format,
-                isCancelled,
-              )) + ' événements exportés.';
+              count +
+              ' événements exportés. ' +
+              (command.original
+                ? 'Données originales.'
+                : 'Masquage appliqué. Relisez le fichier avant partage.');
             break;
           }
           default:

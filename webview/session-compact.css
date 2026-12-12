@@ -252,3 +252,87 @@
 .page.feature-page {
   padding-top: 18px;
 }
+
+.decision-checks {
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  border-block: 1px solid var(--border);
+  margin-block: 8px;
+}
+.decision-checks button,
+.decision-checks summary {
+  display: block;
+  width: 100%;
+  color: var(--fg);
+  background: transparent;
+  padding: 7px 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+}
+.decision-checks summary {
+  display: list-item;
+}
+.decision-checks button span {
+  display: block;
+  color: var(--muted);
+}
+.decision-checks button:hover strong,
+.decision-checks summary:hover,
+.decision-checks details button {
+  text-decoration: underline;
+}
+.decision-checks details > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.decision-checks p {
+  margin: 3px 0;
+  white-space: pre-wrap;
+  color: var(--muted);
+}
+.nav-results {
+  margin-top: 10px;
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.nav-results button {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.nav-results button:hover {
+  background: var(--panel-soft);
+}
+.nav-results button > * {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-results small,
+.nav-results button span {
+  color: var(--muted);
+  font-size: 11px;
+}
+.navigation-pages:has(.nav-results) .navigation-empty {
+  display: none;
+}
+.session-attention > .text-button {
+  margin-inline-end: 12px;
+}
+.decision-checks button strong,
+.starter-hint .text-button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

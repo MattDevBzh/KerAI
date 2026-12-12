@@ -370,3 +370,49 @@ test('current-folder branch creation blocks local changes and continues after re
     gitChoice: { branchName: 'codex/correction' },
   });
 });
+
+test('avis de parcours facultatif, titre seul et refus des réponses périmées', async ({
+  page,
+}, info) => {
+  const state = fixture();
+  state.runtime = { state: 'ready', models: [] };
+  await open(page, state);
+  await page.getByRole('button', { name: 'Préparer ma première session' }).click();
+  const form = page.getByRole('dialog', { name: 'Nouvelle session' });
+  const title = form.getByLabel('Qu’allons-nous faire ?');
+  await title.fill('Résoudre un plantage');
+  await form.getByLabel('Le contexte et le résultat souhaité').fill('Ne pas envoyer ce texte');
+  await form.getByText('Aide au choix du parcours').click();
+  await expect(
+    form.getByRole('button', { name: 'Choisir « Corriger un problème »' }),
+  ).toBeVisible();
+  expect((await messages(page)).some((m) => m.type === 'suggestStarter')).toBe(false);
+  await form.getByRole('button', { name: 'Demander un avis à Copilot' }).click();
+  const query = (await messages(page)).find((m) => m.type === 'suggestStarter')!;
+  expect(query).toEqual({
+    type: 'suggestStarter',
+    title: 'Résoudre un plantage',
+    requestId: expect.any(String),
+  });
+  await page.evaluate(
+    (requestId) =>
+      window.postMessage(
+        {
+          type: 'starterResult',
+          requestId,
+          decision: { starter: 'feature', model: 'fixture', inputTokens: 9, outputTokens: 2 },
+        },
+        '*',
+      ),
+    query.requestId,
+  );
+  await expect(form.getByText('9 tokens entrants', { exact: false })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('suggestion.png') });
+  await title.fill('Corriger une erreur');
+  await expect(form.getByText('Titre modifié.', { exact: false })).toBeVisible();
+  await form.getByRole('button', { name: 'Choisir « Corriger un problème »' }).click();
+  await expect(form.getByRole('radio', { name: /Corriger un problème/ })).toBeChecked();
+  expect((await messages(page)).some((m) => ['createFeature', 'runStep'].includes(m.type))).toBe(
+    false,
+  );
+});

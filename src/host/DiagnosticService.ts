@@ -93,7 +93,9 @@ export class DiagnosticService {
       let destination: string | undefined;
       if (command.action === 'export') {
         destination = await this.host.showSaveDialog({
-          title: 'Exporter tous les résultats filtrés',
+          title: command.original
+            ? 'Exporter les résultats originaux sans masquage'
+            : 'Exporter les résultats avec masquage',
           defaultPath: 'diagnostic.' + command.format,
           filters: { Journaux: [command.format] },
         });

@@ -209,13 +209,25 @@ export function SettingsView({
             <div className="runtime-location">
               <span>Chemin utilisé au dernier diagnostic</span>
               <code>{state.runtime.cliPath ?? 'Cliquez sur Vérifier la connexion.'}</code>
+              {state.runtime.physicalPath &&
+                state.runtime.physicalPath !== state.runtime.cliPath && (
+                  <small>Exécutable réel · {state.runtime.physicalPath}</small>
+                )}
+              {state.runtime.protocolVersion !== undefined && (
+                <small>
+                  Protocole {state.runtime.protocolVersion} ·{' '}
+                  {state.runtime.protocolMismatch ? 'incompatible' : 'compatible'}
+                </small>
+              )}
               {state.runtime.cliSource && (
                 <small>
-                  {state.runtime.cliSource === 'configured'
-                    ? 'Chemin personnalisé'
-                    : state.runtime.cliSource === 'path'
-                      ? `Détection automatique · PATH de ${hostName}`
-                      : 'Détection automatique · installation utilisateur'}
+                  {state.runtime.cliSource === 'kerai'
+                    ? 'Installation dédiée à KerAI'
+                    : state.runtime.cliSource === 'configured'
+                      ? 'Chemin personnalisé'
+                      : state.runtime.cliSource === 'path'
+                        ? `Détection automatique · PATH de ${hostName}`
+                        : 'Détection automatique · installation utilisateur'}
                 </small>
               )}
             </div>

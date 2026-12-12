@@ -21,7 +21,7 @@ const proof: Record<string, unknown> = {
   root,
   cliPath,
   live,
-  sdk: '2.0.9',
+  sdk: '2.0.12',
   checkedAt: new Date().toISOString(),
   scenarios: [],
 };

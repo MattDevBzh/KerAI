@@ -382,6 +382,11 @@ export function DevOpsDeployments({
                   <dl>
                     <dt>Build de comparaison</dt>
                     <dd>#{observation.buildId}</dd>
+                    <dt>Provenance de l’artefact</dt>
+                    <dd>
+                      Non établie par cette sonde. Vérifiez le pipeline producteur et l’empreinte du
+                      paquet déployé.
+                    </dd>
                     <dt>Commit attendu</dt>
                     <dd>
                       <code>{observation.expectedCommit}</code>

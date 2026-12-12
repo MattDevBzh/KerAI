@@ -1,6 +1,6 @@
 # MCP, US et interaction humaine
 
-Contrat courant depuis KerAI **1.44.0** : `@microsoft/copilot-sdk` **2.0.9**, CLI **1.0.122** de référence, protocole **4**. Les preuves plus anciennes ci-dessous restent historiques.
+Le candidat utilise `@microsoft/copilot-sdk` **2.0.12**, le CLI **1.0.125** de référence et le protocole **4**. La matrice conserve aussi le CLI **1.0.122**. Les preuves plus anciennes ci-dessous restent historiques.
 
 ## Premier lancement avec contexte manuel
 
@@ -60,7 +60,7 @@ Les configurations MCP et hooks personnels du CLI ne sont pas importés automati
 
 ## Vérification SDK 2 du 7 décembre 2026
 
-Les tests [mcp-runtime.test.ts](../tests/mcp-runtime.test.ts), [native-runtime.test.ts](../tests/native-runtime.test.ts) et [sdk2-runtime.test.ts](../tests/sdk2-runtime.test.ts) passent avec le CLI 1.0.122 : identités MCP longues, catalogue exact, permissions natives et recherche d’outils limitée aux sélections. Le fournisseur HTTP scripté vérifie aussi le schéma natif et la réutilisation du processus entre deux appels. Ces résultats sont locaux, sans inférence payante ni lecture de l’organisation Azure DevOps réelle.
+Les tests [mcp-runtime.test.ts](../tests/mcp-runtime.test.ts), [native-runtime.test.ts](../tests/native-runtime.test.ts) et [sdk2-runtime.test.ts](../tests/sdk2-runtime.test.ts) passent avec les CLI 1.0.122 et 1.0.125 pour les scénarios suivants. identités MCP longues, catalogue exact, permissions natives et recherche d’outils limitée aux sélections. Le fournisseur HTTP scripté vérifie aussi le schéma natif et la réutilisation du processus entre deux appels. Ces résultats sont locaux, sans inférence payante ni lecture de l’organisation Azure DevOps réelle.
 
 Pour reproduire sur un CLI installé compatible :
 

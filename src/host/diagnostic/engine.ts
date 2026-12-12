@@ -1,3 +1,4 @@
+import { maskedLogEvent } from '../../shared/logAnalysis';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { createReadStream } from 'node:fs';
 import { mkdir, stat, realpath, readdir, readFile, open, chmod } from 'node:fs/promises';
@@ -711,8 +712,17 @@ export class DiagnosticEngine {
   deleteQuery(id: string) {
     this.db.prepare('DELETE FROM queries WHERE id=?').run(id);
   }
-  async export(query: LogQuery, file: string, format: 'jsonl' | 'csv', cancelled: () => boolean) {
-    const where = this.where(query);
+  async export(
+    query: LogQuery,
+    file: string,
+    format: 'jsonl' | 'csv',
+    cancelled: () => boolean,
+    original = false,
+    eventIds?: string[],
+  ) {
+    const where = eventIds
+      ? { sql: ' WHERE e.id IN (' + eventIds.map(() => '?').join(',') + ')', params: eventIds }
+      : this.where(query);
     const handle = await open(file, 'wx', 0o600);
     let count = 0;
     const csv = (value: unknown) => {
@@ -735,7 +745,8 @@ export class DiagnosticEngine {
         )
         .iterate(...where.params)) {
         if (cancelled()) throw Error('Export annulé.');
-        const event = this.event(row, true);
+        const full = this.event(row, true);
+        const event = original ? full : maskedLogEvent(full);
         await handle.write(
           format === 'jsonl'
             ? JSON.stringify(event) + '\n'

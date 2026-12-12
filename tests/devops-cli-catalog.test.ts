@@ -9,10 +9,10 @@ import { CopilotLaunch } from '../src/host/CopilotLaunch';
 import { verifyMcpCatalog } from '../src/host/McpRuntime';
 
 // Explicit real-runtime regression. No send, tool execution, account or Azure API.
-// CI pins the external CLI to 1.0.122 on both Linux and Windows.
+// One exact version assertion per platform and CLI in the compatibility matrix.
 const cliPath = process.env.FEATURE_STUDIO_CATALOG_CLI;
 it.skipIf(!cliPath)(
-  'CLI 1.0.122 retains the DevOps tool and enforces the empty Discussion tool catalogue',
+  'CLI retains the DevOps tool and enforces the empty Discussion tool catalogue',
   async () => {
     const root = await mkdtemp(join(tmpdir(), 'studio-devops-catalog-'));
     const launch = await CopilotLaunch.create(cliPath!, root);
@@ -34,7 +34,9 @@ it.skipIf(!cliPath)(
     });
     try {
       await client.start();
-      expect((await client.getStatus()).version).toBe('1.0.122');
+      expect((await client.getStatus()).version).toBe(
+        process.env.FEATURE_STUDIO_EXPECTED_CLI ?? '1.0.125',
+      );
       for (const [schema, included, discussion] of [
         [devOpsQuerySchema, false, false],
         [devOpsQueryToolSchema, true, false],

@@ -594,6 +594,59 @@ export class Store {
   constructor(readonly rootPath: string) {
     this.path = join(resolve(rootPath), 'state.json');
   }
+  private async readFragment(entry: { id: string; hash: string }, version: number) {
+    const encoded = await readPrivate(
+      this.rootPath,
+      `${sessionDirectory(entry.id)}/state-${entry.hash}.json`,
+    );
+    if (digest(encoded) !== entry.hash) throw new Error('Session altérée : empreinte invalide.');
+    const decoded = JSON.parse(encoded);
+    const item = feature.parse(
+      version < 7 ? await migrateLegacyPairs(decoded, this.rootPath) : decoded,
+    ) as Feature;
+    if (item.id !== entry.id) throw new Error('Identité de session incohérente.');
+    return item;
+  }
+
+  /** Isolated v17 reader. Never load a partial workflow, migrate, repair or save it. */
+  async inspectArchive(selectedId?: string): Promise<import('../shared/projects').ProjectArchive> {
+    await queues.get(this.path)?.catch(() => undefined);
+    await lstat(this.path);
+    const index = indexSchema.parse(JSON.parse(await readPrivate(this.rootPath, 'state.json')));
+    const deleted = new Set((await pendingDeletions(this.rootPath)).map((d) => d.featureId));
+    const result: import('../shared/projects').ProjectArchive = { readable: [], unreadable: [] };
+    for (const entry of index.entries) {
+      if (deleted.has(entry.id) || (selectedId !== undefined && entry.id !== selectedId)) continue;
+      try {
+        const item = await this.readFragment(entry, 17);
+        validateFeatureTree([item]);
+        const tree = allFeatures([item]);
+        if (tree.some((f) => deleted.has(f.id))) continue;
+        result.readable.push({ id: item.id, title: item.title, updatedAt: item.updatedAt });
+        if (selectedId !== undefined) {
+          let remaining = 250000;
+          const excerpts = [item.title, item.description];
+          for (const node of tree)
+            for (const step of node.steps) {
+              if (remaining <= 0) break;
+              const latest = step.attempts.at(-1);
+              const section = `## ${node.title} / ${step.name}
+${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
+              excerpts.push(section.slice(0, remaining));
+              remaining -= section.length;
+            }
+          const text = excerpts.join('\n\n');
+          result.preview =
+            text.slice(0, 250000) +
+            (text.length > 250000 || remaining < 0 ? '\n[Aperçu limité à 250 000 caractères]' : '');
+        }
+      } catch {
+        result.unreadable.push(entry.id);
+      }
+    }
+    return result;
+  }
+
   async load(): Promise<PersistedStudio> {
     await queues.get(this.path)?.catch(() => undefined);
     this.versions.clear();
@@ -654,20 +707,14 @@ export class Store {
       const index = indexSchema.parse({ ...(raw as object), schemaVersion: 17 });
       const deleted = new Set((await pendingDeletions(this.rootPath)).map((d) => d.featureId));
       const features: Feature[] = [];
-      for (const entry of index.entries) {
-        if (deleted.has(entry.id)) continue;
-        const encoded = await readPrivate(
-          this.rootPath,
-          `${sessionDirectory(entry.id)}/state-${entry.hash}.json`,
+      const active = index.entries.filter((entry) => !deleted.has(entry.id));
+      // Immutable fragments are independent. Bound outstanding reads, retain index order,
+      // and leave the existing migration and serialized commit path untouched.
+      for (let offset = 0; offset < active.length; offset += 4) {
+        const batch = active.slice(offset, offset + 4);
+        features.push(
+          ...(await Promise.all(batch.map((entry) => this.readFragment(entry, version)))),
         );
-        if (digest(encoded) !== entry.hash)
-          throw new Error('Session altérée : empreinte invalide.');
-        const decoded = JSON.parse(encoded);
-        const item = feature.parse(
-          version < 7 ? await migrateLegacyPairs(decoded, this.rootPath) : decoded,
-        ) as Feature;
-        if (item.id !== entry.id) throw new Error('Identité de session incohérente.');
-        features.push(item);
       }
       raw = {
         schemaVersion: 17,

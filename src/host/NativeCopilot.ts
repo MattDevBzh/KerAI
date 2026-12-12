@@ -111,10 +111,21 @@ export function verifyNativeCatalog(names: string[], extra: string[] = [], readO
   }
 }
 
+// CLI 1.0.122 rejects the option even when false. Its exact allowlist is still enforced.
+export function manualToolCalls(version: string) {
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (!match) return {};
+  const [, major, minor, patch] = match.map(Number);
+  return major > 1 || (major === 1 && (minor > 0 || patch >= 125))
+    ? { programmaticToolCalling: { enabled: false } }
+    : {};
+}
+
 /** Probes a disposable session. No prompt, model call or project tool is executed. */
 export async function probeNativeCapabilities(
   client: CopilotClient,
   directory: string,
+  version = '',
 ): Promise<NativeCapabilities> {
   let session: CopilotSession | undefined;
   let tools: string[] = [];
@@ -123,7 +134,7 @@ export async function probeNativeCapabilities(
       ...nativeGates,
       workingDirectory: directory,
       enableConfigDiscovery: false,
-      tools: { availableTools: NATIVE_TOOLS },
+      tools: { availableTools: NATIVE_TOOLS, ...manualToolCalls(version) },
       hooks: { enableRepositoryHooks: false },
       instructions: { skipCustomInstructions: true },
       skills: { enabled: false, directories: [] },
@@ -154,7 +165,7 @@ export async function probeNativeCapabilities(
       available: false,
       tools,
       permissionModes: [],
-      error: `Copilot natif indisponible : ${(error as Error).message} Couple de référence : CLI 1.0.122, SDK 2.0.9.`,
+      error: `Copilot natif indisponible : ${(error as Error).message} Couple de référence : CLI 1.0.125, SDK 2.0.12.`,
     };
   } finally {
     if (session) {

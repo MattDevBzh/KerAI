@@ -117,6 +117,9 @@ export const diagnosticCommandSchema = z.discriminatedUnion('action', [
       action: z.literal('export'),
       query: logQuerySchema,
       format: z.enum(['jsonl', 'csv']),
+      original: z.boolean().optional(),
+      expectedTotal: z.number().int().nonnegative().optional(),
+      eventIds: z.array(id).min(1).max(20).optional(),
     })
     .strict(),
   z.object({ action: z.literal('cancel'), targetId: id }).strict(),

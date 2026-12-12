@@ -1,9 +1,11 @@
+import { starterReceipts } from './bridge';
 import { toCredits, formatCredits } from '../src/shared/credits';
 import { useMemo, useState } from 'react';
 import { BarChart3, ArrowRight } from 'lucide-react';
 import {
   analyzeUsage,
   usageEntries,
+  modelShares,
   type UsageMetric,
   type UsageGroup,
   type UsageSummary,
@@ -236,8 +238,16 @@ export function UsageDashboard({
     () => analyzeUsage(features, { from, to, workflowId, model, includeArchived }),
     [features, from, to, workflowId, model, includeArchived],
   );
-  const models = [...new Set(usageEntries(features).map((entry) => entry.model))].sort((a, b) =>
-    a.localeCompare(b, 'fr'),
+  const models = useMemo(
+    () =>
+      [
+        ...new Set(
+          usageEntries(features)
+            .flatMap(modelShares)
+            .map((entry) => entry.model),
+        ),
+      ].sort((a, b) => a.localeCompare(b, 'fr')),
+    [features],
   );
   const workflows = [
     ...new Map(features.map((feature) => [feature.workflowId, feature.workflowName])).entries(),
@@ -255,6 +265,28 @@ export function UsageDashboard({
           <p>La consommation de vos sessions et discussions, à partir des mesures reçues.</p>
         </div>
       </header>
+      {starterReceipts().length > 0 && (
+        <details className="usage-group-panel">
+          <summary>
+            Avis Copilot hors session · {starterReceipts().length} réponse(s) enregistrée(s)
+          </summary>
+          <p>
+            Les 50 dernières réponses de cet onglet sont séparées des totaux et filtres de session.
+            Le SDK ne communique pas les crédits pour ces avis.
+          </p>
+          <ul>
+            {starterReceipts()
+              .slice()
+              .reverse()
+              .map((entry, i) => (
+                <li key={i}>
+                  {new Date(entry.at).toLocaleString('fr-FR')} · {entry.model} ·{' '}
+                  {entry.inputTokens ?? '—'} tokens entrants · {entry.outputTokens ?? '—'} sortants
+                </li>
+              ))}
+          </ul>
+        </details>
+      )}
       <form
         className="usage-filters"
         onSubmit={(event) => event.preventDefault()}
@@ -320,7 +352,8 @@ export function UsageDashboard({
       </form>
       <p className="usage-definition">
         Dates inclusives en UTC, selon le début de la tentative. Modèle : mesure SDK, puis modèle
-        enregistré de la tentative, puis « Non communiqué ».
+        enregistré de la tentative, puis « Non communiqué ». Une tentative commune apparaît pour
+        chaque modèle avec sa part mesurée. Le total la compte une seule fois.
       </p>
       {from && to && from > to && (
         <p role="alert">La date de début doit précéder la date de fin.</p>
@@ -397,8 +430,8 @@ export function UsageDashboard({
           <details className="usage-attempt-details">
             <summary>Détail des {summary.runs} tentative(s)</summary>
             <ul>
-              {analytics.entries.map(({ feature, step, attempt, model }) => (
-                <li key={`${feature.id}:${step.id}:${attempt.id}`}>
+              {analytics.entries.map(({ feature, owner, step, attempt, model, usage }) => (
+                <li key={`${feature.id}:${owner.id}:${step.id}:${attempt.id}`}>
                   <button
                     type="button"
                     className="text-button"
@@ -407,7 +440,12 @@ export function UsageDashboard({
                     {feature.title}
                   </button>
                   <span>
-                    {step.name} · {attempt.startedAt} · {model} ·{' '}
+                    {owner !== feature && owner.title + ' / '}
+                    {step.name} · {attempt.startedAt} ·{' '}
+                    {usage?.byModel && Object.keys(usage.byModel).length
+                      ? Object.keys(usage.byModel).join(', ')
+                      : model}{' '}
+                    ·{' '}
                     {feature.workflowId === '__discussion__' && attempt.status === 'awaiting_review'
                       ? 'terminée'
                       : attempt.status}{' '}

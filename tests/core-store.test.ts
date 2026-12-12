@@ -549,3 +549,23 @@ describe('durable versioned store', () => {
     expect(JSON.parse(await readFile(store.path, 'utf8')).memory).toEqual([memory]);
   });
 });
+
+it('isolates a corrupt fragment in a read-only archive without committing a partial index', async () => {
+  const { store, root } = await setup();
+  const items = Array.from({ length: 100 }, () => feature().item);
+  await store.save(items, defaultSettings);
+  const index = await readFile(store.path, 'utf8');
+  const { id, hash } = JSON.parse(index).entries[45];
+  const file = join(root, sessionDirectory(id), 'state-' + hash + '.json');
+  await writeFile(file, '{}');
+  await expect(store.load()).rejects.toThrow('empreinte');
+  const list = await store.inspectArchive();
+  expect(list.readable.map((f) => f.id)).toEqual(items.filter((f) => f.id !== id).map((f) => f.id));
+  expect(list.unreadable).toEqual([id]);
+  expect((await store.inspectArchive(id)).preview).toBeUndefined();
+  expect((await store.inspectArchive(items[0].id)).preview).toContain('Title');
+  expect((await store.inspectArchive('../state.json')).readable).toEqual([]);
+  expect(await readFile(store.path, 'utf8')).toBe(index);
+  expect(await readFile(file, 'utf8')).toBe('{}');
+  await expect(store.load()).rejects.toThrow('empreinte');
+});

@@ -696,7 +696,7 @@ export function Statistics({
                 </Panel>
                 <Panel
                   title="Les modèles au travail"
-                  subtitle="Modèle communiqué par la tentative, sinon modèle demandé enregistré au lancement. Les appels internes ne sont pas comptés séparément."
+                  subtitle="Chaque modèle reçoit sa part mesurée. Une tentative partagée apparaît dans chaque modèle concerné et une seule fois dans le total."
                 >
                   <select
                     aria-label="Mesure par modèle"
@@ -949,9 +949,8 @@ export function Statistics({
               </li>
               <li>
                 Les crédits utilisent une seule fois le dernier total mesuré de chaque tentative.
-                Les journaux, révisions et ventilations par modèle ne sont pas ajoutés à nouveau. Le
-                graphique attribue le total au modèle de la tentative, même si elle utilise
-                plusieurs modèles.
+                Les journaux, révisions et ventilations par modèle ne sont pas ajoutés à nouveau.
+                Les parts sans attribution fiable apparaissent sous « Non communiqué ».
               </li>
               <li>
                 {measurement(data.credits)} pour les crédits. « — » signifie inconnu ; 0 signifie un

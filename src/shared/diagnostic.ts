@@ -153,7 +153,15 @@ export type DiagnosticCommand =
   | { action: 'bookmark'; eventId: string; value: boolean }
   | { action: 'saveQuery'; id?: string; name: string; query: LogQuery }
   | { action: 'deleteQuery'; id: string }
-  | { action: 'export'; query: LogQuery; format: 'jsonl' | 'csv' }
+  | {
+      action: 'export';
+      query: LogQuery;
+      format: 'jsonl' | 'csv';
+      original?: boolean;
+      expectedTotal?: number;
+      /** Exact selection, including events outside the current filter. */
+      eventIds?: string[];
+    }
   | { action: 'cancel'; targetId: string };
 export interface DiagnosticMessage {
   type: 'diagnostic';

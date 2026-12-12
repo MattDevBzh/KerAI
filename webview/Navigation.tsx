@@ -148,12 +148,14 @@ export function StudioNavigation({
   devopsUnread,
   header,
   footer,
+  sessionResults,
   railFooter,
   collapsed,
   onExpand,
 }: {
   header: ReactNode;
   footer: ReactNode;
+  sessionResults?: ReactNode;
   railFooter: ReactNode;
   collapsed: boolean;
   onExpand: () => void;
@@ -267,6 +269,7 @@ export function StudioNavigation({
                 Aucun écran. Essayez un autre mot.
               </p>
             ))}
+          {search && sessionResults}
           {navigationGroups.map((group) => (
             <div
               className="nav-group-pages"

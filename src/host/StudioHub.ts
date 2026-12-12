@@ -37,6 +37,9 @@ export class StudioHub extends EventEmitter {
   ) {
     super();
   }
+  failedToLoad(id: string) {
+    return this.statuses[id]?.status === 'error';
+  }
   async entry(id?: string): Promise<HubEntry> {
     if (this.disposing) await this.disposing;
     const key = id ?? this.catalog.state.selectedProjectIds[0] ?? 'empty';

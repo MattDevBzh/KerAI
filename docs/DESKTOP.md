@@ -29,13 +29,29 @@ Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du
 
 Dans les réglages natifs, clique sur **Vérifier les outils et le compte** pour contrôler les chemins trouvés et l’état du compte Copilot. Pour autoriser ce diagnostic à démarrer le CLI, utilise **Confiance → Autoriser**. Si le CLI démarre sans retrouver le compte, connecte-toi puis relance le diagnostic. Le **Journal de KerAI** est accessible dans le menu **Fenêtre** et indique les erreurs du lanceur.
 
+### Installation dédiée facultative
+
+Le CLI lancé en arrière-plan peut différer de celui du terminal. Vérifie `copilot --no-auto-update --version` et compare le chemin, la version et le protocole au diagnostic de KerAI. Un protocole incompatible requiert un changement de binaire avant toute reconnexion. Un chemin renseigné manuellement reste prioritaire.
+
+Pour isoler la version de référence de Homebrew ou d’une installation globale, exécute cette commande dans un terminal macOS ou PowerShell si npm est disponible.
+
+```sh
+npm install --prefix "$HOME/.kerai/cli/1.0.125" --save-exact --ignore-scripts @github/copilot@1.0.125
+```
+
+Repasse sur la détection automatique. KerAI cherchera d’abord le binaire natif de cette installation, puis le PATH et les emplacements usuels. Tu peux aussi choisir un chemin absolu dans les réglages. L’application ne met pas à jour cette installation dédiée.
+
+### Consultation de secours
+
+Si un projet connu et approuvé ne charge plus ses sessions, ouvre **Réglages → Espaces de travail → Consulter … en lecture seule**. La liste distingue les sessions consultables des fragments en erreur. Sélectionne une session pour lire les derniers livrables enregistrés. Cette vue n’active ni le projet ni les agents et ne répare aucun fichier. Elle exige un index de version 17 encore lisible.
+
 ## Poste de dev
 
 **Applications → Poste de dev** réunit les projets locaux, VS Code/Visual Studio, Git Extensions, les services avec profils et les conteneurs Docker ou Podman. [Configuration et limites](WORKSTATION.md).
 
-## Passer à la version 2.7.1
+## Mettre à jour KerAI
 
-Ferme KerAI, installe la nouvelle version, puis mets Copilot CLI à jour avec son gestionnaire habituel. Pour une installation npm : `npm install -g @github/copilot@latest`. Vérifie `copilot --version`, puis utilise **Vérifier les outils et le compte** dans KerAI. Le SDK intégré est `@microsoft/copilot-sdk` 2.0.9 ; le CLI reste un outil installé sur ta machine.
+Ferme KerAI, installe la nouvelle version, puis mets Copilot CLI à jour avec son gestionnaire habituel. Pour une installation npm : `npm install -g @github/copilot@latest`. Vérifie `copilot --no-auto-update --version`, puis utilise **Vérifier les outils et le compte** dans KerAI. Le SDK intégré est `@microsoft/copilot-sdk` 2.0.12. Le CLI reste un outil installé sur ta machine.
 
 Les sessions, modèles Canvas et fichiers personnels existants sont conservés. Le catalogue Atelier 2 est conçu pour repartir à neuf : les anciens profils et équipes personnalisés ne sont pas convertis et gardent leur priorité. Sauvegarde-les avant de repartir de zéro. Une ancienne tentative dont le mode de contexte n’était pas explicite repart avec l’aperçu actuel au lieu de réinjecter son ancien contexte implicite. Les nouvelles « petites modifications » commencent par un mini-plan à approuver. Les anciennes sessions libres gardent leur fonctionnement.
 

@@ -1,12 +1,14 @@
-import { access, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { access, realpath, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { join, posix, win32 } from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { redact } from './process';
+
+export const referenceCli = '1.0.125';
 
 export interface CopilotExecutable {
   cliPath: string;
-  cliSource: 'configured' | 'path' | 'user-install';
+  cliSource: 'configured' | 'path' | 'user-install' | 'kerai';
 }
 
 /** The terminal integration is an interactive bootstrapper, not the headless CLI. */
@@ -41,6 +43,22 @@ export async function resolveCopilotExecutable(
     if (root && paths.isAbsolute(root))
       candidates.push({ directory: paths.join(root, ...segments), source: 'user-install' });
   };
+  // Explicitly installed for KerAI, outside the project. Use the native binary:
+  // a desktop launched from the dock does not necessarily inherit Node's PATH.
+  const home = variable(windows ? 'USERPROFILE' : 'HOME');
+  if (home && paths.isAbsolute(home))
+    candidates.unshift({
+      directory: paths.join(
+        home,
+        '.kerai',
+        'cli',
+        referenceCli,
+        'node_modules',
+        '@github',
+        `copilot-${platform}-${process.arch}`,
+      ),
+      source: 'kerai',
+    });
   if (windows) {
     add(variable('APPDATA'), 'npm');
     add(variable('LOCALAPPDATA'), 'GitHubCopilotCLI');
@@ -174,6 +192,28 @@ export class CopilotLaunch {
     } catch {
       return undefined;
     }
+  }
+
+  async physicalPath() {
+    return realpath(this.executable).catch(() => this.executable);
+  }
+
+  /** Only on failed negotiation. No shell, inherited prompts, installs or auto-update. */
+  async headlessVersion(signal: AbortSignal): Promise<string | undefined> {
+    if (signal.aborted || /\.(?:cmd|bat|[cm]?js)$/i.test(this.executable)) return;
+    const env = { ...process.env };
+    delete env.NODE_OPTIONS;
+    delete env.ELECTRON_RUN_AS_NODE;
+    return new Promise((resolve) => {
+      execFile(
+        this.executable,
+        ['--no-auto-update', '--version'],
+        { env, signal, cwd: this.directory, timeout: 2500, maxBuffer: 16384, windowsHide: true },
+        (err, out) => {
+          resolve(err ? undefined : /\b(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?!\d)/.exec(out)?.[1]);
+        },
+      );
+    });
   }
 
   async failure(error: unknown): Promise<Error> {

@@ -1,24 +1,26 @@
-# Architecture — Feature Studio
+# Architecture de KerAI
 
-État de référence : v1.32.0, avec le [découpage consolidé](CONSOLIDATION.md). Le stockage des sessions est en version 12.
-
-Feature Studio est une extension locale VS Code : un webview React transmet des intentions validées à un hôte Node. Le moteur métier ne dépend ni de VS Code ni du CLI. Les contrats sont définis dans `src/shared/types.ts`, `src/shared/evolutions.ts`, `src/shared/collaboration.ts`, `src/shared/workspaces.ts`, `src/shared/profiles.ts`, `src/shared/quality.ts` et `src/shared/devops.ts` ; le host conserve l'autorité sur les exécutions, permissions et écritures.
+KerAI partage le même moteur et la même interface React entre l’application Electron et l’extension VS Code. Chaque hôte fournit ses fenêtres, le stockage des secrets et les contrôles de confiance. `StudioRuntime` valide les intentions reçues. Le moteur, les budgets et les validations restent indépendants de l’éditeur et du CLI. Les contrats se trouvent dans `src/shared`.
 
 ```mermaid
 flowchart LR
     UI[Webview React] -->|messages validés| VS[Extension VS Code]
-    VS --> Service[StudioService]
+    UI -->|IPC| Desktop[Electron]
+    VS --> Runtime[StudioRuntime]
+    Desktop --> Runtime
+    Runtime --> Hub[StudioHub]
+    Hub --> Service[StudioService]
     Service --> Core[Moteur, contexte, budgets, validation, autopilote]
-    Service --> Store[Store JSON v12]
+    Service --> Store[Store JSON v17]
     Service --> GitSpace[FeatureWorkspace]
     GitSpace --> Git[Git local / worktree frère]
     GitSpace --> Points[Objets SHA-256 et manifestes privés]
     Service --> Registry[AgentRegistry]
     Service --> Quality[QualityRunner / preuves et médias locaux]
-    VS --> DevOps[DevOpsController]
+    Runtime --> DevOps[DevOpsController]
     DevOps --> Delivery[DeliveryService / Git confirmé]
     DevOps --> Boards[AzureDevOps / API authentifiée]
-    DevOps --> Secrets[SecretStorage VS Code]
+    DevOps --> Secrets[Coffre de l’hôte]
     Service --> Adapter[CopilotCliAdapter]
     Adapter -->|SDK / JSON-RPC| CLI[Copilot CLI local]
     CLI --> Native[Outils natifs et demandes de permission]
@@ -41,7 +43,7 @@ flowchart LR
 | `src/core/context.ts`           | Sélection locale de mémoire, compilation du prompt, aperçu et empreinte de lancement                                                               |
 | `src/core/budgets.ts`           | Agrégats de consommation mesurée et blocage entre tentatives                                                                                       |
 | `src/core/validation.ts`        | Critères, commentaires et preuves nécessaires à une approbation                                                                                    |
-| `src/core/store.ts`             | État v12 validé, migrations des versions antérieures, sauvegarde atomique et récupération                                                          |
+| `src/core/store.ts`             | État v17 validé, migrations des versions antérieures, sauvegarde atomique et récupération                                                          |
 | `src/core/registry.ts`          | Catalogue embarqué/utilisateur/projet, priorités, versions, sauvegardes avec révision attendue, YAML strict, installation additive du kit          |
 | `src/core/evolutionSchemas.ts`  | Schémas des contextes, MCP, budgets, pilote, preuves, relectures et mémoire                                                                        |
 | `src/core/workspaceSchemas.ts`  | Schémas des liaisons worktree et métadonnées des points de restauration                                                                            |
@@ -83,7 +85,9 @@ Une question peut suspendre l'agent en cours via une demande humaine. Le pilote 
 
 ## Persistance et reprise
 
-`state.json` utilise le schéma **12** comme index léger des états de session, réglages et mémoire. Chaque état est un fichier immuable sous `sessions/<empreinte-id>/state-<empreinte-contenu>.json`, vérifié avant lecture. Tous les fichiers de session sont durables avant publication atomique de l’index ; les versions devenues inutiles sont ensuite collectées. Les versions 0 à 11 migrent en conservant leurs données connues ; depuis la version 5, l’index référence des fichiers de session séparés. Les historiques, contextes, preuves, relectures, worktrees, checkpoints, versions éditoriales, corrections et décision finale humaine restent conservés. Un binaire ne prenant pas en charge la version 12 refuse ce stockage. Une version inconnue ou un JSON invalide est rejeté en préservant l’original.
+Les fragments immuables sont lus par lots de quatre. Le chargement normal exige un ensemble valide avant de démarrer le moteur. En cas d’erreur dans un projet connu et approuvé, la consultation de secours lit séparément les fragments du schéma 17. Elle contrôle leurs empreintes, leur identité et leur arbre, écarte les suppressions en cours et limite chaque aperçu à 250 000 caractères. Elle ne modifie aucun fichier. Un index illisible reste bloquant.
+
+`state.json` utilise le schéma **17** comme index léger des états de session, réglages et mémoire. Chaque état est un fichier immuable sous `sessions/<empreinte-id>/state-<empreinte-contenu>.json`, vérifié avant lecture. Tous les fichiers de session sont durables avant publication atomique de l’index ; les versions devenues inutiles sont ensuite collectées. Les versions 0 à 11 migrent en conservant leurs données connues ; depuis la version 5, l’index référence des fichiers de session séparés. Les historiques, contextes, preuves, relectures, worktrees, checkpoints, versions éditoriales, corrections et décision finale humaine restent conservés. Un binaire ne prenant pas en charge la version 12 refuse ce stockage. Une version inconnue ou un JSON invalide est rejeté en préservant l’original.
 
 `src/shared/collaboration.ts` calcule la fermeture des corrections et une clé d’état relu, utilisables dans le webview et le host. Cette clé sert à refuser les sauvegardes et décisions obsolètes ; elle ne constitue pas une preuve d’exécution. Les anciennes versions et remarques d’un cycle sont des instantanés de diagnostic, séparés des livrables actuellement approuvés. Une modification du besoin coupe la reprise de l’ancienne conversation et des anciennes réponses. Les notes issues d’un compte rendu sont liées à sa révision.
 
@@ -165,7 +169,7 @@ Les invalidations effacent le choix courant concerné, conservent son historique
 
 Le thème et le QG utilisent les réglages personnels de VS Code ; la découverte Dragon Ball utilise `globalState`. L’hôte valide les messages et accuse les sauvegardes. Les composants React conservent le dernier choix confirmé en cas d’erreur et ne changent ni les profils ni les décisions métier. Le QG projette les états de chaque intervention, notamment les questions et choix humains, les passages facultatifs et l’identité réellement exécutée.
 
-La v1.13 avait introduit le stockage v6 pour les décisions facultatives. Le stockage actuel est en version 12 ; les migrations préservent ces décisions et leur historique. Les trophées et préférences de récompense disposent de leurs registres distincts. Le contrôle du VSIX vérifie les commandes hôte/interface et les assets publics avant publication.
+La v1.13 avait introduit le stockage v6 pour les décisions facultatives. Le stockage actuel est en version 17 ; les migrations préservent ces décisions et leur historique. Les trophées et préférences de récompense disposent de leurs registres distincts. Le contrôle du VSIX vérifie les commandes hôte/interface et les assets publics avant publication.
 
 ## Transport et chargement des écrans (1.32.0)
 

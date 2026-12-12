@@ -3,7 +3,7 @@ import type { AgentProfile, Attempt, Feature } from '../shared/types';
 import type { StudioProject } from '../shared/projects';
 import type { StatsFilters, StatsGrain } from '../shared/statistics';
 import { sessionProjects } from '../shared/sessionList';
-import { effectiveModel } from './analytics';
+import { modelShares, usageEntries } from './analytics';
 import { toCredits } from '../shared/credits';
 
 export const localDay = (date: Date): string =>
@@ -130,15 +130,7 @@ export function analyzeStatistics(
           ? !feature.projects?.length
           : feature.projects?.some((project) => project.id === filters.project))),
   );
-  const records = scoped
-    .flatMap((feature) =>
-      allFeatures([feature])
-        .flatMap((f) => f.steps)
-        .flatMap((step) =>
-          step.attempts.map((attempt, index) => ({ feature, step, attempt, index })),
-        ),
-    )
-    .filter(({ attempt }) => inRange(attempt.startedAt));
+  const records = usageEntries(scoped).filter(({ attempt }) => inRange(attempt.startedAt));
   const created = scoped.filter((feature) => inRange(feature.createdAt));
   const completed = scoped.filter(
     (feature) => feature.status === 'completed' && inRange(feature.finalValidation?.at),
@@ -237,7 +229,8 @@ export function analyzeStatistics(
     add(item.credits, attemptCredits(attempt), attempt.usage?.incompleteCost);
     map.set(id, item);
   };
-  for (const { feature, step, attempt, index } of records) {
+  for (const entry of records) {
+    const { feature, step, attempt, index } = entry;
     const cost = attemptCredits(attempt);
     add(credits, cost, attempt.usage?.incompleteCost);
     add(duration, attemptDuration(attempt));
@@ -268,9 +261,10 @@ export function analyzeStatistics(
       attempt,
       profile?.avatar,
     );
-    const model = effectiveModel(attempt);
-    if (!attempt.usage?.model?.trim()) fallbackModels++;
-    group(modelGroups, model, model, feature, attempt);
+    if (!attempt.usage?.model?.trim() && !Object.keys(attempt.usage?.byModel ?? {}).length)
+      fallbackModels++;
+    for (const { model, usage } of modelShares(entry))
+      group(modelGroups, model, model, feature, { ...attempt, usage });
   }
   selected.forEach((feature) => states.set(feature.status, (states.get(feature.status) ?? 0) + 1));
   const rank = (groups: Map<string, StatsGroup>) =>

@@ -154,6 +154,7 @@ function mockRuntime() {
     start: vi.fn(async () => undefined),
     stop: vi.fn(async () => []),
     forceStop: vi.fn(async () => undefined),
+    getStatus: vi.fn(async () => ({ version: '1.0.125', protocolVersion: 4 })),
     getAuthStatus: vi.fn(async () => ({ isAuthenticated: true })),
     listModels: vi.fn(async (): Promise<Model[]> => []),
     createSession: vi.fn(async (value: CreateSessionOptions) => {

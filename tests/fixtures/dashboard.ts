@@ -102,8 +102,15 @@ export async function installDashboardHost(page: Page, detached = false) {
         dashboardFixture: dashboard,
         studioFixture: state,
         acquireVsCodeApi: () => ({
-          getState: () => ({ view: 'dashboard', navigationVersion: 2 }),
-          setState() {},
+          getState: () => ({
+            view: 'dashboard',
+            navigationVersion: 2,
+            dashboardVisits: JSON.parse(sessionStorage.getItem('visits') ?? '{}'),
+          }),
+          setState(value: { dashboardVisits?: Record<string, number> }) {
+            if (value.dashboardVisits)
+              sessionStorage.setItem('visits', JSON.stringify(value.dashboardVisits));
+          },
           postMessage(message: ClientMessage) {
             messages.push(message);
             if (message.type === 'ready')

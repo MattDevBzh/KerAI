@@ -127,3 +127,28 @@
 .first-session-guide p {
   color: var(--muted);
 }
+.starter-hint {
+  grid-column: 1/-1;
+  font-size: 12px;
+  line-height: 1.55;
+  border-top: 1px solid var(--border);
+  padding-block: 5px;
+}
+.starter-hint summary {
+  cursor: pointer;
+  color: var(--lavender);
+  font-weight: 600;
+}
+.starter-hint > div,
+.starter-hint p,
+.starter-hint small {
+  margin-top: 7px;
+  display: block;
+}
+.starter-hint p,
+.starter-hint small {
+  color: var(--muted);
+}
+.starter-hint button {
+  white-space: normal;
+}

@@ -11,6 +11,21 @@ export function redactLogExcerpt(value: string) {
       '[MASQUÉ]',
     );
 }
+// Allowlist exported columns. Omit raw payload, custom fields, internal IDs and signature.
+export function maskedLogEvent(e: LogEvent) {
+  return {
+    timestamp: e.timestamp,
+    level: e.level,
+    server: redactLogExcerpt(e.server),
+    service: redactLogExcerpt(e.service),
+    category: redactLogExcerpt(e.category),
+    traceId: redactLogExcerpt(e.traceId),
+    file: redactLogExcerpt(e.file.split(/[\\/]/).at(-1) ?? ''),
+    line: e.line,
+    endLine: e.endLine,
+    message: redactLogExcerpt(e.message),
+  };
+}
 export function logAnalysisDraft(events: LogEvent[]) {
   const chunks = [
     'Analyser les journaux ci-dessous et proposer les vérifications utiles avant toute correction.',

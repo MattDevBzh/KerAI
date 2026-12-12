@@ -1,3 +1,4 @@
+import { StarterHint } from './StarterHint';
 import { SelectionActions } from './SelectionActions';
 import { SessionGitPreparation, type GitSelection } from './SessionGitPreparation';
 import { DocumentImport } from './DocumentImport';
@@ -128,6 +129,13 @@ function CreateForm({
   const [permissionMode, setPermissionMode] = useState<NativePermissionMode>(
     draftSeed?.permissionMode ?? 'manual',
   );
+  function chooseStarter(id: SessionStarterId) {
+    setStarter(id);
+    setPairMode(id === 'single');
+    if (id === 'single') setProgression('guided');
+    persistView({ sessionStarter: id });
+    setIsolated(id !== 'code-review' && Boolean(state.workspace.canIsolate));
+  }
   const [projectPending, setProjectPending] = useState(false);
   const [ids, setIds] = useState(
     draftSeed?.projectIds ?? state.projectCatalog?.selectedProjectIds ?? [],
@@ -395,15 +403,7 @@ function CreateForm({
                       value={choice.id}
                       checked={starter === choice.id}
                       disabled={!available}
-                      onChange={() => {
-                        setStarter(choice.id);
-                        setPairMode(choice.id === 'single');
-                        if (choice.id === 'single') setProgression('guided');
-                        persistView({ sessionStarter: choice.id });
-                        setIsolated(
-                          choice.id !== 'code-review' && Boolean(state.workspace.canIsolate),
-                        );
-                      }}
+                      onChange={() => chooseStarter(choice.id)}
                     />
                     <span>
                       <strong>{choice.label}</strong>
@@ -421,11 +421,7 @@ function CreateForm({
                 value={['single', 'bugfix', 'feature'].includes(starter) ? '' : starter}
                 onChange={(event) => {
                   if (!event.target.value) return;
-                  const value = event.target.value as SessionStarterId;
-                  setStarter(value);
-                  setPairMode(false);
-                  persistView({ sessionStarter: value });
-                  setIsolated(value !== 'code-review' && Boolean(state.workspace.canIsolate));
+                  chooseStarter(event.target.value as SessionStarterId);
                 }}
               >
                 <option value="">Relecture, audit, présentation, équipe personnalisée…</option>
@@ -451,6 +447,7 @@ function CreateForm({
                   : `Équipe : ${workflow.steps.map((step) => step.name).join(' → ')}. Chaque résultat reste à valider.`}
               </p>
             )}
+            <StarterHint title={title} state={state} dispatch={dispatch} choose={chooseStarter} />
             {invalidStarter && (
               <p role="alert">
                 Cette équipe ou un de ses agents n’est plus disponible. Choisissez un autre parcours

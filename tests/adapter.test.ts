@@ -625,6 +625,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
   });
   it('uses conversation overrides with no tools and preserves conversational Markdown', async () => {
     fake.session.rpc.tools.getCurrentMetadata.mockResolvedValue({ tools: [] });
+    fake.client.getStatus.mockResolvedValueOnce({ version: '1.0.125', protocolVersion: 4 });
     const request = input();
     request.mode = 'discussion';
     request.step.model = 'gpt-test';
@@ -633,7 +634,7 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     const result = await adapter.run(request, callbacks, new AbortController().signal);
     expect(fake.config).toMatchObject({
       model: 'gpt-test',
-      tools: { availableTools: [], definitions: [] },
+      tools: { availableTools: [], definitions: [], programmaticToolCalling: { enabled: false } },
       inference: { reasoningEffort: 'high' },
       mcp: { servers: {} },
       skills: { enabled: false },
@@ -936,6 +937,24 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       '--disable-builtin-mcps',
       '--disallow-temp-dir',
     ]);
+  });
+  it('distinguishes a protocol error from an authentication problem before sending', async () => {
+    fake.client.start.mockRejectedValueOnce(
+      new Error(
+        'SDK protocol version mismatch: SDK supports versions 4-4, but server reports version 3.',
+      ),
+    );
+    const status = await adapter.check();
+    expect(status).toMatchObject({
+      state: 'unavailable',
+      cliSource: 'configured',
+      protocolVersion: 3,
+      protocolMismatch: true,
+    });
+    expect(status.error).toContain('--no-auto-update --version');
+    expect(status.authenticated).toBeUndefined();
+    expect(fake.client.getAuthStatus).not.toHaveBeenCalled();
+    expect(fake.session.send).not.toHaveBeenCalled();
   });
   it('keeps the resolved CLI path visible when authentication or startup fails', async () => {
     fake.client.getAuthStatus.mockResolvedValueOnce({ isAuthenticated: false, login: '' });
@@ -1281,6 +1300,29 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     );
     expect(order.slice(0, 2)).toEqual(['usage', 'event']);
     expect(fake.session.abort).toHaveBeenCalled();
+  });
+  it('preserves unknown costs and partial credit subtotals by model', async () => {
+    fake.setOnSend(() => {
+      fake.emit('assistant.usage', {
+        model: 'A',
+        aiCreditsStatus: 'unavailable',
+        copilotUsage: { totalNanoAiu: 0 },
+      });
+      fake.emit('assistant.usage', {
+        model: 'B',
+        aiCreditsStatus: 'partial',
+        copilotUsage: { totalNanoAiu: 7 },
+      });
+      fake.emit('assistant.message', { messageId: 'answer', content: 'Livrable' });
+      fake.emit('session.idle', {});
+    });
+    const result = await adapter.run(input(), callbacks, new AbortController().signal);
+    expect(result.usage?.byModel?.A.cost).toBeUndefined();
+    expect(result.usage).toMatchObject({
+      cost: 7,
+      incompleteCost: true,
+      byModel: { A: { incompleteCost: true }, B: { cost: 7, incompleteCost: true } },
+    });
   });
   it('keeps incomplete accounting markers after later complete usage events', async () => {
     callbacks.onUsage = vi.fn();

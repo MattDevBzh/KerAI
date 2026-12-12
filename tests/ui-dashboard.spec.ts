@@ -104,3 +104,24 @@ for (const width of [1440, 1100, 820, 390])
         fullPage: true,
       });
   });
+test('la visite précédente conserve les arbitrages et ouvre uniquement la session choisie', async ({
+  page,
+}, info) => {
+  await installDashboardHost(page);
+  await expect(page.locator('.dashboard-visit')).toContainText('À reprendre');
+  await page.reload();
+  const visit = page.locator('.dashboard-visit');
+  await expect(visit).toContainText('Depuis ma dernière visite');
+  await visit.locator('summary').click();
+  await expect(visit.getByRole('button').first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath('reprise.png') });
+  await visit.getByRole('button').first().click();
+  await expect
+    .poll(async () => (await messages(page)).filter((m) => m.type === 'dashboardOpen'))
+    .toHaveLength(1);
+  expect(
+    (await messages(page)).some((m) =>
+      ['approveStep', 'runStep', 'createFeature'].includes(m.type),
+    ),
+  ).toBe(false);
+});

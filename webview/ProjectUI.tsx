@@ -233,6 +233,93 @@ function ProjectRow({
   );
 }
 
+function ArchiveReader({ project, dispatch }: { project: StudioProject; dispatch: Dispatch }) {
+  const request = useRef('');
+  const [archive, setArchive] = useState<import('../src/shared/projects').ProjectArchive>();
+  const [preview, setPreview] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(
+    () =>
+      subscribe((message) => {
+        if (message.type !== 'projectResult' || message.requestId !== request.current) return;
+        setBusy(false);
+        if (message.error) setError(message.error);
+        else if (message.archive?.preview !== undefined) setPreview(message.archive.preview);
+        else if (!archive) setArchive(message.archive);
+        else setError('Cette session n’est plus consultable. Relancez la lecture de l’index.');
+      }),
+    [archive],
+  );
+  function read(featureId?: string) {
+    request.current = crypto.randomUUID();
+    setError('');
+    setPreview('');
+    setBusy(true);
+    if (!featureId) setArchive(undefined);
+    dispatch({
+      type: 'inspectProjectArchive',
+      projectId: project.id,
+      requestId: request.current,
+      featureId,
+    });
+  }
+  return (
+    <div className="archive-reader">
+      <button type="button" className="button secondary" disabled={busy} onClick={() => read()}>
+        Consulter {project.name} en lecture seule
+      </button>
+      {busy && <p role="status">Vérification des fichiers…</p>}
+      {error && <p role="alert">{error}</p>}
+      {archive && (
+        <>
+          <p>
+            {archive.readable.length} session(s) consultable(s) · {archive.unreadable.length}{' '}
+            illisible(s). Les derniers livrables sont affichés sans exécution ni restauration.
+          </p>
+          {!!archive.unreadable.length && (
+            <details>
+              <summary>Identifiants illisibles</summary>
+              {archive.unreadable.map((id) => (
+                <p key={id}>{id}</p>
+              ))}
+            </details>
+          )}
+          <select
+            aria-label="Session à consulter"
+            disabled={busy}
+            defaultValue=""
+            onChange={(e) => read(e.target.value)}
+          >
+            <option disabled value="">
+              Choisir une session
+            </option>
+            {archive.readable.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.title} · {new Date(f.updatedAt).toLocaleString('fr-FR')}
+              </option>
+            ))}
+          </select>
+          {preview && <pre tabIndex={0}>{preview}</pre>}
+          <button
+            className="text-button"
+            type="button"
+            onClick={() => {
+              request.current = '';
+              setArchive(undefined);
+              setPreview('');
+              setBusy(false);
+              setError('');
+            }}
+          >
+            Fermer la consultation
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ProjectSettings({
   state,
   dispatch,
@@ -284,6 +371,11 @@ export function ProjectSettings({
           {catalog.errors.join(' ')}
         </p>
       )}
+      {catalog.projects
+        .filter((p) => !p.hidden && catalog.loading?.[p.id]?.status === 'error')
+        .map((project) => (
+          <ArchiveReader key={project.id} project={project} dispatch={dispatch} />
+        ))}
       <div className="project-window-actions">
         <Monitor size={22} />
         <div>

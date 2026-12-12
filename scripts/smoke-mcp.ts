@@ -269,7 +269,7 @@ if (!executionUnavailable) {
 const proof = {
   checkedAt: new Date().toISOString(),
   cliVersion: status.version,
-  sdkVersion: '2.0.9',
+  sdkVersion: '2.0.12',
   authentication: { state: status.state, authenticated: status.authenticated },
   fixtureOnly: true,
   modelPromptsSent,
@@ -300,7 +300,7 @@ const proof = {
   ],
   sources: [
     'https://docs.github.com/en/copilot/how-tos/copilot-sdk/features/hooks',
-    'https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/README.md',
+    'https://github.com/microsoft/copilot-sdk/blob/v2.0.12/nodejs/README.md',
   ],
   catalog,
   evidence,

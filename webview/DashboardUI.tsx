@@ -1,5 +1,6 @@
 import { progressLabel } from '../src/shared/optionalSteps';
-import { useEffect, useId, useRef, useState } from 'react';
+import { lastDashboardVisit, recordDashboardVisit } from './bridge';
+import { useEffect, useId, useRef, useState, useMemo } from 'react';
 import { DashboardSecret, DragonBalls } from './SecretThemes';
 import { useThemeAppearance } from './ThemePicker';
 import {
@@ -138,6 +139,109 @@ export function DashboardWindow() {
   );
 }
 
+function VisitSummary({
+  studio,
+  projects,
+  scope,
+  open,
+}: {
+  studio: StudioState;
+  projects: string[];
+  scope: string;
+  open: (feature: Feature, step?: string) => void;
+}) {
+  const [since] = useState(() => lastDashboardVisit(scope));
+  const [limit, setLimit] = useState(5);
+  useEffect(() => recordDashboardVisit(scope), [scope]);
+  const rows = useMemo(() => {
+    const waiting = studio.humanRequests ?? [];
+    return studio.features
+      .flatMap((feature) => {
+        if (
+          feature.archived ||
+          (projects.length && !feature.projects?.some((p) => projects.includes(p.id)))
+        )
+          return [];
+        const request = waiting.find((r) => r.featureId === feature.id);
+        const attention = !!request || dashboardAttention(feature);
+        const changed = since !== undefined && Date.parse(feature.updatedAt) > since;
+        if (!attention && !changed) return [];
+        const step =
+          feature.steps.find(
+            (s) => s.id === (request?.stepId ?? feature.optionalRequest?.stepId),
+          ) ??
+          feature.steps.find((s) =>
+            ['waiting_input', 'failed', 'interrupted', 'stale', 'awaiting_review'].includes(
+              s.status,
+            ),
+          ) ??
+          currentDashboardStep(feature);
+        const reason = request
+          ? 'Réponse attendue'
+          : feature.optionalRequest
+            ? 'Étape facultative'
+            : feature.status === 'awaiting_final_validation'
+              ? 'Validation finale'
+              : feature.status === 'completed'
+                ? 'Terminée'
+                : step
+                  ? labels[step.status]
+                  : 'Mise à jour';
+        return [{ feature, step, attention, changed, reason }];
+      })
+      .sort(
+        (a, b) =>
+          Number(b.attention) - Number(a.attention) ||
+          b.feature.updatedAt.localeCompare(a.feature.updatedAt),
+      );
+  }, [since, studio.features, studio.humanRequests, projects]);
+  const updated = rows.filter((row) => row.changed).length;
+  return (
+    <details className="dashboard-visit" open={updated > 0 || undefined}>
+      <summary>
+        <strong>{since ? 'Depuis ma dernière visite' : 'À reprendre'}</strong>
+        <span>
+          {rows.filter((row) => row.attention).length} à traiter
+          {since !== undefined && ' · ' + updated + ' session(s) modifiée(s)'}
+        </span>
+      </summary>
+      <small>
+        {since
+          ? 'Dernier passage le ' +
+            new Date(since).toLocaleString('fr-FR') +
+            '. Les décisions en attente restent visibles.'
+          : 'Premier passage dans cette vue. Les prochaines modifications apparaîtront ici.'}
+      </small>
+      {rows.slice(0, limit).map(({ feature, step, reason, changed }) => (
+        <button type="button" key={feature.id} onClick={() => open(feature, step?.id)}>
+          <span>
+            <strong>{feature.title}</strong>
+            <small>
+              {[
+                feature.projects?.[0]?.name,
+                step?.name,
+                new Date(feature.updatedAt).toLocaleString('fr-FR'),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </span>
+          <span>
+            {changed ? 'Nouveau · ' : ''}
+            {reason}
+            <ArrowUpRight size={14} />
+          </span>
+        </button>
+      ))}
+      {rows.length > limit && (
+        <button type="button" onClick={() => setLimit((n) => n + 10)}>
+          Voir la suite ({rows.length - limit})
+        </button>
+      )}
+    </details>
+  );
+}
+
 export function DashboardUI({
   studio,
   credits,
@@ -177,6 +281,7 @@ export function DashboardUI({
   };
   const open = (feature: Feature, stepId?: string) =>
     dispatch({ type: 'dashboardOpen', featureId: feature.id, stepId });
+  const visitScope = JSON.stringify([studio.workspace.path, ...config.projectIds.slice().sort()]);
   const projects = studio.projectCatalog?.projects.filter((p) => !p.hidden) ?? [];
   return (
     <div className={`page overview-page ${detached ? 'control-mode' : ''}`}>
@@ -282,6 +387,15 @@ export function DashboardUI({
           <RefreshCw size={15} /> Actualiser
         </button>
       </div>
+      {!detached && (
+        <VisitSummary
+          key={visitScope}
+          scope={visitScope}
+          studio={studio}
+          projects={config.projectIds}
+          open={open}
+        />
+      )}
       {(error || state.error) && (
         <p className="dashboard-error" role="alert">
           {error || state.error}

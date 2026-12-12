@@ -130,7 +130,7 @@ async function setup(page: Page, theme: ThemeId = 'azure-clair', pickedPaths?: s
   ).toBeVisible();
   return { source, root, messages };
 }
-async function addSources(page: Page) {
+async function addSources(page: Page, count = 125) {
   await page.getByRole('button', { name: 'Ajouter mes premiers logs' }).click();
   const dialog = page.getByRole('dialog', { name: 'Ajouter des sources de logs' });
   await dialog.getByRole('button', { name: 'Choisir des fichiers' }).click();
@@ -138,8 +138,9 @@ async function addSources(page: Page) {
   await dialog.getByLabel('Nom de l’analyse').fill('Production · 8–9 décembre');
   await dialog.getByLabel('Serveur 2', { exact: true }).fill('worker-02');
   await dialog.getByRole('button', { name: 'Indexer les logs' }).click();
-  await expect(page.locator('.diagnostic-chart-stats')).toContainText('125');
-  await expect(page.getByRole('button', { name: 'Suivant', exact: true })).toBeEnabled();
+  await expect(page.locator('.diagnostic-chart-stats')).toContainText(String(count));
+  if (count > 100)
+    await expect(page.getByRole('button', { name: 'Suivant', exact: true })).toBeEnabled();
 }
 test('signale une sélection trop grande et conserve les chemins déjà renseignés', async ({
   page,
@@ -205,6 +206,31 @@ test('importe deux journées et serveurs, recherche tout l’index, corrèle et 
   await expect
     .poll(() => page.evaluate(() => (window as any).createdDiagnosticSession?.description))
     .toContain('hypothèses');
+});
+test('export de deux lignes sur cent, avec masquage par défaut et périmètre visible', async ({
+  page,
+}) => {
+  const { root, source } = await setup(page);
+  await writeFile(
+    source[0],
+    Array.from({ length: 98 }, (_, i) =>
+      JSON.stringify({ message: 'Diagnostic ' + i + ' token=secret-' + i, level: 'info' }),
+    ).join('\n') + '\n',
+  );
+  await addSources(page, 100);
+  const items = page.locator('tbody input[aria-label^="Sélectionner "]');
+  await items.nth(1).check();
+  await items.nth(2).check();
+  await page.locator('.diagnostic-result-toolbar').getByText('Exporter', { exact: true }).click();
+  const popover = page.locator('.diagnostic-export');
+  await expect(popover).toContainText('100 résultats filtrés');
+  await expect(popover.getByRole('checkbox')).not.toBeChecked();
+  await popover.getByRole('button', { name: 'Sélection (2) · JSONL' }).click();
+  await expect(page.getByRole('status')).toContainText('2 événements exportés');
+  const data = await readFile(path.join(root, 'diagnostic.jsonl'), 'utf8');
+  expect(data.trim().split('\n')).toHaveLength(2);
+  expect(data).not.toContain('secret-');
+  expect(data).not.toContain('"raw"');
 });
 test('filtres composés, période invalide, favoris, recherches enregistrées et export complet', async ({
   page,

@@ -373,6 +373,25 @@ describe('local log index', () => {
       }),
     ).toThrow();
   });
+  it('exports only masked fields by default and preserves explicit originals', async () => {
+    const { root, engine, file, ingest } = await fixture();
+    const log = await file(
+      'private.jsonl',
+      json('2026-12-01T10:00:00Z', 'token=hideMe', 'api', { hiddenInfo: 'fieldOnly' }),
+    );
+    await ingest([{ path: log }]);
+    for (const format of ['jsonl', 'csv'] as const) {
+      const target = path.join(root, 'masked.' + format);
+      await engine.export(emptyLogQuery, target, format, () => false);
+      const text = await readFile(target, 'utf8');
+      expect(text).toContain('MASQUÉ');
+      expect(text).not.toMatch(/hideMe|fieldOnly/);
+      if (format === 'jsonl') expect(JSON.parse(text)).not.toHaveProperty('raw');
+    }
+    const original = path.join(root, 'original.jsonl');
+    await engine.export(emptyLogQuery, original, 'jsonl', () => false, true);
+    expect(JSON.parse(await readFile(original, 'utf8')).raw).toContain('hideMe');
+  });
   it('persists saved queries and favourites, exports every filtered result safely and preserves precise values', async () => {
     const { root, engine, file, ingest, query } = await fixture();
     const p = await file(

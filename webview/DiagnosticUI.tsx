@@ -31,7 +31,7 @@ import {
   type LogQuery,
   type LogSearch,
 } from '../src/shared/diagnostic';
-import { logAnalysisDraft } from '../src/shared/logAnalysis';
+import { logAnalysisDraft, maskedLogEvent } from '../src/shared/logAnalysis';
 import type { ClientMessage } from '../src/shared/types';
 import { initialView, isHosted, persistView, subscribe } from './bridge';
 import { DiagnosticLevelsDialog } from './DiagnosticLevelsDialog';
@@ -100,6 +100,7 @@ export function DiagnosticUI({
     useState<Extract<DiagnosticCommand, { action: 'import' }>>();
   const [savedName, setSavedName] = useState<string>(),
     [selected, setSelected] = useState<LogEvent[]>([]);
+  const [original, setOriginal] = useState(false);
   const [columns, setColumns] = useState(initial?.columns ?? ['server', 'service']);
   useEffect(() => {
     if (!pendingImport) return;
@@ -1002,28 +1003,82 @@ export function DiagnosticUI({
                     <Sparkles size={15} />
                     Analyser la sélection
                   </button>
-                  <details className="diagnostic-popover">
+                  <details
+                    className="diagnostic-popover"
+                    onToggle={(e) => {
+                      if (!e.currentTarget.open) setOriginal(false);
+                    }}
+                  >
                     <summary>
                       <Download size={15} />
                       Exporter
                     </summary>
-                    <div>
-                      <button
-                        disabled={busy || !result?.total}
-                        onClick={() =>
-                          void perform({ action: 'export', query: applied, format: 'csv' })
-                        }
-                      >
-                        Tous les résultats · CSV
-                      </button>
-                      <button
-                        disabled={busy || !result?.total}
-                        onClick={() =>
-                          void perform({ action: 'export', query: applied, format: 'jsonl' })
-                        }
-                      >
-                        Tous les résultats · JSONL
-                      </button>
+                    <div className="diagnostic-export">
+                      <strong>{result?.total ?? 0} résultats filtrés · toutes les pages</strong>
+                      <small>
+                        Sélection · {selected.length} événement(s), tous filtres confondus
+                      </small>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={original}
+                          onChange={(e) => setOriginal(e.target.checked)}
+                        />
+                        Exporter les originaux sans masquage
+                      </label>
+                      {original ? (
+                        <small>
+                          Le JSONL inclut les données brutes. Vérifiez le contenu avant partage.
+                        </small>
+                      ) : (
+                        <>
+                          <small>
+                            Secrets reconnus masqués. Les champs libres et données brutes sont omis.
+                            Relisez le fichier avant partage.
+                          </small>
+                          {result?.events[0] && (
+                            <details>
+                              <summary>Aperçu du premier message de la page</summary>
+                              <pre>{maskedLogEvent(result.events[0]).message.slice(0, 500)}</pre>
+                            </details>
+                          )}
+                        </>
+                      )}
+                      {(['jsonl', 'csv'] as const).map((format) => (
+                        <div key={format}>
+                          {!!selected.length && (
+                            <button
+                              disabled={busy}
+                              onClick={() =>
+                                void perform({
+                                  action: 'export',
+                                  format,
+                                  original,
+                                  query: applied,
+                                  eventIds: selected.map((e) => e.id),
+                                  expectedTotal: selected.length,
+                                })
+                              }
+                            >
+                              Sélection ({selected.length}) · {format.toUpperCase()}
+                            </button>
+                          )}
+                          <button
+                            disabled={busy || querying || !result?.total}
+                            onClick={() =>
+                              void perform({
+                                action: 'export',
+                                format,
+                                original,
+                                query: applied,
+                                expectedTotal: result?.total,
+                              })
+                            }
+                          >
+                            Tous les résultats · {format.toUpperCase()}
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   </details>
                 </div>

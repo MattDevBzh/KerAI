@@ -1,3 +1,5 @@
+import { askStarter } from './StarterDecision';
+import { recordUsage } from './CopilotUsage';
 import { NAVIGATION_READ_TOOLS } from '../shared/navigation';
 import { proofTools } from './ProofTools';
 import { taskBoardTools } from './TaskBoardTools';
@@ -17,7 +19,7 @@ import type { NativeCitation } from '../shared/sdk';
 import { accountCredits, type AccountCredits } from '../shared/credits';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CopilotLaunch } from './CopilotLaunch';
+import { CopilotLaunch, referenceCli } from './CopilotLaunch';
 import { redact } from './process';
 import { z } from 'zod';
 import {
@@ -52,6 +54,7 @@ import {
   applyNativePermissions,
   decideNativePermission,
   probeNativeCapabilities,
+  manualToolCalls,
   verifyNativeCatalog,
   NativeActivityCollector,
 } from './NativeCopilot';
@@ -108,9 +111,7 @@ async function withSignal<T>(work: Promise<T>, signal: AbortSignal): Promise<T> 
     signal.removeEventListener('abort', handler);
   }
 }
-function numeric(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
-}
+
 const mayLeaveNativeProcesses = (tool: string) =>
   /^(?:bash|powershell|shell|task|(?:read|write|stop|list)_(?:bash|powershell))$/.test(tool);
 
@@ -457,9 +458,27 @@ export class CopilotCliAdapter implements AgentAdapter {
     }
   }
 
+  async suggestStarter(title: string, ids: import('../shared/sessionStarters').SessionStarterId[]) {
+    const controller = new AbortController();
+    this.runs.add(controller);
+    const timeout = setTimeout(() => controller.abort(), 30000);
+    let client: CopilotClient | undefined;
+    try {
+      client = await this.newClient();
+      await withSignal(client.start(), controller.signal);
+      const auth = await withSignal(client.getAuthStatus(), controller.signal);
+      if (!auth.isAuthenticated || controller.signal.aborted) throw Error('Copilot déconnecté.');
+      return await withSignal(askStarter(client, title, ids, controller.signal), controller.signal);
+    } finally {
+      clearTimeout(timeout);
+      this.runs.delete(controller);
+      if (client) await this.close(client);
+    }
+  }
+
   async check(): Promise<RuntimeStatus> {
     let client: CopilotClient | undefined;
-    let executable: Pick<RuntimeStatus, 'cliPath' | 'cliSource'> = {};
+    const executable: Omit<RuntimeStatus, 'state' | 'models'> = {};
     const controller = new AbortController();
     this.runs.add(controller);
     const timer = setTimeout(
@@ -469,10 +488,14 @@ export class CopilotCliAdapter implements AgentAdapter {
     try {
       client = await this.newClient();
       const launch = this.launches.get(client)!;
-      executable = { cliPath: launch.executable, cliSource: launch.source };
+      executable.cliPath = launch.executable;
+      executable.cliSource = launch.source;
+      executable.physicalPath = await launch.physicalPath();
       await withSignal(client.start(), controller.signal);
       const status = await withSignal(client.getStatus(), controller.signal);
-      if (status.protocolVersion < 4)
+      executable.version = status.version;
+      executable.protocolVersion = status.protocolVersion;
+      if (status.protocolVersion !== 4)
         throw new Error(`Protocole ${status.protocolVersion} incompatible : JSON-RPC v4 requis.`);
       const auth = await withSignal(client.getAuthStatus(), controller.signal);
       if (!auth.isAuthenticated)
@@ -482,11 +505,16 @@ export class CopilotCliAdapter implements AgentAdapter {
           version: status.version,
           authenticated: false,
           models: [],
-          error: `Copilot CLI doit être connecté. Exécute copilot login avec COPILOT_HOME=${join(this.options.storagePath, 'copilot-runtime')}, ou fournis un token via COPILOT_GITHUB_TOKEN dans l’environnement du processus VS Code.`,
+          error:
+            'CLI compatible. Connecte le compte avec copilot login dans le profil utilisé par KerAI puis relance la vérification.',
         };
       const models = await withSignal(client.listModels(), controller.signal);
       const native = await withSignal(
-        probeNativeCapabilities(client, join(this.options.storagePath, 'copilot-runtime')),
+        probeNativeCapabilities(
+          client,
+          join(this.options.storagePath, 'copilot-runtime'),
+          status.version,
+        ),
         controller.signal,
       );
       return {
@@ -507,11 +535,23 @@ export class CopilotCliAdapter implements AgentAdapter {
           })),
       };
     } catch (error) {
+      const failure = await this.runtimeError(error, client);
+      const message = errorMessage(error);
+      if (/protocol version mismatch|protocole \d+ incompatible/i.test(message)) {
+        const reported = /server reports version (\d+)/i.exec(message);
+        if (reported) executable.protocolVersion = Number(reported[1]);
+        const launch = client && this.launches.get(client);
+        if (launch && !this.options.clientFactory && !executable.version)
+          executable.version = await launch.headlessVersion(controller.signal);
+        executable.protocolMismatch = true;
+      }
       return {
         state: 'unavailable',
         ...executable,
         models: [],
-        error: (await this.runtimeError(error, client)).message,
+        error: executable.protocolMismatch
+          ? `CLI incompatible (protocole ${executable.protocolVersion ?? 'inconnu'}, 4 requis). Compte non vérifié. Contrôle le chemin avec --no-auto-update --version, puis choisis un CLI compatible (référence ${referenceCli}) ou mets à jour cette installation et relance le diagnostic.`
+          : failure.message,
       };
     } finally {
       clearTimeout(timer);
@@ -539,12 +579,17 @@ export class CopilotCliAdapter implements AgentAdapter {
       secrets = plan.secrets;
       client = await this.newClient(secrets);
       await withSignal(client.start(), controller.signal);
+      const { version } = await withSignal(client.getStatus(), controller.signal);
       session = await withSignal(
         client.createSession({
           sessionId: randomUUID(),
           workingDirectory: join(this.options.storagePath, 'copilot-runtime'),
           enableConfigDiscovery: false,
-          tools: { definitions: [], availableTools: [] },
+          tools: {
+            definitions: [],
+            availableTools: [],
+            ...manualToolCalls(version),
+          },
           mcp: { servers: plan.servers, oauthTokenStorage: 'in-memory' },
           instructions: { skipCustomInstructions: true, onDemandDiscovery: false },
           hooks: {
@@ -728,6 +773,7 @@ export class CopilotCliAdapter implements AgentAdapter {
       if (controller.signal.aborted) throw cancelled(controller.signal);
       connecting('Connexion au runtime Copilot isolé');
       await withSignal(client.start(), controller.signal);
+      const { version } = await withSignal(client.getStatus(), controller.signal);
       connecting('Vérification du compte Copilot');
       const auth = await withSignal(client.getAuthStatus(), controller.signal);
       if (!auth.isAuthenticated)
@@ -978,6 +1024,8 @@ export class CopilotCliAdapter implements AgentAdapter {
             defer: occasionalTool(t.name) ? 'auto' : 'never',
           })),
           search: { enabled: searchEnabled, deferThreshold: 1 },
+          // Keep the effective catalogue stable even if a runtime rollout opts users in.
+          ...manualToolCalls(version),
           availableTools: native ? [...nativeTools, ...allAllowed] : allAllowed,
           excludedTools: native
             ? ['task', 'web_search', ...(webTools.length ? [] : ['web_fetch'])]
@@ -1340,8 +1388,8 @@ export class CopilotCliAdapter implements AgentAdapter {
         if (controller.signal.aborted) throw cancelled(controller.signal);
         throw new Error(
           native
-            ? `Copilot natif indisponible avant tout prompt : ${errorMessage(error)} Couple de référence : SDK 2.0.9 et CLI 1.0.122. Vérifie la compatibilité de Feature Studio avec le CLI utilisé, puis relance le diagnostic.`
-            : `Exécution refusée avant tout prompt : confinement des outils non vérifiable. ${errorMessage(error)} SDK 2.0.9 ; MCP sélectionnés : ${input.mcpServers?.length ?? 0}. CLI : ${this.launches.get(client)?.executable ?? 'transport de test'}. Ce refus ne prouve pas que le CLI est trop ancien : conserve ce diagnostic pour identifier l’incompatibilité.`,
+            ? `Copilot natif indisponible avant tout prompt : ${errorMessage(error)} Couple de référence : SDK 2.0.12 et CLI 1.0.125. Vérifie la compatibilité de Feature Studio avec le CLI utilisé, puis relance le diagnostic.`
+            : `Exécution refusée avant tout prompt : confinement des outils non vérifiable. ${errorMessage(error)} SDK 2.0.12 ; MCP sélectionnés : ${input.mcpServers?.length ?? 0}. CLI : ${this.launches.get(client)?.executable ?? 'transport de test'}. Ce refus ne prouve pas que le CLI est trop ancien : conserve ce diagnostic pour identifier l’incompatibilité.`,
         );
       }
       emit(
@@ -1439,35 +1487,7 @@ export class CopilotCliAdapter implements AgentAdapter {
           usageIds.add(usageId);
           if (!event.agentId && data.model && data.model !== 'auto') actualModel = data.model;
           usage ??= { source: 'measured' };
-          // Preserve known amounts, but never present a partial ledger as a complete total.
-          if (!numeric(data.inputTokens) || !numeric(data.outputTokens))
-            usage.incompleteTokens = true;
-          if (!numeric(data.copilotUsage?.totalNanoAiu)) usage.incompleteCost = true;
-          if (numeric(data.inputTokens))
-            usage.inputTokens = (usage.inputTokens ?? 0) + data.inputTokens;
-          if (numeric(data.outputTokens))
-            usage.outputTokens = (usage.outputTokens ?? 0) + data.outputTokens;
-          if (numeric(data.cacheReadTokens))
-            usage.cacheReadTokens = (usage.cacheReadTokens ?? 0) + data.cacheReadTokens;
-          if (numeric(data.cacheWriteTokens))
-            usage.cacheWriteTokens = (usage.cacheWriteTokens ?? 0) + data.cacheWriteTokens;
-          if (numeric(data.duration)) usage.durationMs = (usage.durationMs ?? 0) + data.duration;
-          if (numeric(data.copilotUsage?.totalNanoAiu)) {
-            usage.cost = (usage.cost ?? 0) + data.copilotUsage.totalNanoAiu;
-            usage.unit = 'nano-AIU';
-          }
-          const modelKey = data.model && data.model !== 'auto' ? data.model : 'Non communiqué';
-          const breakdown = (usage.byModel ??= Object.create(null));
-          const metric = (breakdown[modelKey] ??= {});
-          if (numeric(data.inputTokens))
-            metric.inputTokens = (metric.inputTokens ?? 0) + data.inputTokens;
-          if (numeric(data.outputTokens))
-            metric.outputTokens = (metric.outputTokens ?? 0) + data.outputTokens;
-          if (numeric(data.copilotUsage?.totalNanoAiu))
-            metric.cost = (metric.cost ?? 0) + data.copilotUsage.totalNanoAiu;
-          if (!numeric(data.inputTokens) || !numeric(data.outputTokens))
-            metric.incompleteTokens = true;
-          if (!numeric(data.copilotUsage?.totalNanoAiu)) metric.incompleteCost = true;
+          recordUsage(usage, data);
           usage.model = actualModel;
           usage.waitingForHumanMs = waitingForHumanMs;
           try {

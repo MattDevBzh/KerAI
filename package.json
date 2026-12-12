@@ -313,7 +313,7 @@
     "benchmark:diagnostic": "node scripts/benchmark-diagnostic.mjs"
   },
   "dependencies": {
-    "@microsoft/copilot-sdk": "2.0.9",
+    "@microsoft/copilot-sdk": "2.0.12",
     "@pdf-lib/fontkit": "1.1.1",
     "docx": "9.13.0",
     "electron-updater": "6.8.11",

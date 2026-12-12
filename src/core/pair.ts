@@ -259,20 +259,43 @@ export function addPairUsage(
         before.unit !== turn.unit,
     ),
   };
-  if (!before.unit || !turn.unit || before.unit === turn.unit) {
-    result.unit = before.unit ?? turn.unit;
-    result.cost = sum(before.cost, turn.cost);
-  } else {
-    result.unit = before.unit;
-    result.cost = before.cost;
-  }
-  result.byModel = {};
-  for (const name of new Set([
-    ...Object.keys(before.byModel ?? {}),
-    ...Object.keys(turn.byModel ?? {}),
-  ])) {
-    const a = before.byModel?.[name],
-      b = turn.byModel?.[name];
+  // The budget is denominated in nano-AIU. Never convert an unknown currency
+  // or label it with the unit of a different turn, regardless of call order.
+  result.unit = [before.unit, turn.unit].includes('nano-AIU')
+    ? 'nano-AIU'
+    : (before.unit ?? turn.unit);
+  result.cost = sum(
+    result.unit === before.unit ? before.cost : undefined,
+    result.unit === turn.unit ? turn.cost : undefined,
+  );
+  // Some stored turns predate per-model snapshots. Recover only their own measured totals.
+  const parts = (u: Usage): NonNullable<Usage['byModel']> => {
+    const { inputTokens, outputTokens, cost, incompleteCost, incompleteTokens } = u;
+    const ledger: NonNullable<Usage['byModel']> = Object.assign(
+      Object.create(null),
+      u.byModel && Object.keys(u.byModel).length
+        ? u.byModel
+        : {
+            [u.model?.trim() || 'Non communiqué']: {
+              inputTokens,
+              outputTokens,
+              cost,
+              incompleteCost,
+              incompleteTokens,
+            },
+          },
+    );
+    if (u.unit !== result.unit)
+      for (const [model, item] of Object.entries(ledger))
+        ledger[model] = { ...item, cost: undefined, incompleteCost: true };
+    return ledger;
+  };
+  const previous = parts(before),
+    current = parts(turn);
+  result.byModel = Object.create(null) as NonNullable<Usage['byModel']>;
+  for (const name of new Set([...Object.keys(previous), ...Object.keys(current)])) {
+    const a = previous[name],
+      b = current[name];
     result.byModel[name] = !a
       ? structuredClone(b!)
       : !b
@@ -281,8 +304,14 @@ export function addPairUsage(
             inputTokens: sum(a.inputTokens, b.inputTokens),
             outputTokens: sum(a.outputTokens, b.outputTokens),
             cost: sum(a.cost, b.cost),
-            incompleteCost: Boolean(a.incompleteCost || b.incompleteCost),
-            incompleteTokens: Boolean(a.incompleteTokens || b.incompleteTokens),
+            incompleteCost: Boolean(
+              a.incompleteCost || b.incompleteCost || a.cost === undefined || b.cost === undefined,
+            ),
+            incompleteTokens: Boolean(
+              a.incompleteTokens ||
+                b.incompleteTokens ||
+                [a.inputTokens, a.outputTokens, b.inputTokens, b.outputTokens].includes(undefined),
+            ),
           };
   }
   return result;

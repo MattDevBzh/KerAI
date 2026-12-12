@@ -134,6 +134,21 @@ export const messageSchema = z.discriminatedUnion('type', [
     .strict(),
   z.object({ type: z.literal('selectProjects'), projectIds: z.array(id), requestId: id }).strict(),
   z.object({ type: z.literal('activateFeature'), featureId: id }).strict(),
+  z
+    .object({
+      type: z.literal('suggestStarter'),
+      title: z.string().trim().min(1).max(200),
+      requestId: id,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('inspectProjectArchive'),
+      projectId: id,
+      requestId: id,
+      featureId: id.optional(),
+    })
+    .strict(),
   z.object({ type: z.literal('activateProject'), projectId: id }).strict(),
   z
     .object({

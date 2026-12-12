@@ -1,4 +1,4 @@
-import type { Feature, FeatureBudget, UsageTotals } from '../shared/types';
+import type { Feature, FeatureBudget, Usage, UsageTotals } from '../shared/types';
 import { allFeatures } from '../shared/subplans';
 
 export const defaultBudget: FeatureBudget = {
@@ -9,6 +9,15 @@ export const defaultBudget: FeatureBudget = {
 const measured = (value: number | undefined): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0;
 export function usageTotals(feature: Feature): UsageTotals {
+  return totalUsage(
+    allFeatures([feature]).flatMap((f) =>
+      f.steps.flatMap((step) => step.attempts.map((a) => a.usage)),
+    ),
+  );
+}
+
+/** One cumulative snapshot per attempt, even if a model filter selects only a share. */
+export function totalUsage(snapshots: (Usage | undefined)[]): UsageTotals {
   const totals: UsageTotals = {
     runs: 0,
     inputTokens: 0,
@@ -17,26 +26,16 @@ export function usageTotals(feature: Feature): UsageTotals {
     unknownTokenRuns: 0,
     unknownCostRuns: 0,
   };
-  for (const step of allFeatures([feature]).flatMap((f) => f.steps))
-    for (const attempt of step.attempts) {
-      totals.runs++;
-      if (measured(attempt.usage?.inputTokens)) totals.inputTokens += attempt.usage.inputTokens;
-      if (measured(attempt.usage?.outputTokens)) totals.outputTokens += attempt.usage.outputTokens;
-      if (
-        attempt.usage?.incompleteTokens ||
-        !measured(attempt.usage?.inputTokens) ||
-        !measured(attempt.usage?.outputTokens)
-      )
-        totals.unknownTokenRuns++;
-      if (attempt.usage?.unit === 'nano-AIU' && measured(attempt.usage.cost))
-        totals.nanoAiu += attempt.usage.cost;
-      if (
-        attempt.usage?.incompleteCost ||
-        attempt.usage?.unit !== 'nano-AIU' ||
-        !measured(attempt.usage?.cost)
-      )
-        totals.unknownCostRuns++;
-    }
+  for (const usage of snapshots) {
+    totals.runs++;
+    if (measured(usage?.inputTokens)) totals.inputTokens += usage.inputTokens;
+    if (measured(usage?.outputTokens)) totals.outputTokens += usage.outputTokens;
+    if (usage?.incompleteTokens || !measured(usage?.inputTokens) || !measured(usage?.outputTokens))
+      totals.unknownTokenRuns++;
+    if (usage?.unit === 'nano-AIU' && measured(usage.cost)) totals.nanoAiu += usage.cost;
+    if (usage?.incompleteCost || usage?.unit !== 'nano-AIU' || !measured(usage?.cost))
+      totals.unknownCostRuns++;
+  }
   return totals;
 }
 export function executionCallCount(feature: Feature): number {

@@ -43,6 +43,7 @@ import { AgentFavorite } from './AgentFavorite';
 import { Avatar } from './Avatar';
 import { initialView, isDemo, isHosted, persistView, send, subscribe } from './bridge';
 import { demoState } from './demo';
+import { SessionResults } from './SessionResults';
 import { CatalogSearch, searchText } from './Ergonomics';
 import './evolution.css';
 import { attentionCount, hasActiveRun } from '../src/shared/sessionAttention';
@@ -840,6 +841,27 @@ export default function App() {
             </div>
           }
           view={view}
+          sessionResults={
+            navQuery.trim().length >= 2 && (
+              <SessionResults
+                query={navQuery}
+                features={state.features}
+                links={devops.links}
+                open={(target, stepId, attemptId) => {
+                  chooseView(target.reviewTarget ? 'reviews' : 'sessions');
+                  if (draftDirtyRef.current) return;
+                  setPairOpen(false);
+                  setFeatureId(target.id);
+                  setStepId(stepId ?? target.activeStepId);
+                  setReportTarget(
+                    stepId && attemptId
+                      ? { featureId: target.id, stepId, attemptId, edit: false }
+                      : undefined,
+                  );
+                }}
+              />
+            )
+          }
           query={navQuery}
           onNavigate={chooseView}
           sessionCount={activeFeatures.length}

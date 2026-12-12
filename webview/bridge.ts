@@ -24,6 +24,8 @@ interface PersistedView extends Record<string, unknown> {
   hqFeatureId?: string;
   statistics?: import('../src/shared/statistics').StatsFilters;
   reviewList?: import('../src/shared/sessionList').SessionListFilters;
+  starterReceipts?: { model: string; at: number; inputTokens?: number; outputTokens?: number }[];
+  dashboardVisits?: Record<string, number>;
   sessionList?: import('../src/shared/sessionList').SessionListFilters;
   navigationVersion?: number;
   view?: string;
@@ -82,6 +84,20 @@ export function savedFeatureProposal() {
 export function savedReviewList() {
   return persistedView.reviewList;
 }
+export function lastDashboardVisit(key: string) {
+  const at = persistedView.dashboardVisits?.[key];
+  return typeof at === 'number' && Number.isFinite(at) ? at : undefined;
+}
+export function recordDashboardVisit(key: string) {
+  const visits = { ...persistedView.dashboardVisits };
+  delete visits[key];
+  persistView({
+    dashboardVisits: Object.fromEntries([...Object.entries(visits), [key, Date.now()]].slice(-40)),
+  });
+}
+export function starterReceipts() {
+  return persistedView.starterReceipts ?? [];
+}
 export function savedSessionList() {
   return persistedView.sessionList;
 }
@@ -108,6 +124,15 @@ let resyncPending = false;
 function receiveMessage(incoming: HostMessage) {
   let message = incoming;
   if (!message) return;
+  if (message.type === 'starterResult' && message.decision) {
+    const { model, inputTokens, outputTokens } = message.decision;
+    persistView({
+      starterReceipts: [
+        ...(persistedView.starterReceipts ?? []),
+        { model, inputTokens, outputTokens, at: Date.now() },
+      ].slice(-50),
+    });
+  }
   if (message.type === 'state' || message.type === 'stateDelta') {
     const state = receiver.receive(message);
     if (!state) {
@@ -148,6 +173,7 @@ function receiveMessage(incoming: HostMessage) {
       'reviewBranchesResult',
       'sessionGitPrepared',
       'workflowDeleteResult',
+      'starterResult',
       'projectResult',
       'featureTeamResult',
       'optionalStepResult',

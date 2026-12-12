@@ -23,7 +23,13 @@ export interface ProjectCatalogState {
   loading?: Record<string, { status: 'pending' | 'loading' | 'ready' | 'error'; error?: string }>;
   partial?: boolean;
 }
+export interface ProjectArchive {
+  readable: { id: string; title: string; updatedAt: string }[];
+  unreadable: string[];
+  preview?: string;
+}
 export type ProjectClientMessage =
+  | { type: 'inspectProjectArchive'; projectId: string; requestId: string; featureId?: string }
   | { type: 'addProjects'; requestId: string }
   | { type: 'renameProject'; projectId: string; name: string; requestId: string }
   | { type: 'hideProject'; projectId: string; hidden: boolean; requestId: string }

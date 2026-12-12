@@ -315,7 +315,10 @@ export interface RuntimeStatus {
   native?: import('./native').NativeCapabilities;
   state: 'unchecked' | 'checking' | 'ready' | 'unavailable';
   cliPath?: string;
-  cliSource?: 'configured' | 'path' | 'user-install';
+  cliSource?: 'configured' | 'path' | 'user-install' | 'kerai';
+  physicalPath?: string;
+  protocolVersion?: number;
+  protocolMismatch?: boolean;
   version?: string;
   authenticated?: boolean;
   account?: string;
@@ -404,6 +407,7 @@ export type ClientMessage =
       requestId: string;
     }
   | import('./observation').ObservationClientMessage
+  | { type: 'suggestStarter'; title: string; requestId: string }
   | import('./projects').ProjectClientMessage
   | import('./collaboration').CollaborationClientMessage
   | import('./kits').KitClientMessage
@@ -710,7 +714,19 @@ export type HostMessage =
   | import('./observation').ObservationHostMessage
   | import('./discussions').DiscussionHostMessage
   | { type: 'workflowDeleteResult'; requestId: string; error?: string; cancelled?: boolean }
-  | { type: 'projectResult'; requestId: string; error?: string; message?: string }
+  | {
+      type: 'starterResult';
+      requestId: string;
+      decision?: import('./sessionStarters').StarterDecision;
+      error?: string;
+    }
+  | {
+      type: 'projectResult';
+      requestId: string;
+      error?: string;
+      message?: string;
+      archive?: import('./projects').ProjectArchive;
+    }
   | {
       type: 'featureTeamResult';
       requestId: string;
@@ -907,6 +923,10 @@ export interface AgentAdapter {
     mode: import('./native').NativePermissionMode,
   ): Promise<void>;
   deleteSessions?(ids: string[]): Promise<void>;
+  suggestStarter?(
+    title: string,
+    ids: import('./sessionStarters').SessionStarterId[],
+  ): Promise<import('./sessionStarters').StarterDecision>;
   check(): Promise<RuntimeStatus>;
   run(input: RunInput, callbacks: RunCallbacks, signal: AbortSignal): Promise<RunResult>;
   dispose(): Promise<void>;

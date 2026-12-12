@@ -63,6 +63,21 @@ async function hosted(page: Page, empty = false) {
             data.projectCatalog!.selectedProjectIds = message.projectIds;
             data.projectCatalog!.activeProjectId = message.projectIds[0];
           }
+          if (message.type === 'inspectProjectArchive') {
+            const archive = {
+              readable: [{ id: 's', title: 'Correctif API', updatedAt: '2026-12-10T00:00:00Z' }],
+              unreadable: ['broken'],
+              preview: message.featureId === 's' ? 'Contrôle en lecture seule réussi' : undefined,
+            };
+            setTimeout(
+              () =>
+                window.postMessage(
+                  { type: 'projectResult', requestId: message.requestId, archive },
+                  '*',
+                ),
+              10,
+            );
+          }
           if (message.type === 'addProjects') {
             data.projectCatalog!.projects = [{ id: 'api', name: 'API', path: 'C:\\Dev\\Api' }];
             data.projectCatalog!.selectedProjectIds = ['api'];
@@ -168,4 +183,26 @@ test('settings expose folders and the Windows shortcut; switching updates the sc
       .filter({ hasText: 'C:\\Dev\\Api' })
       .getByRole('button', { name: 'Afficher dans le sélecteur' }),
   ).toBeVisible();
+});
+
+test('lecture de secours sans activation du projet ni action de réparation', async ({ page }) => {
+  await hosted(page);
+  await page.evaluate(() => {
+    const state = (window as any).projectState;
+    state.projectCatalog.loading = { web: { status: 'error', error: 'Fragment endommagé' } };
+    window.postMessage({ type: 'state', state }, '*');
+  });
+  await navigate(page, 'Réglages');
+  await page.getByRole('button', { name: 'Consulter Web en lecture seule' }).click();
+  await page.getByLabel('Session à consulter').selectOption('s');
+  await expect(page.locator('.archive-reader pre')).toHaveText('Contrôle en lecture seule réussi');
+  await page.getByRole('button', { name: 'Fermer la consultation' }).click();
+  await expect(page.locator('.archive-reader pre')).toHaveCount(0);
+  await expect(page.getByLabel('Projet actif', { exact: true })).toHaveValue('api');
+  const messages = await page.evaluate(() => (window as any).projectMessages as ClientMessage[]);
+  expect(messages.filter((m) => m.type === 'inspectProjectArchive')).toMatchObject([
+    { projectId: 'web' },
+    { projectId: 'web', featureId: 's' },
+  ]);
+  expect(messages.some((m) => m.type === 'activateProject')).toBe(false);
 });

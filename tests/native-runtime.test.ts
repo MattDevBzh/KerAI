@@ -43,7 +43,9 @@ it.skipIf(!cliPath)(
       permissions = 0;
     try {
       await client.start();
-      expect((await client.getStatus()).version).toBe('1.0.122');
+      expect((await client.getStatus()).version).toBe(
+        process.env.FEATURE_STUDIO_EXPECTED_CLI ?? '1.0.125',
+      );
       await writeFile(join(root, 'fixture.txt'), 'before');
       const config: CreateSessionOptions = {
         model: 'fixture-model',

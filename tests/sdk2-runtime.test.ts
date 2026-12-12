@@ -72,6 +72,7 @@ it.skipIf(!cli).each([false, true])(
     let starts = 0,
       stops = 0;
     const pids: number[] = [];
+    const snapshots: { models: string[]; credits?: string }[] = [];
     let terminalObserved = false;
     let recoveryCapable = false;
     const adapter = new CopilotCliAdapter({
@@ -145,6 +146,19 @@ it.skipIf(!cli).each([false, true])(
             },
           });
           recoveryCapable = session.capabilities.ui?.autoModeRecovery === true;
+          // Cross-check cumulative metrics separately. Never add them to assistant.usage.
+          const disconnect = session.disconnect.bind(session);
+          session.disconnect = async () => {
+            try {
+              const metrics = await session.rpc.usage.getMetrics();
+              snapshots.push({
+                models: Object.keys(metrics.modelMetrics),
+                credits: metrics.aiCreditsStatus,
+              });
+            } finally {
+              await disconnect();
+            }
+          };
           return session;
         };
         return client;
@@ -214,6 +228,11 @@ it.skipIf(!cli).each([false, true])(
           expect(stops).toBe(1);
           expect(() => process.kill(pids[0], 0)).toThrow();
         }
+      }
+      expect(snapshots).toHaveLength(2);
+      for (const snapshot of snapshots) {
+        expect(snapshot.models.length).toBeGreaterThan(0);
+        expect(snapshot.credits).toBe('unavailable');
       }
       expect(starts).toBe(nativeProcess ? 2 : 1);
       expect(stops).toBe(nativeProcess ? 1 : 0);

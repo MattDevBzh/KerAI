@@ -454,7 +454,10 @@ async function startDesktop() {
       if (!cli)
         items.push({
           label: 'Compte Copilot',
-          status: 'Installe Copilot CLI puis relance le diagnostic.',
+          status:
+            cliPath() && !['auto', 'copilot'].includes(cliPath())
+              ? 'Chemin personnalisé introuvable. Corrige-le ou sélectionne la détection automatique.'
+              : 'Installe Copilot CLI puis relance le diagnostic.',
         });
       else if (!trust.has())
         items.push({
@@ -463,21 +466,38 @@ async function startDesktop() {
         });
       else if (!shuttingDown) {
         const adapter = new CopilotCliAdapter({
-          cliPath: cli.cliPath,
+          cliPath: cliPath(),
           launcherPath: path.join(appPath, 'dist', 'copilot-launcher.js'),
-          storagePath: path.join(userData, 'diagnostics'),
+          storagePath: path.join(dataDirectory, 'copilot-runtime'),
           getTools: async () => [],
         });
         diagnosticAdapter = adapter;
         try {
           const status = await adapter.check();
           items.push({
+            label: 'Processus Copilot',
+            status: [
+              status.cliSource === 'kerai'
+                ? 'Installation KerAI'
+                : status.cliSource === 'configured'
+                  ? 'Chemin personnalisé'
+                  : 'Détection automatique',
+              status.version && 'CLI ' + status.version,
+              status.protocolVersion !== undefined && 'protocole ' + status.protocolVersion,
+              status.physicalPath && status.physicalPath !== status.cliPath && status.physicalPath,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          });
+          items.push({
             label: 'Compte Copilot',
             status: status.authenticated
               ? `Connecté${status.account ? ` (${status.account})` : ''}.`
               : status.authenticated === false
                 ? 'Connexion requise. Lance copilot login depuis ton terminal, puis réessaie.'
-                : 'Connexion indisponible. Consulte le journal.',
+                : status.protocolMismatch && status.error
+                  ? status.error
+                  : 'Démarrage du CLI impossible. Vérifie le chemin puis consulte le journal.',
           });
           if (status.error) log.appendLine(status.error);
         } finally {

@@ -1,10 +1,10 @@
-# Contrat GitHub Copilot de Feature Studio
+# Contrat GitHub Copilot de KerAI
 
-Depuis KerAI **1.44.0**, Feature Studio utilise le SDK officiel `@microsoft/copilot-sdk` **2.0.9**, épinglé, avec un processus séparé du CLI déjà installé. Le couple de référence vérifié le **7 décembre 2026** est **SDK 2.0.9 / CLI 1.0.122 / protocole 4**. Le runtime par défaut en processus du SDK v2 n’est pas utilisé. Il ne simule ni les réponses ni les événements. Aucune mise à jour automatique du CLI, installation de modèle ou publication GitHub n'est lancée par l'adaptateur.
+Le candidat du 12 décembre 2026 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Le fonctionnement avec un compte habilité reste à vérifier avant publication.
 
 ## Détection et chemin utilisé
 
-Depuis la v1.11.0, `featureStudio.cliPath` vaut `auto` par défaut. Une valeur vide ou l’ancienne valeur `copilot` active également la détection. Le CLI est recherché dans les répertoires absolus du PATH de l’hôte VS Code, dans leur ordre, puis dans les emplacements usuels :
+Un chemin explicite est prioritaire. En mode `auto` (y compris les anciennes valeurs vides ou `copilot`), KerAI privilégie le binaire natif 1.0.125 de [l’installation dédiée facultative](DESKTOP.md#installation-dédiée-facultative). À défaut, KerAI parcourt les répertoires absolus du PATH de l’hôte puis les emplacements usuels.
 
 - Windows : `%APPDATA%\npm`, `%LOCALAPPDATA%\GitHubCopilotCLI` (MSI), `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `%USERPROFILE%\.local\bin`.
 - macOS/Linux : `~/.local/bin`, `/usr/local/bin`, `/usr/bin`, et `/opt/homebrew/bin` sur macOS.
@@ -61,7 +61,7 @@ Le diagnostic appelle `start`, `getStatus`, `getAuthStatus` et `listModels`, pui
 
 Le runtime utilise un `COPILOT_HOME` propre à l'extension, sous son stockage global. Les données personnelles `~/.copilot` ne sont pas modifiées. L'authentification du CLI peut réutiliser le trousseau système ou un token déjà fourni dans l'environnement. Si elle est indisponible, le diagnostic le signale. Une connexion manuelle peut se faire avec `COPILOT_HOME=<répertoire indiqué dans le diagnostic> copilot login`; l'extension ne lit ni ne conserve le token. L’adaptateur choisit explicitement `mode: 'coding-agent'` et les paramètres d’authentification ; ses listes d’outils et permissions restent contrôlées par KerAI.
 
-Sources : [SDK TypeScript et options actuelles](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/README.md), [types publiés à vérifier avec la version npm](https://registry.npmjs.org/@microsoft/copilot-sdk/2.0.9), [transport local](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/local-cli).
+Sources : [SDK TypeScript et options actuelles](https://github.com/microsoft/copilot-sdk/blob/v2.0.12/nodejs/README.md), [types publiés à vérifier avec la version npm](https://registry.npmjs.org/@microsoft/copilot-sdk/2.0.9), [transport local](https://docs.github.com/en/copilot/how-tos/copilot-sdk/setup/local-cli).
 
 ## Restriction technique des outils
 
@@ -93,7 +93,7 @@ Avec des MCP, un contrôle supplémentaire atteste la politique native via `sess
 
 Le handler `permissions.onRequest` est toujours explicite. KerAI ne déduit jamais une autorisation de son absence ni d’une ancienne valeur restaurée par le runtime.
 
-Sources : [permissions CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools), [API TypeScript du SDK](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/README.md), [RPC officiel](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/src/generated/rpc.ts).
+Sources : [permissions CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/allowing-tools), [API TypeScript du SDK](https://github.com/microsoft/copilot-sdk/blob/v2.0.12/nodejs/README.md), [RPC officiel](https://github.com/microsoft/copilot-sdk/blob/v2.0.12/nodejs/src/generated/rpc.ts).
 
 ## Agents, skills et questions
 
@@ -135,7 +135,13 @@ Les tokens et le modèle effectif sont affichés seulement s'ils figurent dans `
 
 `copilotUsage.totalNanoAiu`, lorsqu'il est présent, est conservé dans son unité **nano-AIU**. Ce n'est pas un coût en euros. Le champ historique `assistant.usage.cost` est un multiplicateur de modèle, pas un prix en monnaie, et n'est pas converti en montant. Les crédits AI ou demandes premium du compte dépendent de sa plateforme de facturation. `account.getQuota` existe pour consulter les snapshots sans prompt ; l'adaptateur ne transforme pas leurs valeurs en dépenses prédites.
 
-Sources : [facturation et usage GitHub](https://docs.github.com/en/copilot/concepts/billing-and-usage), [événements SDK officiels](https://github.com/microsoft/copilot-sdk/blob/v2.0.9/nodejs/src/generated/session-events.ts).
+Sources : [facturation et usage GitHub](https://docs.github.com/en/copilot/concepts/billing-and-usage), [événements SDK officiels](https://github.com/microsoft/copilot-sdk/blob/v2.0.12/nodejs/src/generated/session-events.ts).
+
+## Attribution et aide au choix du parcours
+
+Le budget et les deux tableaux incluent les sous-équipes. Dans un binôme, chaque modèle reçoit ses propres montants et jetons. Filtrer sur un modèle isole sa part. Une tentative commune ne compte qu’une fois au total. Un coût indisponible reste inconnu même si le SDK fournit zéro. Les montants historiques sans ventilation ne permettent pas de reconstituer les appels de chaque modèle.
+
+La suggestion locale utilise le titre. L’avis Copilot est facultatif. Après confirmation, KerAI transmet le titre et les choix du catalogue à un modèle de décision annoncé par le CLI. Une égalité, une confiance inférieure à 70 %, un choix inconnu ou une absence de modèle ne déclenchent aucune sélection. L’avis ne lance aucune session et ne vaut jamais approbation. Cet appel distinct peut être facturé hors du budget d’une session.
 
 ## Capacités SDK v2 intégrées en 1.44.0
 

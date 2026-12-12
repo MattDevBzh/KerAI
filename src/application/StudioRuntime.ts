@@ -1,3 +1,4 @@
+import { availableStarters } from '../shared/sessionStarters';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { WorkstationService } from '../host/WorkstationService';
 import { DiagnosticService } from '../host/DiagnosticService';
@@ -263,6 +264,7 @@ export function createStudioRuntime(
   const dedicated = options.dedicated ?? true;
   const catalog = new ProjectCatalog(hubDirectory);
   const workstation = new WorkstationService(host, catalog, (result) => send(result));
+  let suggesting = false;
   let initialized = false;
   const hub: StudioHub = new StudioHub(
     catalog,
@@ -1308,6 +1310,77 @@ export function createStudioRuntime(
         }
       });
       await themeWrites;
+      return;
+    }
+    if (message.type === 'suggestStarter') {
+      const { requestId, title } = message;
+      if (suggesting) {
+        send({ type: 'starterResult', requestId, error: 'Un avis est déjà en cours.' });
+        return;
+      }
+      suggesting = true;
+      try {
+        const owner = await ensure();
+        owner.assertTrusted();
+        if (!owner.adapter.suggestStarter || owner.state.runtime.state !== 'ready') throw Error();
+        const confirm = await host.showWarningMessage(
+          'Demander un avis à Copilot ?',
+          {
+            modal: true,
+            detail: `Un appel potentiellement facturé hors du budget des sessions. Seul le titre suivant accompagne les descriptions standard des parcours. Aucun fichier ni outil.\n\n${title}`,
+          },
+          'Envoyer ce titre',
+        );
+        if (confirm !== 'Envoyer ce titre') {
+          send({ type: 'starterResult', requestId, error: 'Demande annulée. Aucun titre envoyé.' });
+          return;
+        }
+        owner.assertTrusted();
+        if (owner !== (await hub.current()).service) throw Error();
+        const choices = availableStarters(owner.state).map((c) => c.id);
+        const decision = await owner.adapter.suggestStarter(title, choices);
+        send({ type: 'starterResult', requestId, decision });
+      } catch {
+        send({
+          type: 'starterResult',
+          requestId,
+          error:
+            'Avis indisponible. Vérifiez le compte et l’accès aux modèles de décision. Aucun nouvel essai automatique.',
+        });
+      } finally {
+        suggesting = false;
+      }
+      return;
+    }
+    if (message.type === 'inspectProjectArchive') {
+      const { projectId, requestId, featureId } = message;
+      const project = catalog.state.projects.find((p) => p.id === projectId && !p.hidden);
+      const allowed = () =>
+        project &&
+        hub.failedToLoad(projectId) &&
+        host.isTrusted(project.path) &&
+        catalog.state.projects.some(
+          (p) => p.id === projectId && !p.hidden && p.path === project.path,
+        );
+      if (!project || !allowed()) {
+        send({
+          type: 'projectResult',
+          requestId,
+          error: 'Consultation réservée à un projet approuvé en erreur de chargement.',
+        });
+        return;
+      }
+      try {
+        const archive = await new Store(catalog.storage(project)).inspectArchive(featureId);
+        if (!allowed()) throw Error();
+        send({ type: 'projectResult', requestId, archive });
+      } catch {
+        send({
+          type: 'projectResult',
+          requestId,
+          error: 'Index v17 non consultable ou projet indisponible. Les originaux sont conservés.',
+        });
+      }
       return;
     }
     if (

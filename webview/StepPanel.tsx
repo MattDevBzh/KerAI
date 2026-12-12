@@ -1,3 +1,4 @@
+import { DecisionChecks } from './DecisionChecks';
 import { hostName } from './environment';
 import { sessionView, saveSessionView } from './bridge';
 import { ReviewApprovalDialog } from './ReviewApprovalDialog';
@@ -362,6 +363,7 @@ export function StepPanel({
           warning={reviewWarning}
           disabled={
             running ||
+            historic ||
             approvalPending ||
             approvalReasons.length > 0 ||
             Boolean(feature.archived) ||
@@ -576,6 +578,7 @@ export function StepPanel({
             <button
               className="text-button"
               disabled={
+                historic ||
                 approvalPending ||
                 approvalReasons.length > 0 ||
                 running ||
@@ -994,15 +997,39 @@ export function StepPanel({
                     ? 'Prêt pour votre regard.'
                     : 'Faisons le prochain pas.'}
           </h3>
-          <p>
-            {step.status === 'approved'
-              ? 'Le livrable a été validé. Vous pouvez ouvrir la suite du parcours.'
-              : step.status === 'running'
-                ? 'L’agent travaille dans le cadre des permissions de cette étape.'
-                : step.status === 'awaiting_review'
-                  ? 'Lisez le livrable, affinez-le si nécessaire, puis validez pour avancer.'
+          {step.status === 'awaiting_review' && latest ? (
+            historic ? (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => {
+                  setAttemptId('');
+                  setTab('artifact');
+                  setEdit(false);
+                }}
+              >
+                Revenir au dernier résultat pour le valider
+              </button>
+            ) : (
+              <DecisionChecks
+                feature={feature}
+                step={step}
+                attempt={latest}
+                open={(target) => {
+                  setTab(target);
+                  requestAnimationFrame(() => document.getElementById('tab-' + target)?.focus());
+                }}
+              />
+            )
+          ) : (
+            <p>
+              {step.status === 'approved'
+                ? 'Le livrable a été validé. Vous pouvez ouvrir la suite du parcours.'
+                : step.status === 'running'
+                  ? 'L’agent travaille dans le cadre des permissions de cette étape.'
                   : 'Votre retour accompagne l’agent dans sa prochaine tentative.'}
-          </p>
+            </p>
+          )}
           {latest?.error && (
             <div className="inline-error">
               <TriangleAlert size={15} />
@@ -1170,6 +1197,7 @@ export function StepPanel({
                         <button
                           className="button primary"
                           disabled={
+                            historic ||
                             approvalPending ||
                             approvalReasons.length > 0 ||
                             running ||
@@ -1211,6 +1239,7 @@ export function StepPanel({
                     <button
                       className={`button ${availableNext.length ? 'secondary' : 'primary'}`}
                       disabled={
+                        historic ||
                         approvalPending ||
                         approvalReasons.length > 0 ||
                         running ||

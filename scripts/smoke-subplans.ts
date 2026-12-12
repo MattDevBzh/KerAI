@@ -27,7 +27,7 @@ if (previousCopilotDirectory === undefined) delete process.env.COPILOT_HOME;
 else process.env.COPILOT_HOME = previousCopilotDirectory;
 const proof: Record<string, unknown> = {
   checkedAt: new Date().toISOString(),
-  runtime: 'Copilot CLI 1.0.122 / SDK 2.0.9',
+  sdkVersion: '2.0.12',
   passed: false,
 };
 const proofPath = resolve(
@@ -79,6 +79,8 @@ try {
     getTools: async () => [],
   });
   await service.checkRuntime();
+  proof.cliVersion = service.state.runtime.version;
+  proof.protocolVersion = service.state.runtime.protocolVersion;
   assert.equal(service.state.runtime.state, 'ready');
   const feature = await service.createFeature({
     title: 'Isolated sub-team verification',
