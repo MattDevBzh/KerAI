@@ -48,7 +48,10 @@ test('shows the resolved Windows CLI after an auth failure and offers automatic 
     .poll(() => page.evaluate(() => Reflect.get(window, 'cliMessages')))
     .toContainEqual({ type: 'autoDetectCli' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.runtime-location code')).toBeVisible();
-  const bounds = await page.locator('.runtime-location code').boundingBox();
-  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(391);
+  for (const value of [executable, state.runtime.profilePath!]) {
+    const path = page.locator('.runtime-location').getByText(value, { exact: true });
+    await expect(path).toBeVisible();
+    const bounds = await path.boundingBox();
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(391);
+  }
 });
