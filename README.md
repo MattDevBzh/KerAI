@@ -8,19 +8,19 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.8.0`                                                                                            |
+| Système                               | Version `v2.8.2`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/KerAI-2.8.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/KerAI-2.8.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/KerAI-2.8.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/KerAI-2.8.2-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/KerAI-2.8.2-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/KerAI-2.8.2-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Depuis la 2.7.0 installée, KerAI télécharge cette mise à jour Windows automatiquement. Pour une version antérieure, installe cet EXE une fois. Sur macOS, la recherche est automatique et l’installation reste manuelle. [Onglets et mises à jour](docs/TABS-AND-UPDATES.md).
 
-[Version 2.8.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.8.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.0/SHA256SUMS) · [Notes de version](docs/releases/v2.8.0.md)
+[Version 2.8.2](https://github.com/MattDevBzh/KerAI/releases/tag/v2.8.2) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/SHA256SUMS) · [Notes de version](docs/releases/v2.8.2.md)
 
 ## Reprendre une session
 
-Le Dashboard rassemble les décisions en attente et les changements depuis ta dernière visite. Utilise **Aller à…** pour retrouver un ticket, un critère ou un livrable récent. Ouvre la tentative pour examiner les preuves avant de valider. [Détails de la version 2.8.0](docs/FIABILITE.md)
+Le Dashboard rassemble les décisions en attente et les changements depuis ta dernière visite. Utilise **Aller à…** pour retrouver un ticket, un critère ou un livrable récent. Ouvre la tentative pour examiner les preuves avant de valider. [Détails de la reprise](docs/FIABILITE.md)
 
 ## Onglets et mises à jour
 
@@ -56,7 +56,7 @@ Cette version majeure renouvelle le catalogue fourni et ses identifiants. Elle e
 
 1. Sur Windows, lance l’installateur puis ouvre **KerAI** depuis le menu Démarrer. Sur macOS, ouvre le DMG et glisse **KerAI.app** dans **Applications**.
 2. Installe **Git** et **GitHub Copilot CLI**, puis connecte ton compte avec `copilot login`. Dans les réglages natifs de KerAI, choisis ton **Éditeur externe** et utilise **Vérifier les outils et le compte**.
-3. Si tu utilisais l’extension Feature Studio, importe tes données avant de cliquer sur **Ouvrir le cockpit**. Le [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v1.42.6-desktop.1/KerAI-transition-1.42.6.vsix) fournit la commande d’export des préférences dans ton profil VS Code d’origine. [Guide d’import depuis Feature Studio](docs/DESKTOP.md#importer-depuis-feature-studio)
+3. Si tu utilisais l’extension Feature Studio, importe tes données avant de cliquer sur **Ouvrir le cockpit**. Le [VSIX de transition](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/feature-studio-2.8.2.vsix) fournit la commande d’export des préférences dans ton profil VS Code d’origine. [Guide d’import depuis Feature Studio](docs/DESKTOP.md#importer-depuis-feature-studio)
 4. Ouvre le cockpit, ajoute un dépôt local dans **Espaces de travail** et autorise ce projet pour y exécuter des agents ou des commandes. Dans **Nouvelle session**, décris ton besoin, choisis tes projets et prépare ton lancement en mode solo ou pair.
 
 L’application embarque son runtime. Utilise `gh` pour les fonctions GitHub qui en ont besoin. La navigation automatisée utilise un Chromium séparé. Les appels aux modèles utilisent ton quota Copilot. [Installation, outils et éditeur externe](docs/DESKTOP.md)

@@ -130,7 +130,9 @@ export function createStudioRuntime(
       encoder = new StateEncoder();
       stateEncoders.set(target, encoder);
     }
-    const outgoing = message.type === 'state' ? encoder.encode(message.state) : message;
+    const outgoing =
+      message.type === 'state' ? encoder.encode(message.state, { skipUnchanged: true }) : message;
+    if (!outgoing) return;
     void Promise.resolve(target.postMessage(outgoing)).then(
       (delivered) => {
         if (!delivered) stateEncoders.delete(target);
@@ -571,7 +573,6 @@ export function createStudioRuntime(
           const entry = await hub.activateFeature(id);
           service = entry.service;
           devops = entry.devops;
-          hub.publish();
           send({ type: 'devopsState', state: devops.getState() });
           send({ type: 'navigate', view: 'dashboard', featureId: id });
         },
@@ -1135,8 +1136,7 @@ export function createStudioRuntime(
             const entry = await hub.activateProject(message.projectId);
             service = entry.service;
             devops = entry.devops;
-          }
-          hub.publish();
+          } else hub.publish();
           if (devops) send({ type: 'devopsState', state: devops.getState() });
           send({
             type: 'navigate',
@@ -1802,7 +1802,6 @@ export function createStudioRuntime(
       const entry = await hub.activateProject(message.projectId);
       service = entry.service;
       devops = entry.devops;
-      hub.publish();
       send({ type: 'devopsState', state: devops.getState() });
       return;
     }
@@ -1850,7 +1849,6 @@ export function createStudioRuntime(
         ? (await hub.entry(message.projectId)).service
         : await ensure('featureId' in message ? message.featureId : requestOwner);
     if (message.type === 'activateFeature') {
-      current.publish();
       send({ type: 'devopsState', state: devops!.getState() });
       return;
     }

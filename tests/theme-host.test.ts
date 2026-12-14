@@ -252,6 +252,9 @@ vi.mock('../src/host/StudioService', () => ({
     snapshot() {
       return structuredClone(this.state);
     }
+    publicationSnapshot() {
+      return this.snapshot();
+    }
     assertConfigurable() {
       throw new Error('A run is active.');
     }

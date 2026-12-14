@@ -125,22 +125,24 @@ export function dashboardFeatures(
   module: DashboardModule,
 ): Feature[] {
   const f = module.filters;
+  const query = f.query.toLocaleLowerCase();
+  const matchesProjects = (feature: Feature, ids: string[]) =>
+    !ids.length || feature.projects?.some((project) => ids.includes(project.id));
   return features
     .filter((feature) => {
-      const projects = feature.projects?.map((p) => p.id) ?? [];
-      const matchesProjects = (ids: string[]) =>
-        !ids.length || ids.some((id) => projects.includes(id));
-      if (!matchesProjects(config.projectIds) || !matchesProjects(f.projectIds)) return false;
+      if (feature.archived) return false;
       if (
-        !`${feature.title} ${feature.description}`
-          .toLocaleLowerCase()
-          .includes(f.query.toLocaleLowerCase())
+        f.status === 'active'
+          ? feature.status === 'completed'
+          : f.status !== 'all' && f.status !== feature.status
       )
         return false;
+      if (!matchesProjects(feature, config.projectIds) || !matchesProjects(feature, f.projectIds))
+        return false;
       if (f.agentId && dashboardAgentId(feature) !== f.agentId) return false;
-      if (f.status === 'active') return !feature.archived && feature.status !== 'completed';
-      if (f.status !== 'all' && f.status !== feature.status) return false;
-      return !feature.archived;
+      return (
+        !query || `${feature.title} ${feature.description}`.toLocaleLowerCase().includes(query)
+      );
     })
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }

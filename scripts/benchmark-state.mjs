@@ -51,7 +51,11 @@ function fixture(Hub, total) {
     }));
     hub.entries.set(project.id, {
       project,
-      service: { state, snapshot: () => structuredClone(state) },
+      service: {
+        state,
+        snapshot: () => structuredClone(state),
+        publicationSnapshot: () => structuredClone(state),
+      },
     });
   }
   let output;

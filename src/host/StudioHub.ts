@@ -53,7 +53,7 @@ export class StudioHub extends EventEmitter {
         : this.catalog.state.projects.find((project) => project.id === key);
     if (key !== 'empty' && !project) throw new Error('Projet inconnu.');
     this.statuses[key] = { status: 'loading' };
-    this.publish();
+    this.emitSnapshot(true);
     const work = (async () => {
       if (project) {
         const { realpath } = await import('node:fs/promises');
@@ -97,7 +97,7 @@ export class StudioHub extends EventEmitter {
       })
       .finally(() => {
         this.loading.delete(key);
-        this.publish();
+        this.emitSnapshot(true);
       });
     this.loading.set(key, work);
     return work;
@@ -119,7 +119,7 @@ export class StudioHub extends EventEmitter {
       await this.entry('empty');
     }
     startupDiagnostics.mark('project.active-ready');
-    this.publish();
+    this.emitSnapshot(true);
     if (!this.background) {
       const generation = this.generation;
       const queue = this.catalog.state.projects.filter(
@@ -132,7 +132,7 @@ export class StudioHub extends EventEmitter {
             await this.entry(project.id);
           } catch (error) {
             this.errors.push(`${project.name} : ${(error as Error).message}`);
-            this.publish();
+            this.emitSnapshot(true);
           }
         }
       };
@@ -142,7 +142,7 @@ export class StudioHub extends EventEmitter {
         })
         .finally(() => {
           this.background = undefined;
-          this.publish();
+          this.emitSnapshot(true);
         });
     }
   }
@@ -152,22 +152,22 @@ export class StudioHub extends EventEmitter {
   async activateProject(id: string): Promise<HubEntry> {
     const entry = await this.entry(id);
     this.activeId = id;
-    this.publish();
+    this.publish({ entry, state: entry.service.publicationSnapshot() });
     return entry;
   }
   async current(): Promise<HubEntry> {
     return this.entry(this.activeId);
   }
   async activateFeature(id: string): Promise<HubEntry> {
-    if (
-      ![...this.entries.values()].some((entry) =>
-        allFeatures(entry.service.state.features).some((f) => f.id === id),
-      )
-    )
+    const owner = () =>
+      [...this.entries].find(([, entry]) =>
+        allFeatures(entry.service.state.features).some((feature) => feature.id === id),
+      );
+    let found = owner();
+    if (!found) {
       await this.waitForProjects();
-    const found = [...this.entries].find(([, entry]) =>
-      allFeatures(entry.service.state.features).some((feature) => feature.id === id),
-    );
+      found = owner();
+    }
     if (!found)
       throw new Error(
         Object.values(this.statuses).some((s) => s.status === 'error')
@@ -175,7 +175,7 @@ export class StudioHub extends EventEmitter {
           : 'Session inconnue dans les projets enregistrés.',
       );
     this.activeId = found[0];
-    this.publish();
+    this.publish({ entry: found[1], state: found[1].service.publicationSnapshot() });
     return found[1];
   }
   featureEntry(id: string): HubEntry {
@@ -192,28 +192,21 @@ export class StudioHub extends EventEmitter {
     await this.catalog.select(ids);
     this.activeId = ids[0] ?? 'empty';
     const entry = await this.entry(this.activeId);
-    this.publish();
+    this.publish({ entry, state: entry.service.publicationSnapshot() });
     return entry;
   }
   snapshot(): StudioState | undefined {
-    return this.composeSnapshot();
+    return this.composeSnapshot(false);
   }
-  private composeSnapshot(changed?: {
-    entry: HubEntry;
-    state: StudioState;
-  }): StudioState | undefined {
+  private composeSnapshot(reuse: boolean): StudioState | undefined {
     const entry = this.entries.get(this.activeId);
     if (!entry) return undefined;
-    // A publication already carries a detached snapshot. Reuse it without changing
-    // the event delivered to other listeners. Inactive catalogues/navigation are not
-    // visible here: copy only their sessions, rather than their entire service state.
-    if (changed) this.snapshots.set(changed.entry, changed.state);
+    // Loading progress changes only catalogue metadata. Cache detached project
+    // publications, refresh the activated service, and always honor explicit reads.
     const snapshot = (item: HubEntry): StudioState => {
-      let state = changed ? this.snapshots.get(item) : undefined;
+      let state = reuse ? this.snapshots.get(item) : undefined;
       if (!state) {
-        state = item.service.snapshot();
-        // The service's public snapshot remains independently editable by its callers.
-        // This detached copy belongs to the hub and may be reused across publications.
+        state = item.service.publicationSnapshot();
         immutableSnapshot(state.features);
         this.snapshots.set(item, state);
       }
@@ -268,7 +261,11 @@ export class StudioHub extends EventEmitter {
     return state;
   }
   publish(changed?: { entry: HubEntry; state: StudioState }): void {
-    const state = this.composeSnapshot(changed);
+    if (changed) this.snapshots.set(changed.entry, changed.state);
+    this.emitSnapshot(Boolean(changed));
+  }
+  private emitSnapshot(reuse: boolean): void {
+    const state = this.composeSnapshot(reuse);
     if (state) this.emit('state', state);
   }
   async refreshProfiles(): Promise<void> {

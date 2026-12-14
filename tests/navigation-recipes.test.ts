@@ -7,6 +7,7 @@ import { NavigationStore } from '../src/host/NavigationStore';
 import { freezeNavigationContext } from '../src/host/NavigationContext';
 import { CodeAnchorIndex } from '../src/host/CodeAnchorIndex';
 import {
+  navigationMaintenance,
   navigationPlan,
   publishedJourneys,
   resolveNavigationStep,
@@ -61,6 +62,36 @@ afterEach(async () => {
 });
 
 describe('daily navigation recipes', () => {
+  it('propagates maintenance through reverse-ordered blocks without duplicate or unknown anchors', () => {
+    const library = snapshot([
+      journey({ id: 'checkout', blocks: [{ journeyId: 'cart', revision: 1 }] }),
+      journey({ id: 'cart', title: 'Panier', blocks: [{ journeyId: 'login', revision: 1 }] }),
+      journey({ id: 'login', title: 'Connexion' }),
+      journey({ id: 'unrelated' }),
+    ]);
+    library.codeAnchors = [
+      {
+        id: 'anchor',
+        applicationId: 'app',
+        projectId: 'project',
+        relativePath: 'login.ts',
+        line: 1,
+        hash: 'a'.repeat(64),
+        query: 'login',
+        reason: 'Modified',
+        state: 'stale',
+        journeyIds: ['unknown', 'login', 'login'],
+        observedAt: now,
+      },
+    ];
+    expect(navigationMaintenance(library)).toEqual([
+      { journeyId: 'checkout', reasons: ['Bloc à revérifier : Panier'] },
+      { journeyId: 'cart', reasons: ['Bloc à revérifier : Connexion'] },
+      { journeyId: 'login', reasons: ['Source modifiée : login.ts'] },
+    ]);
+    library.codeAnchors[0].state = 'corroborated';
+    expect(navigationMaintenance(library)).toEqual([]);
+  });
   it('reports incompatibilities from every step without discarding actions', () => {
     expect(() =>
       importNavigationJSON(

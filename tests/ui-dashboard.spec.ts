@@ -125,3 +125,19 @@ test('la visite précédente conserve les arbitrages et ouvre uniquement la sess
     ),
   ).toBe(false);
 });
+
+test('les durées avancent sans actualisation Azure et restent liées à la bonne session', async ({
+  page,
+}) => {
+  await installDashboardHost(page);
+  const clock = page
+    .locator('.session-metro .metro-progress small')
+    .filter({ hasText: 'en cours' })
+    .first();
+  await expect(clock).toBeVisible();
+  const first = await clock.innerText();
+  const before = (await messages(page)).filter((m) => m.type === 'dashboardRefresh').length;
+  await expect(clock).not.toHaveText(first);
+  await expect(clock).toContainText('en cours');
+  expect((await messages(page)).filter((m) => m.type === 'dashboardRefresh')).toHaveLength(before);
+});

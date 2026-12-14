@@ -1,3 +1,4 @@
+import { mapConcurrent } from './mapConcurrent';
 import { instructionSchema } from './instructions';
 import { nativeCitationSchema } from './sdkSchemas';
 import { reviewDefaultsSchema, reviewTargetSchema } from './reviewSchemas';
@@ -689,58 +690,41 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
       version !== 17
     )
       throw new Error(`Version de stockage inconnue : ${String(version)}. Original conservé.`);
-    if (
-      version === 5 ||
-      version === 6 ||
-      version === 7 ||
-      version === 8 ||
-      version === 9 ||
-      version === 10 ||
-      version === 11 ||
-      version === 12 ||
-      version === 13 ||
-      version === 14 ||
-      version === 15 ||
-      version === 16 ||
-      version === 17
-    ) {
+    const migration = version !== 17;
+    let state: PersistedStudio;
+    if (version >= 5) {
       const index = indexSchema.parse({ ...(raw as object), schemaVersion: 17 });
       const deleted = new Set((await pendingDeletions(this.rootPath)).map((d) => d.featureId));
-      const features: Feature[] = [];
       const active = index.entries.filter((entry) => !deleted.has(entry.id));
-      // Immutable fragments are independent. Bound outstanding reads, retain index order,
-      // and leave the existing migration and serialized commit path untouched.
-      for (let offset = 0; offset < active.length; offset += 4) {
-        const batch = active.slice(offset, offset + 4);
-        features.push(
-          ...(await Promise.all(batch.map((entry) => this.readFragment(entry, version)))),
-        );
-      }
-      raw = {
+      // readFragment already checks the hash, schema and identity for every tree.
+      // Keep the index order without making fast reads wait for a whole batch.
+      const features = await mapConcurrent(active, 8, (entry) => this.readFragment(entry, version));
+      state = {
         schemaVersion: 17,
         features,
-        settings: index.settings,
-        memory: index.memory.filter((m) => !m.source || !deleted.has(m.source.featureId)),
+        settings: migration
+          ? settingsSchema.parse({ ...structuredClone(defaultSettings), ...index.settings })
+          : index.settings,
+        memory: persistedSchema.shape.memory.parse(
+          index.memory.filter((m) => !m.source || !deleted.has(m.source.featureId)),
+        ),
       };
-    }
-    const migration = version !== 17;
-    if (migration) {
+    } else {
       const old = raw as {
         features?: unknown;
         settings?: Partial<StudioSettings>;
         memory?: unknown;
       };
-      raw = {
+      state = persistedSchema.parse({
         schemaVersion: 17,
         features: old.features ?? [],
         settings: { ...structuredClone(defaultSettings), ...old.settings },
         memory: old.memory ?? [],
-      };
+      }) as PersistedStudio;
     }
-    const state = persistedSchema.parse(raw) as PersistedStudio;
-    validateFeatureTree(state.features);
+    const tree = validateFeatureTree(state.features);
     let recovered = false;
-    for (const item of allFeatures(state.features))
+    for (const item of tree)
       for (const review of item.observations ?? []) {
         if (review.status === 'running') {
           recovered = true;
@@ -753,7 +737,7 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
         }
       }
     const engine = new WorkflowEngine(state.features);
-    for (const item of allFeatures(state.features)) {
+    for (const item of tree) {
       if (item.status === 'completed' && !item.finalValidation) {
         engine.refreshFeatureStatus(item.id);
         recovered = true;
@@ -794,7 +778,7 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
           recovered = true;
         }
     }
-    for (const item of allFeatures(state.features))
+    for (const item of tree)
       if (item.pendingTeam) {
         reconcileTeam(item, item.pendingTeam.steps);
         engine.refreshFeatureStatus(item.id);
@@ -909,7 +893,7 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
   }
 }
 
-function validateFeatureTree(roots: Feature[]): void {
+function validateFeatureTree(roots: Feature[]): Feature[] {
   const flat = allFeatures(roots);
   for (const root of roots)
     if (root.parent) throw new Error('Une sous-équipe ne peut pas devenir une session racine.');
@@ -939,4 +923,5 @@ function validateFeatureTree(roots: Feature[]): void {
           throw new Error('Espace de travail de sous-équipe incohérent.');
       }
     }
+  return flat;
 }

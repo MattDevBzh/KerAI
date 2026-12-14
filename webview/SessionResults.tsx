@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DevOpsLink, Feature } from '../src/shared/types';
 import { searchText } from './Ergonomics';
 
@@ -44,6 +44,20 @@ export function matchDecision(
   }
 }
 type Hit = Match & { feature: Feature };
+function matchSession(feature: Feature, q: string, link?: DevOpsLink): Hit | undefined {
+  if (feature.archived) return;
+  const direct = searchText(
+    [
+      feature.title,
+      feature.branch,
+      feature.workflowName,
+      ...(feature.projects ?? []).map((p) => p.name),
+    ].join(' '),
+  ).includes(q);
+  const match = direct ? { label: feature.workflowName } : matchDecision(feature, q, true, link);
+  if (match) return { feature, ...match };
+}
+
 export function SessionResults({
   features,
   links,
@@ -56,45 +70,78 @@ export function SessionResults({
   open: (feature: Feature, step?: string, attempt?: string) => void;
 }) {
   const q = searchText(query);
-  const [results, setResults] = useState<{ query: string; source: Feature[]; hits: Hit[] }>();
-  useEffect(() => {
-    // Leave typing and screen search responsive even with large local reports.
-    const byId = new Map(links.map((link) => [link.featureId, link]));
-    const items = features
-      .filter((f) => !f.archived)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const hits: Hit[] = [];
-    let i = 0;
-    const scan = () => {
-      const start = performance.now();
-      while (i < items.length && hits.length < 7) {
-        const feature = items[i++];
-        const direct = searchText(
-          [
-            feature.title,
-            feature.branch,
-            feature.workflowName,
-            ...(feature.projects ?? []).map((p) => p.name),
-          ].join(' '),
-        ).includes(q);
-        const match = direct
-          ? { label: feature.workflowName }
-          : matchDecision(feature, q, true, byId.get(feature.id));
-        if (match) hits.push({ feature, ...match });
-        if (performance.now() - start > 6) break;
+  const [results, setResults] = useState<{ query: string; ids: string[] }>();
+  // The receiver preserves object identity for unmodified sessions. Keep only the
+  // match for this query, never a second normalized copy of the complete report.
+  const lookup = useMemo(() => {
+    const cache = new WeakMap<Feature, { link?: DevOpsLink; hit?: Hit }>();
+    return (feature: Feature, link?: DevOpsLink) => {
+      let entry = cache.get(feature);
+      if (!entry || entry.link !== link) {
+        entry = { link, hit: matchSession(feature, q, link) };
+        cache.set(feature, entry);
       }
-      if (i < items.length && hits.length < 7) timer = window.setTimeout(scan, 0);
-      else setResults({ query: q, source: features, hits });
+      return entry.hit;
     };
-    let timer = window.setTimeout(scan, 135);
-    return () => window.clearTimeout(timer);
-  }, [features, links, q]);
-  if (!results || results.query !== q || results.source !== features || !results.hits.length)
-    return null;
+  }, [q]);
+  const latest = useRef({ features, links });
+  const refresh = useRef<() => void>(undefined);
+  useEffect(() => {
+    latest.current = { features, links };
+    refresh.current?.();
+  }, [features, links]);
+  useEffect(() => {
+    // Debounce typing only. During streaming, finish the current scan and coalesce
+    // intervening publications into one follow-up instead of restarting every 100 ms.
+    let timer: number | undefined;
+    function schedule() {
+      timer ??= window.setTimeout(startScan, 135);
+    }
+    function startScan() {
+      const source = latest.current;
+      const byId = new Map(source.links.map((link) => [link.featureId, link]));
+      const items = source.features
+        .filter((f) => !f.archived)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      const ids: string[] = [];
+      let i = 0;
+      function scan() {
+        const start = performance.now();
+        while (i < items.length && ids.length < 7) {
+          const feature = items[i++];
+          if (lookup(feature, byId.get(feature.id))) ids.push(feature.id);
+          if (performance.now() - start > 6) break;
+        }
+        if (i < items.length && ids.length < 7) timer = window.setTimeout(scan, 0);
+        else {
+          setResults({ query: q, ids });
+          timer = undefined;
+          if (latest.current !== source) schedule();
+        }
+      }
+      scan();
+    }
+    refresh.current = schedule;
+    schedule();
+    return () => {
+      refresh.current = undefined;
+      window.clearTimeout(timer);
+    };
+  }, [q, lookup]);
+  if (!results || results.query !== q || !results.ids.length) return null;
+  // Never open a removed session or a report superseded while a scan was running.
+  const current = new Map(features.map((f) => [f.id, f]));
+  const byId = new Map(links.map((link) => [link.featureId, link]));
+  const hits = results.ids.flatMap((id) => {
+    const feature = current.get(id);
+    const match = feature && lookup(feature, byId.get(id));
+    return match ? [match] : [];
+  });
+  if (!hits.length) return null;
   return (
     <section className="nav-results" aria-label="Sessions trouvées">
       <h2 className="navigation-panel-heading">Sessions récentes</h2>
-      {results.hits.slice(0, 6).map(({ feature, label, stepId, attemptId }) => (
+      {hits.slice(0, 6).map(({ feature, label, stepId, attemptId }) => (
         <button type="button" key={feature.id} onClick={() => open(feature, stepId, attemptId)}>
           <strong>{feature.title}</strong>
           <span>{label}</span>
@@ -105,7 +152,7 @@ export function SessionResults({
           </small>
         </button>
       ))}
-      {results.hits.length > 6 && <p className="muted">Affinez pour voir les autres résultats.</p>}
+      {hits.length > 6 && <p className="muted">Affinez pour voir les autres résultats.</p>}
     </section>
   );
 }

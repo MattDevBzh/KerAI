@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.8.2 — Démarrage, navigation et recherche
+
+- KerAI charge en parallèle les sessions, les profils et les informations Git. Les sessions restent vérifiées individuellement.
+- Le passage d’un projet à l’autre réutilise les historiques inchangés. Les onglets ne reçoivent plus de mise à jour vide.
+- Le Dashboard actualise les durées indépendamment des autres cartes. Les parcours liés aux mêmes fichiers sont vérifiés en une seule passe sur les références de code.
+- **Aller à…** affiche les résultats même pendant une réponse continue et écarte les sessions supprimées ou archivées.
+- Cette publication inclut la [relecture des grandes PR](docs/releases/v2.8.1.md) préparée en 2.8.1. [Notes et installation](docs/releases/v2.8.2.md).
+
 ## 2.8.1 — Relecture des grandes Pull Requests
 
 - **Diff par fichier**. Sur Azure DevOps et GitHub, le relecteur peut consulter les lignes ajoutées et supprimées entre l’ancêtre commun et le commit source, même quand le fournisseur ne livre aucun patch.

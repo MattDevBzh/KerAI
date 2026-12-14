@@ -27,7 +27,7 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import brandIcon from '../resources/icon.png';
 import type { AccountCredits } from '../src/shared/credits';
 import type { DevOpsState } from '../src/shared/devops';
@@ -586,7 +586,20 @@ export default function App() {
     }
     send(message);
   };
-  const selected = state && allFeatures(state.features).find((f) => f.id === featureId);
+  const selected = useMemo(
+    () =>
+      featureId && state?.features
+        ? allFeatures(state.features).find((f) => f.id === featureId)
+        : undefined,
+    [state?.features, featureId],
+  );
+  const listFeatures = useMemo(() => {
+    if (selected || (view !== 'sessions' && view !== 'reviews')) return [];
+    return (
+      state?.features.filter((feature) => Boolean(feature.reviewTarget) === (view === 'reviews')) ??
+      []
+    );
+  }, [state?.features, selected, view]);
   useDesktopTabMetadata(
     (view === 'sessions' || view === 'reviews') && selected
       ? selected.title
@@ -608,7 +621,14 @@ export default function App() {
   useEffect(() => {
     if (state && hqFeatureId && !hqRoot) setHqFeatureId(undefined);
   }, [Boolean(state), hqFeatureId, Boolean(hqRoot)]);
-  const activeFeatures = state?.features.filter((f) => !f.archived && !f.reviewTarget) ?? [];
+  const sessionCount = useMemo(
+    () => state?.features.filter((f) => !f.archived && !f.reviewTarget).length ?? 0,
+    [state?.features],
+  );
+  const validationCount = useMemo(
+    () => (state ? attentionCount(state) : 0),
+    [state?.features, state?.humanRequests],
+  );
   const openCreate = (_id?: string) => {
     setCreateFrom(undefined);
     setCreate(true);
@@ -628,19 +648,27 @@ export default function App() {
     setNavigationOpen(false);
     setNavQuery('');
   };
-  const agents = orderedAgents(state?.agents ?? [], state?.favoriteAgentIds).filter(
-    (agent) =>
-      searchText(
-        `${agent.name} ${agent.nickname ?? ''} ${agent.description} ${agent.skills.join(' ')}`,
-      ).includes(searchText(catalogQuery.agents)) &&
-      (agentScope === 'all' || agent.source === agentScope) &&
-      (!onlyFavorites || state?.favoriteAgentIds?.includes(agent.id)),
-  );
-  const skills = (state?.skills ?? []).filter(
-    (skill) =>
-      searchText(`${skill.name} ${skill.description}`).includes(searchText(catalogQuery.skills)) &&
-      (skillScope === 'all' || skill.source === skillScope),
-  );
+  const agents =
+    view !== 'agents'
+      ? []
+      : orderedAgents(state?.agents ?? [], state?.favoriteAgentIds).filter(
+          (agent) =>
+            searchText(
+              `${agent.name} ${agent.nickname ?? ''} ${agent.description} ${agent.skills.join(' ')}`,
+            ).includes(searchText(catalogQuery.agents)) &&
+            (agentScope === 'all' || agent.source === agentScope) &&
+            (!onlyFavorites || state?.favoriteAgentIds?.includes(agent.id)),
+        );
+  const skills =
+    view !== 'skills'
+      ? []
+      : (state?.skills ?? []).filter(
+          (skill) =>
+            searchText(`${skill.name} ${skill.description}`).includes(
+              searchText(catalogQuery.skills),
+            ) &&
+            (skillScope === 'all' || skill.source === skillScope),
+        );
   if (!state)
     return (
       <div className="launch-screen">
@@ -864,8 +892,8 @@ export default function App() {
           }
           query={navQuery}
           onNavigate={chooseView}
-          sessionCount={activeFeatures.length}
-          validationCount={attentionCount(state)}
+          sessionCount={sessionCount}
+          validationCount={validationCount}
           trophies={questState && !questState.error ? questState.trophies : undefined}
           devopsUnread={
             devops.operations?.inbox?.items.filter(
@@ -1099,9 +1127,7 @@ export default function App() {
                 reviewMode={view === 'reviews'}
                 state={{
                   ...state,
-                  features: state.features.filter(
-                    (feature) => Boolean(feature.reviewTarget) === (view === 'reviews'),
-                  ),
+                  features: listFeatures,
                 }}
                 onCreate={openCreate}
                 onOpen={(id) => {

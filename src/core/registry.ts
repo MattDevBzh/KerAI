@@ -1,3 +1,4 @@
+import { mapConcurrent } from './mapConcurrent';
 import { configurationSteps } from '../shared/subplans';
 import { readFile, readdir, mkdir, lstat, writeFile, open, rename, unlink } from 'node:fs/promises';
 import { join, resolve, relative, dirname, basename, isAbsolute } from 'node:path';
@@ -214,8 +215,10 @@ export class AgentRegistry {
   }
 
   async load(): Promise<RegistryData> {
-    const removedAgents = await this.removedIds('agent'),
-      removedSkills = await this.removedIds('skill');
+    const [removedAgents, removedSkills] = await Promise.all([
+      this.removedIds('agent'),
+      this.removedIds('skill'),
+    ]);
     const agents = new Map<string, AgentProfile>(),
       skills = new Map<string, SkillInfo>(),
       workflows = new Map<string, Workflow>();
@@ -228,6 +231,16 @@ export class AgentRegistry {
         return [];
       }
     };
+    // Read independently, then apply overrides and diagnostics in catalogue order.
+    const profiles = async (root: string, folder: string, matches: (file: string) => boolean) =>
+      mapConcurrent((await scan(root, folder)).filter(matches), 8, async (file) => {
+        try {
+          const path = await safePath(root, file);
+          return { file, path, content: await catalogueRead(path) };
+        } catch (error) {
+          return { file, error };
+        }
+      });
     for (const [root, source, agentFolder, skillFolder, workflowFolder] of [
       [this.defaultsPath, 'bundled', 'agents', 'kit/.github/skills', 'workflows'],
       [this.defaultsPath, 'bundled', 'devops/agents', 'devops/skills', 'devops/workflows'],
@@ -261,64 +274,69 @@ export class AgentRegistry {
         '.feature-studio/workflows',
       ],
     ] as const) {
-      for (const file of await scan(root, agentFolder))
-        if (file.endsWith('.agent.md')) {
-          try {
-            const path = await safePath(root, file),
-              content = await catalogueRead(path),
-              { metadata, body } = markdown(content);
-            const id = identifier.parse(basename(file, '.agent.md'));
-            if (removedAgents.has(id)) continue;
-            const fields = z.record(z.string(), z.unknown()).parse(metadata);
-            const meta = agentMetadata.parse({ ...fields, name: fields.name ?? id });
-            if (!body) throw new Error('Instructions vides.');
-            const version = {
-              ...meta,
-              id,
-              instructions: body,
-              source,
-              path,
-              revision: revision(content),
-            };
-            agents.set(id, {
-              ...version,
-              versions: [...(agents.get(id)?.versions ?? []), version],
-            });
-          } catch (error) {
-            notices.push(`${file} ignoré : ${(error as Error).message}`);
-          }
+      for (const result of await profiles(root, agentFolder, (file) =>
+        file.endsWith('.agent.md'),
+      )) {
+        const { file } = result;
+        try {
+          if ('error' in result) throw result.error;
+          const { path, content } = result;
+          const { metadata, body } = markdown(content);
+          const id = identifier.parse(basename(file, '.agent.md'));
+          if (removedAgents.has(id)) continue;
+          const fields = z.record(z.string(), z.unknown()).parse(metadata);
+          const meta = agentMetadata.parse({ ...fields, name: fields.name ?? id });
+          if (!body) throw new Error('Instructions vides.');
+          const version = {
+            ...meta,
+            id,
+            instructions: body,
+            source,
+            path,
+            revision: revision(content),
+          };
+          agents.set(id, {
+            ...version,
+            versions: [...(agents.get(id)?.versions ?? []), version],
+          });
+        } catch (error) {
+          notices.push(`${file} ignoré : ${(error as Error).message}`);
         }
-      for (const file of await scan(root, skillFolder))
-        if (basename(file) === 'SKILL.md') {
-          try {
-            const path = await safePath(root, file),
-              content = await catalogueRead(path),
-              { metadata, body } = markdown(content);
-            const meta = skillMetadata.parse(metadata),
-              id = identifier.parse(basename(dirname(file)));
-            if (removedSkills.has(id)) continue;
-            if (!body) throw new Error('Skill vide.');
-            const version = { ...meta, id, content, source, path, revision: revision(content) };
-            skills.set(id, {
-              ...version,
-              versions: [...(skills.get(id)?.versions ?? []), version],
-            });
-          } catch (error) {
-            notices.push(`${file} ignoré : ${(error as Error).message}`);
-          }
+      }
+      for (const result of await profiles(
+        root,
+        skillFolder,
+        (file) => basename(file) === 'SKILL.md',
+      )) {
+        const { file } = result;
+        try {
+          if ('error' in result) throw result.error;
+          const { path, content } = result;
+          const { metadata, body } = markdown(content);
+          const meta = skillMetadata.parse(metadata),
+            id = identifier.parse(basename(dirname(file)));
+          if (removedSkills.has(id)) continue;
+          if (!body) throw new Error('Skill vide.');
+          const version = { ...meta, id, content, source, path, revision: revision(content) };
+          skills.set(id, {
+            ...version,
+            versions: [...(skills.get(id)?.versions ?? []), version],
+          });
+        } catch (error) {
+          notices.push(`${file} ignoré : ${(error as Error).message}`);
         }
-      for (const file of await scan(root, workflowFolder))
-        if (/\.ya?ml$/.test(file)) {
-          try {
-            const path = await safePath(root, file);
-            const workflow = validateWorkflow(
-              parse(await catalogueRead(path), { uniqueKeys: true }),
-            );
-            workflows.set(workflow.id, { ...workflow, source: path });
-          } catch (error) {
-            notices.push(`${file} ignoré : ${(error as Error).message}`);
-          }
+      }
+      for (const result of await profiles(root, workflowFolder, (file) => /\.ya?ml$/.test(file))) {
+        const { file } = result;
+        try {
+          if ('error' in result) throw result.error;
+          const { path, content } = result;
+          const workflow = validateWorkflow(parse(content, { uniqueKeys: true }));
+          workflows.set(workflow.id, { ...workflow, source: path });
+        } catch (error) {
+          notices.push(`${file} ignoré : ${(error as Error).message}`);
         }
+      }
     }
     for (const [id, workflow] of workflows) {
       const removed = await safePath(this.userPath, `feature-studio/removed-workflows/${id}.json`);
@@ -349,13 +367,14 @@ export class AgentRegistry {
       ['agent', agents.values()],
       ['skill', skills.values()],
     ] as const) {
-      for (const entry of entries) {
+      const warnings = await mapConcurrent([...entries], 8, async (entry) => {
         try {
           entry.targets = await this.targets(kind, entry.id);
         } catch (error) {
-          notices.push(`${entry.id} : ${(error as Error).message}`);
+          return `${entry.id} : ${(error as Error).message}`;
         }
-      }
+      });
+      for (const warning of warnings) if (warning) notices.push(warning);
     }
     return {
       agents: [...agents.values()],

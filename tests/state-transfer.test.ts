@@ -65,6 +65,29 @@ describe('versioned webview state transport', () => {
     expect(metadata.features).toBe(next.features);
   });
 
+  it('skips unchanged publications without creating a revision gap or losing a resync', () => {
+    const encoder = new StateEncoder(),
+      receiver = new StateReceiver(),
+      state = fixture();
+    const publish = () => encoder.encode(state, { skipUnchanged: true });
+    const first = publish()!;
+    expect(first.type).toBe('state');
+    receiver.receive(wire(first));
+    expect(publish()).toBeUndefined();
+    expect(publish()).toBeUndefined();
+    state.workspaceOperation = { label: 'Saving' };
+    expect(receiver.receive(wire(publish()!))?.workspaceOperation).toEqual(
+      state.workspaceOperation,
+    );
+    delete state.workspaceOperation;
+    expect(receiver.receive(wire(publish()!))).toEqual(JSON.parse(JSON.stringify(state)));
+    state.features.reverse();
+    expect(receiver.receive(wire(publish()!))).toEqual(JSON.parse(JSON.stringify(state)));
+    expect(publish()).toBeUndefined();
+    encoder.reset();
+    expect(publish()?.type).toBe('state');
+  });
+
   it('rejects missed, replayed and reordered messages then recovers from a fresh snapshot', () => {
     const encoder = new StateEncoder(),
       receiver = new StateReceiver(),

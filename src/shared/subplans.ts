@@ -40,11 +40,12 @@ export function allFeatures(roots: Feature[]): Feature[] {
       );
     seen.add(feature.id);
     result.push(feature);
-    pending.push(
-      ...feature.steps
-        .flatMap((step) => step.subplanState?.iterations.map((i) => i.feature) ?? [])
-        .reverse(),
-    );
+    // Push children in reverse to preserve depth-first order without temporary arrays.
+    for (let i = feature.steps.length - 1; i >= 0; i--) {
+      const iterations = feature.steps[i].subplanState?.iterations;
+      if (iterations)
+        for (let j = iterations.length - 1; j >= 0; j--) pending.push(iterations[j].feature);
+    }
   }
   return result;
 }

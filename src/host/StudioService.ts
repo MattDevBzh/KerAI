@@ -371,36 +371,43 @@ export class StudioService extends EventEmitter {
       projects: () =>
         this.navigationProjects?.() ?? [{ id: 'workspace', path: this.workspacePath }],
     });
-    this.navigation.on('state', () => {
-      if (this.state) {
-        this.state.navigation = this.navigation.snapshot();
-        this.publish();
-      }
+    this.navigation.on('state', (navigation: ReturnType<NavigationService['snapshot']>) => {
+      if (this.state && !this.disposed)
+        this.emit('state', this.publicationSnapshot(undefined, navigation));
     });
   }
   deletionRecoveryPending = false;
   async initialize(): Promise<void> {
-    const persisted = await startupDiagnostics.measure(
-      'project.sessions',
-      () => this.store.load(),
-      this.workspacePath,
-    );
+    const [persisted, data, info] = await Promise.all([
+      startupDiagnostics.measure('project.sessions', () => this.store.load(), this.workspacePath),
+      startupDiagnostics.measure(
+        'project.catalogues',
+        () => this.registry.load(),
+        this.workspacePath,
+      ),
+      startupDiagnostics
+        .measure(
+          'project.git-isolation',
+          () => this.workspaces.inspectIdentity(),
+          this.workspacePath,
+        )
+        .then(({ branch }) => ({ branch, canIsolate: true, isolationReason: undefined }))
+        .catch(async (error: Error) => {
+          // Subdirectories and repositories without a commit still have a branch.
+          const { branch } = await startupDiagnostics
+            .measure('project.git-branch', () => gitBranch(this.workspacePath), this.workspacePath)
+            .catch(() => ({ branch: 'sans Git' }));
+          return { branch, canIsolate: false, isolationReason: error.message };
+        }),
+    ]);
     this.engine = new WorkflowEngine(persisted.features);
-    const data = await startupDiagnostics.measure(
-      'project.catalogues',
-      () => this.registry.load(),
-      this.workspacePath,
-    );
-    const info = await startupDiagnostics
-      .measure('project.git-branch', () => gitBranch(this.workspacePath), this.workspacePath)
-      .catch(() => ({ branch: 'sans Git' }));
     this.state = {
       schemaVersion: 17,
       profileDirectories: { user: this.registry.userPath, workspace: this.registry.workspacePath },
       workspace: {
         name: basename(this.workspacePath),
         path: this.workspacePath,
-        branch: info.branch,
+        ...info,
         trusted: this.isTrusted(),
       },
       features: this.engine.features,
@@ -429,11 +436,6 @@ export class StudioService extends EventEmitter {
       this.workspacePath,
     );
     this.state.navigation = this.navigation.snapshot();
-    await startupDiagnostics.measure(
-      'project.git-isolation',
-      () => this.refreshIsolationSupport(),
-      this.workspacePath,
-    );
   }
   private async refreshIsolationSupport(): Promise<void> {
     try {
@@ -450,9 +452,13 @@ export class StudioService extends EventEmitter {
     this.state.navigation = this.navigation.snapshot();
     return structuredClone(this.state);
   }
-  private publicationSnapshot(changedFeatureIds?: ReadonlySet<string>): StudioState {
+  /** Detached publication for the hub. Mutable external callers use snapshot(). */
+  publicationSnapshot(
+    changedFeatureIds?: ReadonlySet<string>,
+    navigation = this.navigation.snapshot(),
+  ): StudioState {
     this.state.workspace.trusted = this.isTrusted();
-    this.state.navigation = this.navigation.snapshot();
+    this.state.navigation = navigation;
     return this.publications.capture(this.state, changedFeatureIds);
   }
   publish(changedFeatureIds?: ReadonlySet<string>): void {

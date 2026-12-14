@@ -1,6 +1,16 @@
 import { progressLabel } from '../src/shared/optionalSteps';
 import { lastDashboardVisit, recordDashboardVisit } from './bridge';
-import { useEffect, useId, useRef, useState, useMemo } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
 import { DashboardSecret, DragonBalls } from './SecretThemes';
 import { useThemeAppearance } from './ThemePicker';
 import {
@@ -74,6 +84,40 @@ function elapsed(start: string | undefined, now: number) {
     ? `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`
     : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
+// One clock for visible durations. Updating it need not render the dashboard,
+// re-sort the session history, or recalculate usage and DevOps modules.
+const clocks = new Set<() => void>();
+let clockTimer: number | undefined;
+function tick() {
+  for (const update of clocks) update();
+}
+function updateClock() {
+  window.clearInterval(clockTimer);
+  if (!document.hidden && clocks.size) {
+    tick();
+    clockTimer = window.setInterval(tick, 1000);
+  }
+}
+function subscribeClock(update: () => void) {
+  clocks.add(update);
+  if (clocks.size === 1) {
+    document.addEventListener('visibilitychange', updateClock);
+    updateClock();
+  }
+  return () => {
+    clocks.delete(update);
+    if (!clocks.size) {
+      document.removeEventListener('visibilitychange', updateClock);
+      window.clearInterval(clockTimer);
+    }
+  };
+}
+function Duration({ start }: { start?: string }) {
+  return (
+    useSyncExternalStore(subscribeClock, () => elapsed(start, Date.now())) || 'durée indisponible'
+  );
+}
+
 function useDashboard() {
   const [state, setState] = useState<DashboardState>({
     revision: 0,
@@ -260,12 +304,9 @@ export function DashboardUI({
     [editing, setEditing] = useState<DashboardModule>();
   const [kind, setKind] = useState<(typeof dashboardKinds)[number]>('sessions');
   const [dragged, setDragged] = useState<string>();
-  const [now, setNow] = useState(Date.now());
   useEffect(() => {
     send({ type: 'dashboardVisible', visible: true });
-    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => {
-      clearInterval(timer);
       send({ type: 'dashboardVisible', visible: false });
     };
   }, []);
@@ -279,8 +320,24 @@ export function DashboardUI({
     modules.splice(index, 0, item);
     save({ ...config, modules });
   };
-  const open = (feature: Feature, stepId?: string) =>
-    dispatch({ type: 'dashboardOpen', featureId: feature.id, stepId });
+  const sendAction = useRef(dispatch);
+  useLayoutEffect(() => {
+    sendAction.current = dispatch;
+  }, [dispatch]);
+  const open = useCallback(
+    (feature: Feature, stepId?: string) =>
+      sendAction.current({ type: 'dashboardOpen', featureId: feature.id, stepId }),
+    [],
+  );
+  const moduleFeatures = useMemo(
+    () =>
+      config.modules.map((module) =>
+        module.kind === 'tickets' || module.kind === 'prs'
+          ? []
+          : dashboardFeatures(studio.features, config, module),
+      ),
+    [config, studio.features],
+  );
   const visitScope = JSON.stringify([studio.workspace.path, ...config.projectIds.slice().sort()]);
   const projects = studio.projectCatalog?.projects.filter((p) => !p.hidden) ?? [];
   return (
@@ -443,7 +500,7 @@ export function DashboardUI({
       )}
       <div className="overview-grid">
         {config.modules.map((module, index) => {
-          const features = dashboardFeatures(studio.features, config, module),
+          const features = moduleFeatures[index],
             data = state.data[module.id];
           return (
             <section
@@ -563,9 +620,9 @@ export function DashboardUI({
                       <SessionMetro
                         key={feature.id}
                         feature={feature}
-                        studio={studio}
-                        now={now}
-                        onOpen={(step) => open(feature, step)}
+                        agents={studio.agents}
+                        workspaceName={studio.workspace.name}
+                        onOpen={open}
                       />
                     ))}
                   </>
@@ -771,29 +828,29 @@ export function DashboardUI({
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="dashboard-empty">{children}</p>;
 }
-function SessionMetro({
+const SessionMetro = memo(function SessionMetro({
   feature,
-  studio,
-  now,
+  agents,
+  workspaceName,
   onOpen,
 }: {
   feature: Feature;
-  studio: StudioState;
-  now: number;
-  onOpen: (step?: string) => void;
+  agents: StudioState['agents'];
+  workspaceName: string;
+  onOpen: (feature: Feature, step?: string) => void;
 }) {
   const current = currentDashboardStep(feature),
     attempt = current?.attempts.at(-1),
-    agent = studio.agents.find((a) => a.id === dashboardAgentId(feature));
+    agent = agents.find((a) => a.id === dashboardAgentId(feature));
   return (
     <article className="session-metro" aria-label={feature.title}>
       <div className="metro-title">
         <div>
           <small>
-            {feature.projects?.map((p) => p.name).join(' · ') || studio.workspace.name}
+            {feature.projects?.map((p) => p.name).join(' · ') || workspaceName}
             {feature.ticketSource ? ` · #${feature.ticketSource.ticketId}` : ''}
           </small>
-          <button className="text-button" onClick={() => onOpen(current?.id)}>
+          <button className="text-button" onClick={() => onOpen(feature, current?.id)}>
             {feature.title} <ArrowUpRight size={14} />
           </button>
         </div>
@@ -815,7 +872,7 @@ function SessionMetro({
           >
             <button
               aria-label={`${step.name} : ${labels[step.status]}`}
-              onClick={() => onOpen(step.id)}
+              onClick={() => onOpen(feature, step.id)}
             >
               <span className="metro-dot">
                 {step.status === 'approved' ? (
@@ -850,17 +907,23 @@ function SessionMetro({
         <div className="metro-progress">
           <span>{progressLabel(feature)}</span>
           <small>
-            {current?.status === 'running'
-              ? `en cours · ${elapsed(attempt?.startedAt, now) || 'durée indisponible'}`
-              : ['waiting_input', 'awaiting_review'].includes(current?.status ?? '')
-                ? `en attente · ${elapsed(attempt?.finishedAt ?? feature.updatedAt, now)}`
-                : ''}
+            {current?.status === 'running' ? (
+              <>
+                en cours · <Duration start={attempt?.startedAt} />
+              </>
+            ) : ['waiting_input', 'awaiting_review'].includes(current?.status ?? '') ? (
+              <>
+                en attente · <Duration start={attempt?.finishedAt ?? feature.updatedAt} />
+              </>
+            ) : (
+              ''
+            )}
           </small>
         </div>
       </footer>
     </article>
   );
-}
+});
 function UsageModule({ features, credits }: { features: Feature[]; credits?: AccountCredits }) {
   const usages = features.flatMap((f) => f.steps.flatMap((s) => s.attempts.map((a) => a.usage)));
   const measured = usages.filter(

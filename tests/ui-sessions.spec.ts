@@ -310,3 +310,32 @@ test('la recherche ouvre la bonne étape et ses contrôles sans lancer une actio
     ),
   ).toBe(false);
 });
+
+test('la recherche aboutit pendant une réponse continue et retire les résultats archivés', async ({
+  page,
+}) => {
+  await sessions(page, 2);
+  await page.evaluate(() => {
+    const state = Reflect.get(window, 'sessionState') as typeof demoState;
+    const publish = () => {
+      state.features[0].description += '.';
+      window.postMessage({ type: 'state', state }, '*');
+    };
+    Reflect.set(window, 'streamTimer', window.setInterval(publish, 60));
+  });
+  const search = page.getByLabel('Rechercher un écran');
+  await search.fill('session 02');
+  const hits = page.getByRole('region', { name: 'Sessions trouvées' });
+  try {
+    await expect(hits.getByRole('button', { name: /Session 02/ })).toBeVisible();
+    await page.evaluate(() => {
+      const state = Reflect.get(window, 'sessionState') as typeof demoState;
+      state.features[1].archived = true;
+    });
+    await expect(hits).toHaveCount(0);
+    await search.fill('session 01');
+    await expect(hits.getByRole('button', { name: /Session 01/ })).toBeVisible();
+  } finally {
+    await page.evaluate(() => window.clearInterval(Reflect.get(window, 'streamTimer')));
+  }
+});

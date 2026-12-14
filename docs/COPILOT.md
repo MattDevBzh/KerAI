@@ -1,6 +1,6 @@
 # Contrat GitHub Copilot de KerAI
 
-KerAI 2.8.1 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Ces essais ne mesurent pas la facturation d’un compte réel.
+KerAI 2.8.2 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Ces essais ne mesurent pas la facturation d’un compte réel.
 
 ## Détection et chemin utilisé
 

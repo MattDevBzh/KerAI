@@ -37,6 +37,7 @@ function entry(project: HubEntry['project']): HubEntry {
   const service = Object.assign(new EventEmitter(), {
     state,
     snapshot: () => structuredClone(state),
+    publicationSnapshot: () => structuredClone(state),
     dispose: vi.fn(async () => {}),
   });
   return {
@@ -87,6 +88,37 @@ it('makes the active project usable while another is blocked and routes its sess
   expect(hub.snapshot()?.projectCatalog?.loading?.[projects[2].id].status).toBe('error');
   expect(hub.snapshot()?.features).toHaveLength(3);
 });
+it('refreshes only the activated project, keeps pending requests live and honors explicit reads', async () => {
+  const root = await directory();
+  const catalog = new ProjectCatalog(join(root, 'catalog'));
+  const paths = ['a', 'b', 'c'].map((name) => join(root, name));
+  await Promise.all(paths.map((path) => mkdir(path)));
+  const projects = await catalog.add(paths);
+  await catalog.select([projects[0].id]);
+  const hub = new StudioHub(catalog, async (project) => entry(project), false, false);
+  disposers.push(() => hub.dispose());
+  await hub.initialize();
+  await hub.waitForProjects();
+  const a = await hub.entry(projects[0].id);
+  const b = await hub.entry(projects[1].id);
+  const inactive = vi.spyOn(a.service, 'publicationSnapshot');
+  const activated = vi.spyOn(b.service, 'publicationSnapshot');
+  const states: (typeof demoState)[] = [];
+  hub.on('state', (state) => states.push(state));
+  a.service.state.workspaceOperation = { label: 'Still saving' };
+  b.service.state.workspace.trusted = false;
+  await hub.activateFeature(projects[1].id);
+  expect(states).toHaveLength(1);
+  expect(states[0].workspace.trusted).toBe(false);
+  expect(states[0].workspaceOperation?.label).toBe('Still saving');
+  expect(inactive).not.toHaveBeenCalled();
+  expect(activated).toHaveBeenCalledOnce();
+  a.service.state.features[0].title = 'Updated locally';
+  expect(hub.snapshot()?.features[0].title).toBe('Updated locally');
+  expect(inactive).toHaveBeenCalledOnce();
+  expect(states[0].features[0].title).not.toBe('Updated locally');
+});
+
 it('closing during background initialization disposes loaded entries and does not start queued projects', async () => {
   const root = await directory(),
     gate = deferred();

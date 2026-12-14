@@ -100,21 +100,20 @@ export class NavigationService extends EventEmitter {
     }
   }
   snapshot(): NavigationSnapshot {
+    const library = this.store.snapshot();
+    const codeAnchors = this.anchors.snapshot();
     return {
-      ...this.store.snapshot(),
+      ...library,
       focusedJourneyId: this.focusedJourneyId,
       preparation: this.preparation,
       bindings: structuredClone(this.bindings),
-      maintenance: navigationMaintenance({
-        ...this.store.snapshot(),
-        codeAnchors: this.anchors.snapshot(),
-      }),
+      maintenance: navigationMaintenance({ ...library, codeAnchors }),
       evaluation: this.evaluation.snapshot(),
       metrics: navigationMetrics(this.options.features?.() ?? []),
       browser: this.browser.status(),
       inspection: this.inspection,
       captures: structuredClone(this.captures.slice(-100)),
-      codeAnchors: this.anchors.snapshot(),
+      codeAnchors,
       revisions: this.revisions,
     };
   }

@@ -30,7 +30,9 @@ export class StateEncoder {
     this.features.clear();
     this.order = [];
   }
-  encode(state: StudioState): StateTransfer {
+  encode(state: StudioState): StateTransfer;
+  encode(state: StudioState, options: { skipUnchanged: true }): StateTransfer | undefined;
+  encode(state: StudioState, options?: { skipUnchanged: true }): StateTransfer | undefined {
     const fields = new Map<string, string>();
     const changed: Partial<StateFields> = {};
     for (const [key, value] of Object.entries(state)) {
@@ -68,6 +70,18 @@ export class StateEncoder {
             ? { order }
             : {}),
         };
+    // A skipped publication does not consume a wire revision. New or reset
+    // surfaces must still receive a complete baseline, even if other tabs are current.
+    if (
+      options?.skipUnchanged &&
+      message.type === 'stateDelta' &&
+      !message.order &&
+      !message.upsert.length &&
+      !message.removed.length &&
+      !message.removedFields.length &&
+      !Object.keys(message.fields).length
+    )
+      return;
     this.revision++;
     this.fields = fields;
     this.features = features;

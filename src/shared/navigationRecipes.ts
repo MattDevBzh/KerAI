@@ -200,14 +200,16 @@ export function navigationParameters(
 
 export function navigationMaintenance(state: NavigationSnapshot) {
   const journeys = publishedJourneys(state);
+  const byId = new Map(journeys.map((journey) => [journey.id, journey]));
   const reasons = new Map(journeys.map((journey) => [journey.id, new Set<string>()]));
+  for (const anchor of state.codeAnchors ?? [])
+    if (anchor.state === 'stale')
+      for (const id of anchor.journeyIds ?? [])
+        reasons.get(id)?.add(`Source modifiée : ${anchor.relativePath}`);
   for (const journey of journeys) {
     const items = reasons.get(journey.id)!;
-    for (const anchor of state.codeAnchors ?? [])
-      if (anchor.state === 'stale' && anchor.journeyIds?.includes(journey.id))
-        items.add(`Source modifiée : ${anchor.relativePath}`);
     for (const block of journey.blocks ?? []) {
-      const current = journeys.find((j) => j.id === block.journeyId);
+      const current = byId.get(block.journeyId);
       if (!current) items.add(`Bloc indisponible : ${block.journeyId}`);
       else if (current.revision !== block.revision)
         items.add(
@@ -216,15 +218,18 @@ export function navigationMaintenance(state: NavigationSnapshot) {
     }
   }
   // Bounded fixed point propagates impacted source files through composed accesses.
-  for (let pass = 0; pass < 8; pass++)
+  for (let pass = 0; pass < 8; pass++) {
+    let changed = false;
     for (const journey of journeys)
       for (const block of journey.blocks ?? [])
-        if (reasons.get(block.journeyId)?.size)
-          reasons
-            .get(journey.id)!
-            .add(
-              `Bloc à revérifier : ${journeys.find((j) => j.id === block.journeyId)?.title ?? block.journeyId}`,
-            );
+        if (reasons.get(block.journeyId)?.size) {
+          const items = reasons.get(journey.id)!;
+          const previous = items.size;
+          items.add(`Bloc à revérifier : ${byId.get(block.journeyId)?.title ?? block.journeyId}`);
+          if (items.size !== previous) changed = true;
+        }
+    if (!changed) break;
+  }
   return [...reasons]
     .filter(([, items]) => items.size)
     .map(([journeyId, items]) => ({ journeyId, reasons: [...items].slice(0, 20) }));
