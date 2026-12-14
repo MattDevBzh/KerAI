@@ -39,6 +39,7 @@ let interactionBinding = '';
 let controlOwned = false;
 let outputChain: Promise<void> = Promise.resolve();
 const frameSequence = new WeakMap<Frame, number>();
+const drainingFrames = new Set<Frame>();
 const network: { url: string; method: string; status?: number; type: string }[] = [];
 const activationJobs = new Set<Promise<void>>();
 const cleanUrl = (value: string) => {
@@ -653,23 +654,24 @@ function queueFrame(frame: Frame) {
   activationJobs.add(job);
   void job.finally(() => activationJobs.delete(job));
 }
-async function deactivateRecording() {
+async function deactivateRecording({ flushPending = false } = {}) {
+  const frames = context?.pages().flatMap((page) => page.frames()) ?? [];
+  // The host can request a pause/stop before CDP delivers the final input. Accept
+  // it only until its own frame acknowledges stop, never during a manual takeover.
+  if (flushPending && recording && !auth) {
+    for (const frame of frames) drainingFrames.add(frame);
+  }
   recording = false;
   await Promise.allSettled([...activationJobs]);
-  if (context)
-    await Promise.allSettled(
-      context
-        .pages()
-        .flatMap((page) =>
-          page
-            .frames()
-            .map((frame) =>
-              frame
-                .evaluate(() => (window as any).__keraiNavigationRecorder?.stop())
-                .catch(() => {}),
-            ),
-        ),
-    );
+  await Promise.allSettled(
+    frames.map(async (frame) => {
+      try {
+        await frame.evaluate(() => (window as any).__keraiNavigationRecorder?.stop());
+      } finally {
+        drainingFrames.delete(frame);
+      }
+    }),
+  );
   await outputChain;
   recordEpoch++;
 }
@@ -700,7 +702,13 @@ async function initializeRecorder() {
   });
   binding = `__keraiNavigation_${randomUUID().replaceAll('-', '')}`;
   await requireContext().exposeBinding(binding, async (source, event: unknown) => {
-    if (!recording || auth || !source.frame || !isAllowed(source.frame.url())) return;
+    if (
+      auth ||
+      !source.frame ||
+      (!recording && !drainingFrames.has(source.frame)) ||
+      !isAllowed(source.frame.url())
+    )
+      return;
     if (!event || typeof event !== 'object' || JSON.stringify(event).length > 6000) return;
     const input = event as {
       generation?: number;
@@ -811,6 +819,7 @@ async function initializeRecorder() {
   const observe = (page: Page) => {
     page.on('framenavigated', (frame) => {
       void ensureInteractionGuards();
+      drainingFrames.delete(frame);
       frameSequence.delete(frame);
       if (recording) queueFrame(frame);
     });
@@ -1079,7 +1088,7 @@ async function dispatch(request: WorkerRequest): Promise<unknown> {
     }
     case 'recordPause':
     case 'recordStop':
-      await deactivateRecording();
+      await deactivateRecording({ flushPending: true });
       return {};
     default:
       fail('Commande non supportée.');

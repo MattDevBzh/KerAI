@@ -597,6 +597,48 @@ describe.skipIf(!executablePath)(
           .map((step) => step.action),
       ).toEqual(['press']);
     });
+    test.each(['pause', 'stop', 'takeover'])(
+      'handles delayed event delivery during %s',
+      async (action) => {
+        const page = await humanPage();
+        await manager.startRecording();
+        // Reproduce a browser event arriving over CDP after the host has requested a pause/stop.
+        await page.evaluate(() => {
+          const key = Object.getOwnPropertyNames(window).find((key) =>
+            key.startsWith('__keraiNavigation_'),
+          )!;
+          const bindings = window as unknown as Record<string, (event: unknown) => Promise<void>>;
+          const deliver = bindings[key]!;
+          const recorder = (window as unknown as { __keraiNavigationRecorder: { stop(): void } })
+            .__keraiNavigationRecorder;
+          const stop = recorder.stop;
+          const events: unknown[] = [];
+          bindings[key] = async (event) => {
+            events.push(event);
+          };
+          recorder.stop = async () => {
+            stop();
+            bindings[key] = deliver;
+            for (const event of events) await deliver(event);
+          };
+        });
+        await page.locator('#go').press('Enter');
+        if (action === 'pause') {
+          await manager.pauseRecording();
+          await page.locator('#go').click();
+        } else if (action === 'takeover') {
+          await manager.takeControl();
+          await manager.resumeControl();
+        }
+        await manager.stopRecording();
+        expect(
+          manager
+            .status()
+            ?.recordedSteps.slice(1)
+            .map((step) => step.action),
+        ).toEqual(action === 'takeover' ? [] : ['press']);
+      },
+    );
     test('keeps paused demonstration under human control after an inspection', async () => {
       await manager.inspect();
       const page = await humanPage();
