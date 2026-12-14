@@ -1,8 +1,30 @@
 import { test, expect } from '@playwright/test';
 import { installDashboardHost } from './fixtures/dashboard';
+import { demoState } from '../webview/demo';
 import type { ClientMessage } from '../src/shared/types';
 const messages = (page: import('@playwright/test').Page) =>
   page.evaluate(() => Reflect.get(window, 'dashboardMessages') as ClientMessage[]);
+
+test('affiche le Dashboard dès le chargement du module sans minuterie ni seconde publication', async ({
+  page,
+}) => {
+  // Only network and message delivery should be needed to display the first screen.
+  await page.clock.install({ time: new Date('2026-01-01T10:00:00Z') });
+  await page.clock.pauseAt(new Date('2026-01-01T10:01:00Z'));
+  await page.addInitScript((state) => {
+    Object.assign(window, {
+      acquireVsCodeApi: () => ({
+        getState: () => ({ view: 'dashboard', navigationVersion: 3 }),
+        setState() {},
+        postMessage(message: ClientMessage) {
+          if (message.type === 'ready') window.postMessage({ type: 'state', state }, '*');
+        },
+      }),
+    });
+  }, demoState);
+  await page.goto('/');
+  await expect(page.locator('.session-metro').first()).toBeVisible();
+});
 
 test('Métro affiche les états réels et renvoie à la station de la session', async ({ page }) => {
   await installDashboardHost(page);

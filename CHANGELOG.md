@@ -4,7 +4,7 @@
 
 - KerAI charge en parallèle les sessions, les profils et les informations Git. Les sessions restent vérifiées individuellement.
 - Le passage d’un projet à l’autre réutilise les historiques inchangés. Les onglets ne reçoivent plus de mise à jour vide.
-- Le Dashboard actualise les durées indépendamment des autres cartes. Les parcours liés aux mêmes fichiers sont vérifiés en une seule passe sur les références de code.
+- Les écrans s’affichent dès le chargement de leur module. Le Dashboard actualise les durées indépendamment des autres cartes. Les parcours liés aux mêmes fichiers sont vérifiés en une seule passe sur les références de code.
 - **Aller à…** affiche les résultats même pendant une réponse continue et écarte les sessions supprimées ou archivées.
 - Une démonstration conserve la dernière action effectuée juste avant la pause ou l’arrêt de l’enregistrement.
 - Cette publication inclut la [relecture des grandes PR](docs/releases/v2.8.1.md) préparée en 2.8.1. [Notes et installation](docs/releases/v2.8.2.md).
