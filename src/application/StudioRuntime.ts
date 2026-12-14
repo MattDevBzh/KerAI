@@ -3103,7 +3103,9 @@ export function createStudioRuntime(
       })();
       return disposal;
     },
-    getState: () => hub.snapshot(),
+    // Extension clients edit their own drafts before submitting them. Keep
+    // immutable publications inside the hub and clone only on explicit API reads.
+    getState: () => structuredClone(hub.snapshot()),
     getStartupDiagnostics: () => startupDiagnostics.snapshot(),
     ...(options.testMode
       ? {

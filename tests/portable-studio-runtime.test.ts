@@ -112,6 +112,16 @@ async function fixture(multiplePanels = false) {
   return { runtime, host, surfaces, trusted, projects, trustChanged };
 }
 describe('portable application runtime', () => {
+  it('returns editable drafts from getState without sharing the cached publication', async () => {
+    const { runtime } = await fixture();
+    const draft = runtime.getState()!;
+    const original = draft.navigation!.focusedJourneyId;
+    draft.navigation!.focusedJourneyId = 'local-draft';
+    draft.settings.testPaths.push('local-only');
+    const fresh = runtime.getState()!;
+    expect(fresh.navigation!.focusedJourneyId).toBe(original);
+    expect(fresh.settings.testPaths).not.toContain('local-only');
+  });
   it('uses the same project-owned engine for the cockpit and control window and restricts control commands', async () => {
     const { runtime, host, surfaces } = await fixture();
     const cockpit = surfaces.cockpit!;
