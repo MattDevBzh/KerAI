@@ -93,6 +93,8 @@ L’écran reprend celui des sessions : équipe, agents et modèles modifiables,
 
 Les comparaisons utilisent les branches locales et références distantes déjà présentes, sans checkout ni fetch. Pour GitHub, GitHub CLI (`gh`) doit être installé et connecté. Pour Azure DevOps, la connexion du projet doit correspondre à l’organisation et au projet de la PR. Les contenus de PR sont lus aux commits identifiés, et une modification de la PR pendant la tentative est signalée.
 
+Sur une PR Azure DevOps ou GitHub, KerAI calcule le diff de chaque fichier demandé entre l’ancêtre commun et la source. Le relecteur peut ainsi examiner une modification en fin de fichier sans charger toutes les lignes inchangées. Les longs résultats arrivent par pages. Le bilan distingue les changements examinés, les fichiers consultés par extraits et ce qui reste à vérifier. Pour une lecture intégrale des fichiers, précise-le dans le contexte de la relecture.
+
 La livraison permet aussi d’accompagner une PR existante avec un agent choisi par session. Prépare les consignes, sélectionne les documents à joindre et relis les propositions de commentaires, de titre et de description avant de choisir lesquelles publier. Les discussions reprises par un humain sont conservées. [Guide de livraison et d’administration des PR](docs/devops-delivery.md)
 
 ## Observateur de session

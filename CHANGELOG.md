@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.1 — Relecture des grandes Pull Requests
+
+- **Diff par fichier**. Sur Azure DevOps et GitHub, le relecteur peut consulter les lignes ajoutées et supprimées entre l’ancêtre commun et le commit source, même quand le fournisseur ne livre aucun patch.
+- **Fichiers longs**. KerAI ajuste les pages à la taille reçue par Copilot et retrouve les passages manquants, y compris au milieu d’une ligne. Le suivi distingue le diff et chacune des deux versions.
+- [Notes de version et reprise d’une relecture](docs/releases/v2.8.1.md).
+
 ## 2.8.0 — Reprise des sessions, consommation et Copilot
 
 - **Connexion**. Le diagnostic indique le binaire, la version, le protocole et l’état du compte. Le choix manuel est prioritaire. Une installation dédiée facultative permet de conserver la version système.

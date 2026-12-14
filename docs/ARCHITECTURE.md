@@ -131,6 +131,14 @@ Les chemins sont inventoriés avant le diff, contrôlés par `PolicyEngine` puis
 
 Les sorties Git tronquées sont refusées. Le diff complet borné est masqué avant pagination, pour ne pas couper un secret entre deux pages. Son empreinte couvre le texte Git et les métadonnées de comparaison ; celle des listes couvre les références ou les noms/statuts, pas le contenu de tous les fichiers. Les réponses indiquent les exclusions, les limites et la continuation. Les pages suivantes exigent une empreinte identique ; la lecture de fichiers locaux reste non atomique vis-à-vis des modifications externes.
 
+### Relecture de Pull Request
+
+`studio_review_pr` travaille sur une seule PR. `overview` identifie les commits et `changes` liste les chemins. Pour chaque fichier listé, `diff` calcule en mémoire un diff unifié entre l’ancêtre commun et le commit source, avec trois lignes de contexte. Les deux chemins d’un renommage sont contrôlés. Seuls les ajouts et suppressions déclarés par le fournisseur permettent de supposer un côté absent. Un échec de lecture reste une erreur.
+
+Pour préserver la réactivité de l’hôte, le calcul du diff est limité à 4 Mio et 100 000 lignes par version, avec 500 ms pour la recherche des différences. En cas de dépassement, `read` reste disponible sur les versions accessibles. La vue `base` de `read` désigne l’ancêtre commun. Aucun fichier du dossier courant ne sert de substitution.
+
+Les réponses JSON restent sous le seuil de 20 Kio au-delà duquel le CLI de référence renvoie un fichier temporaire inaccessible à cet agent. L’outil masque les secrets avant de découper le texte. Le champ `next` contient les arguments de reprise, colonne comprise pour une ligne trop longue. Pour `diff` et `read`, `complete` indique si toutes les portions ont été fournies pendant la tentative. Le suivi est indépendant pour le diff, la source et la base. Il ne garantit pas la qualité de l’analyse.
+
 ### Sélection de contexte par tentative
 
 `RunLaunchOptions.contextMode` (`all` / `empty`, facultatif) choisit l’état initial des blocs optionnels ; sans valeur, `AgentProfile.emptyContextByDefault` s’applique. `contextBlocks` contient des overrides par identifiant stable (`artifact:plan`, `skill:ai-tdd`, etc.) avec inclusion et/ou texte de remplacement. Le schéma hôte limite les identifiants aux blocs optionnels et borne les tailles. Les blocs système ne sont ni éditables ni excluables par ces overrides.

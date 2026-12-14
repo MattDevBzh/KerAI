@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PullRequestReview } from '../src/host/PullRequestReview';
 import { reviewTargetSchema } from '../src/core/reviewSchemas';
-import { reviewSessionBranchLabel } from '../src/shared/reviews';
+import { reviewInstructions, reviewSessionBranchLabel } from '../src/shared/reviews';
 import { parseMessage } from '../src/host/messages';
 import { promptSections } from '../src/core/context';
 import type { RunInput } from '../src/shared/types';
@@ -16,6 +16,51 @@ const metadata = {
   base: { sha: base, repo: { full_name: 'owner/repo' } },
 };
 const signal = () => new AbortController().signal;
+const azureUrl = 'https://dev.azure.com/org/project/_git/repo/pullrequest/1';
+
+function azureReview(
+  changes: Record<string, unknown>[],
+  item: (path: string, commit: string) => Record<string, unknown>,
+  description = '',
+) {
+  const contents = vi.fn(item);
+  const azure = async (route: string, query: Record<string, string>) => {
+    if (route.endsWith('/pullrequests/1'))
+      return {
+        data: {
+          title: 'Azure PR',
+          description,
+          lastMergeSourceCommit: { commitId: source },
+          lastMergeTargetCommit: { commitId: base },
+        },
+      };
+    if (route.endsWith('/diffs/commits'))
+      return { data: query.diffCommonCommit ? { commonCommit: merge } : { changes } };
+    if (route.endsWith('/items')) {
+      expect(query['versionDescriptor.versionType']).toBe('commit');
+      return { data: contents(query.path, query['versionDescriptor.version']) };
+    }
+    throw new Error(route);
+  };
+  const reader = new PullRequestReview(azureUrl, '/tmp', signal(), azure);
+  const tool = reader.tool();
+  const invoke = async (args: Record<string, unknown>) => {
+    if (!tool.handler) throw new Error('Missing PR handler');
+    const result = (await tool.handler(args, {
+      sessionId: 'session',
+      toolCallId: 'call',
+      toolName: tool.name,
+      arguments: args,
+    })) as {
+      resultType: string;
+      textResultForLlm: string;
+    };
+    expect(result.resultType, result.textResultForLlm).toBe('success');
+    expect(Buffer.byteLength(result.textResultForLlm)).toBeLessThanOrEqual(20 * 1024);
+    return JSON.parse(result.textResultForLlm);
+  };
+  return { reader, contents, invoke };
+}
 
 describe('review targets', () => {
   it('shows the reviewed source for existing sessions without changing their execution branch', () => {
@@ -106,6 +151,202 @@ describe('review targets', () => {
 });
 
 describe('PR read sources', () => {
+  it('only requires operation before the CLI passes tool arguments to the handler', () => {
+    const { reader } = azureReview([], () => ({}));
+    expect(reader.tool().parameters).toMatchObject({
+      required: ['operation'],
+      properties: { operation: { enum: expect.arrayContaining(['diff']) } },
+      additionalProperties: false,
+    });
+  });
+  it('keeps oversized lines, descriptions and inventories inside the CLI byte limit after JSON escaping', async () => {
+    const changes = Array.from({ length: 80 }, (_, i) => ({
+      item: { path: '/src/' + 'é'.repeat(120) + i + '.ts', gitObjectType: 'blob' },
+      changeType: 'add',
+    }));
+    const long = 'é🎵\t"'.repeat(10000) + '\r\nlast line\n';
+    const { invoke } = azureReview(changes, () => ({ content: long }), long);
+    const paths: string[] = [];
+    let files = await invoke({ operation: 'changes' });
+    expect(files.next).toMatchObject({ operation: 'changes', page: 1, offset: expect.any(Number) });
+    for (;;) {
+      paths.push(...files.files.map((file: { path: string }) => file.path));
+      if (!files.next) break;
+      files = await invoke(files.next);
+    }
+    expect(paths).toEqual(changes.map(({ item }) => item.path));
+    for (const [operation, field] of [
+      ['overview', 'description'],
+      ['read', 'content'],
+      ['diff', 'diff'],
+    ]) {
+      let page = await invoke({ operation, path: paths[0] });
+      let text = '';
+      let resumedLine = false;
+      for (let i = 0; i < 12; i++) {
+        expect(Buffer.from(page[field]).toString('utf8')).toBe(page[field]);
+        text += page[field];
+        if (!page.next) break;
+        resumedLine ||= page.next.startColumn > 1;
+        page = await invoke(page.next);
+      }
+      expect(page.complete).toBe(true);
+      expect(resumedLine).toBe(true);
+      if (operation === 'diff')
+        expect(text.endsWith('+' + long.replace('\r\n', '\r\n+'))).toBe(true);
+      else expect(text).toBe(long);
+    }
+  });
+  it('redacts secrets before splitting lines and still returns valid JSON', async () => {
+    const path = '/a.txt';
+    const token = 'ghp_' + 's'.repeat(24000);
+    const { invoke } = azureReview([{ item: { path }, changeType: 'add' }], () => ({
+      content: 'password=protected\nhello ' + token + '\n',
+    }));
+    await invoke({ operation: 'changes' });
+    const page = await invoke({ operation: 'diff', path });
+    expect(page.diff).toContain('+password=[secret masqué]\n+hello [secret masqué]');
+    expect(page.complete).toBe(true);
+  });
+  it('keeps the original source readable when the diff exceeds its computation limit', async () => {
+    const path = '/generated.txt';
+    const { reader, invoke } = azureReview([{ item: { path }, changeType: 'add' }], () => ({
+      content: 'a\n'.repeat(100_000) + 'last',
+    }));
+    await invoke({ operation: 'changes' });
+    await expect(reader.read({ operation: 'diff', path })).rejects.toThrow('100 000 lignes');
+    expect(await invoke({ operation: 'read', path, startLine: 100_001 })).toMatchObject({
+      content: 'last',
+      complete: false,
+      nextStartLine: 1,
+    });
+  });
+  it('delivers changes near the end of four long Azure files without sending all their unchanged lines', async () => {
+    const changes = ['a', 'b', 'c', 'd'].map((name) => ({
+      item: { path: '/src/' + name + '.ts', gitObjectType: 'blob' },
+      changeType: 'edit',
+    }));
+    const prefix = 'const unchanged = "à conserver";\r\n'.repeat(5000);
+    const { invoke, contents } = azureReview(changes, (path, commit) => ({
+      content: prefix + (commit === merge ? 'old' : 'new') + path + '\r\n',
+    }));
+    const inventory = await invoke({ operation: 'changes' });
+    for (const { path } of inventory.files) {
+      const page = await invoke({ operation: 'diff', path });
+      expect(page).toMatchObject({ base: merge, source, complete: true, truncated: false });
+      expect(page.diff).toContain('@@ -4998,4 +4998,4 @@');
+      expect(page.diff).toContain('-old' + path + '\r\n+new' + path + '\r\n');
+      expect(page.diff.length).toBeLessThan(500);
+      expect(contents).toHaveBeenCalledWith(path, merge);
+      expect(contents).toHaveBeenCalledWith(path, source);
+    }
+    expect(contents).toHaveBeenCalledTimes(8);
+    expect(reviewInstructions({ kind: 'pull-request', url: azureUrl })).toContain('diff');
+  });
+  it('tracks unread ranges for each side independently of the diff, even out of order', async () => {
+    const path = '/file.txt';
+    const { invoke } = azureReview([{ item: { path }, changeType: 'edit' }], (_, commit) => ({
+      content: 'one\ntwo\nthree\n' + commit + '\n',
+    }));
+    await invoke({ operation: 'changes' });
+    await invoke({ operation: 'diff', path });
+    const read = { operation: 'read', path };
+    await invoke({ ...read, endLine: 1 });
+    expect(await invoke({ ...read, side: 'base' })).toMatchObject({ complete: true });
+    const tail = await invoke({ ...read, startLine: 4 });
+    expect(tail).toMatchObject({
+      complete: false,
+      nextStartLine: 2,
+      next: { operation: 'read', side: 'source', startLine: 2, endLine: 3 },
+    });
+    expect(await invoke(tail.next)).toMatchObject({
+      content: 'two\nthree\n',
+      complete: true,
+      truncated: false,
+    });
+  });
+  it('uses the listed Azure status and original path for additions, removals and renames', async () => {
+    const { invoke, contents } = azureReview(
+      [
+        { item: { path: '/added' }, changeType: 'add' },
+        { item: { path: '/deleted' }, changeType: 'delete' },
+        { item: { path: '/new' }, changeType: 'edit, rename', originalPath: '/old' },
+      ],
+      (path) => ({ content: path + '\n' }),
+    );
+    await invoke({ operation: 'changes' });
+    const diff = async (path: string) => (await invoke({ operation: 'diff', path })).diff;
+    expect(await diff('added')).toContain('--- /dev/null\n+++ b/added\n@@ -0,0 +1,1 @@\n+/added');
+    expect(await diff('deleted')).toContain(
+      '--- a/deleted\n+++ /dev/null\n@@ -1,1 +0,0 @@\n-/deleted',
+    );
+    expect(await diff('new')).toContain('--- a/old\n+++ b/new\n@@ -1,1 +1,1 @@\n-/old\n+/new');
+    expect(contents.mock.calls).toEqual([
+      ['/added', source],
+      ['/deleted', merge],
+      ['/old', merge],
+      ['/new', source],
+    ]);
+  });
+  it('paginates a long diff and full source without losing lines or fetching each page again', async () => {
+    const path = '/added.txt';
+    const lines = Array.from(
+      { length: 4500 },
+      (_, i) => 'ligne ' + i + ' 👋 ' + 'x'.repeat(45) + '\n',
+    );
+    const { invoke, contents } = azureReview([{ item: { path }, changeType: 'add' }], () => ({
+      content: lines.join(''),
+    }));
+    await invoke({ operation: 'changes' });
+    for (const operation of ['diff', 'read']) {
+      let page = await invoke({ operation, path });
+      expect(page.truncated).toBe(true);
+      let result = '';
+      let last = 0;
+      for (;;) {
+        expect(page.startLine).toBe(last + 1);
+        const text = operation === 'diff' ? page.diff : page.content;
+        result += text;
+        last = page.endLine;
+        if (page.complete) break;
+        expect(page.next).toMatchObject({ operation, startLine: last + 1 });
+        page = await invoke(page.next);
+      }
+      expect(page.nextStartLine).toBeUndefined();
+      expect(page.truncated).toBe(false);
+      expect(result).toBe(
+        operation === 'diff'
+          ? '--- /dev/null\n+++ b/added.txt\n@@ -0,0 +1,4500 @@\n' +
+              lines.map((line) => '+' + line).join('')
+          : lines.join(''),
+      );
+    }
+    expect(contents).toHaveBeenCalledTimes(1);
+  });
+  it('never invents an empty side, reads excluded paths, or treats directories and binary data as text', async () => {
+    const { reader, contents } = azureReview(
+      [
+        { item: { path: '/public' }, originalPath: '/.env', changeType: 'rename' },
+        { item: { path: '/folder', gitObjectType: 'tree' }, changeType: 'edit' },
+        { item: { path: '/renamed' }, changeType: 'rename' },
+        { item: { path: '/missing' }, changeType: 'edit' },
+        { item: { path: '/binary' }, changeType: 'add' },
+      ],
+      (path, commit) => {
+        if (path === '/binary') return { content: 'base64', contentMetadata: { isBinary: true } };
+        if (commit === merge) throw new Error('HTTP 403');
+        return { content: 'new' };
+      },
+    );
+    const diff = (path: string) => reader.read({ operation: 'diff', path });
+    const inventory = await reader.read({ operation: 'changes' });
+    expect(JSON.stringify(inventory)).not.toContain('.env');
+    for (const path of ['public', 'folder', 'renamed', 'other', '../file', '.env'])
+      await expect(diff(path)).rejects.toThrow();
+    expect(contents).not.toHaveBeenCalled();
+    await expect(diff('missing')).rejects.toThrow('HTTP 403');
+    await expect(diff('binary')).rejects.toThrow('binaire');
+  });
   it('reads fork contents at the advertised commit, paginates files, excludes sensitive files and detects drift', async () => {
     let moved = false;
     const github = vi.fn(async (route: string) => {
@@ -121,7 +362,7 @@ describe('PR read sources', () => {
         return {
           type: 'file',
           encoding: 'base64',
-          content: Buffer.from('new\n').toString('base64'),
+          content: Buffer.from(route.endsWith(merge) ? 'old\n' : 'new\n').toString('base64'),
         };
       throw new Error(route);
     });
@@ -145,8 +386,14 @@ describe('PR read sources', () => {
       content: 'new\n',
     });
     expect(github).toHaveBeenCalledWith(`repos/fork/repo/contents/src/a.ts?ref=${source}`);
+    const diff = { operation: 'diff', path: 'src/a.ts' };
+    expect(await reader.read(diff)).toMatchObject({
+      diff: expect.stringContaining('-old\n+new\n'),
+    });
+    expect(github).toHaveBeenCalledWith(`repos/owner/repo/contents/src/a.ts?ref=${merge}`);
     await expect(reader.read({ operation: 'read', path: '.env' })).rejects.toThrow('exclu');
     moved = true;
+    await expect(reader.read(diff)).rejects.toThrow('changé');
     await expect(reader.read({ operation: 'changes' })).rejects.toThrow('changé');
   });
   it('uses the Azure merge base and requests exact commit contents, with explicit pagination', async () => {
