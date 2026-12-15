@@ -1,3 +1,5 @@
+import { powerPointPresentation, wordPresentation } from './PresentationExport';
+import type { PresentationDraft, PresentationFormat } from '../shared/presentation';
 import { join } from 'node:path';
 import { exportPdf } from './PdfDocument';
 import { unified } from 'unified';
@@ -268,6 +270,16 @@ export function presentationPages(nodes: RootContent[]): { title: string; lines:
   }
   flush();
   return pages.length ? pages : [{ title, lines: [] }];
+}
+export async function exportPresentation(
+  format: PresentationFormat,
+  draft: PresentationDraft,
+): Promise<Buffer> {
+  if (format === 'md') return Buffer.from(draft.content, 'utf8');
+  if (format === 'pptx') return powerPointPresentation(draft);
+  const tree = unified().use(remarkParse).use(remarkGfm).parse(draft.content) as Root;
+  resolveReferences(tree);
+  return wordPresentation(draft, tree.children.flatMap(paragraphs));
 }
 export async function exportDocument(
   content: string,

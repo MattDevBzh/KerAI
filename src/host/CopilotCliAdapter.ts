@@ -1,3 +1,6 @@
+import { presentationSystem, writePresentation } from './CopilotPresentation';
+import { presentationInputSchema } from '../core/presentationSchemas';
+import type { PresentationInput } from '../shared/presentation';
 import { askStarter } from './StarterDecision';
 import { recordUsage } from './CopilotUsage';
 import { NAVIGATION_READ_TOOLS } from '../shared/navigation';
@@ -455,6 +458,68 @@ export class CopilotCliAdapter implements AgentAdapter {
         clearTimeout(this.idleRuntime.timer);
         this.idleRuntime = undefined;
       }
+    }
+  }
+
+  async generatePresentation(input: PresentationInput, signal: AbortSignal) {
+    const request = presentationInputSchema.parse(input);
+    signal.throwIfAborted();
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    signal.addEventListener('abort', cancel, { once: true });
+    this.runs.add(controller);
+    const timeout = setTimeout(
+      () => controller.abort(Error('Le délai de génération est dépassé.')),
+      180_000,
+    );
+    let client: CopilotClient | undefined;
+    let session: CopilotSession | undefined;
+    const wait = <T>(work: Promise<T>) => withSignal(work, controller.signal);
+    try {
+      client = await this.newClient();
+      controller.signal.throwIfAborted();
+      await wait(client.start());
+      const auth = await wait(client.getAuthStatus());
+      if (!auth.isAuthenticated)
+        throw Error('Connecte ton compte GitHub Copilot dans les réglages de KerAI.');
+      const { version } = await wait(client.getStatus());
+      session = await wait(
+        client.createSession({
+          sessionId: randomUUID(),
+          ...(request.model ? { model: request.model } : {}),
+          workingDirectory: join(this.options.storagePath, 'copilot-runtime'),
+          enableConfigDiscovery: false,
+          systemMessage: { mode: 'replace', content: presentationSystem },
+          tools: { definitions: [], availableTools: [], ...manualToolCalls(version) },
+          mcp: { servers: {}, oauthTokenStorage: 'in-memory' },
+          instructions: { skipCustomInstructions: true, onDemandDiscovery: false },
+          hooks: {
+            enableRepositoryHooks: false,
+            handlers: { onPreToolUse: () => ({ permissionDecision: 'deny' }) },
+          },
+          skills: { enabled: false },
+          extensions: { enabled: false },
+          git: { enableHostGitOperations: false },
+          state: {
+            enableCrossSessionStore: false,
+            skipEmbeddingRetrieval: true,
+            memory: { enabled: false },
+          },
+          permissions: {
+            onRequest: () => ({
+              kind: 'reject',
+              feedback: 'La rédaction ne permet aucune exécution d’outil.',
+            }),
+          },
+        }),
+      );
+      return await wait(writePresentation(session, request));
+    } finally {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', cancel);
+      this.runs.delete(controller);
+      if (controller.signal.aborted && session) void session.abort().catch(() => {});
+      if (client) await this.close(client, session);
     }
   }
 

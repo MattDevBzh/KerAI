@@ -64,6 +64,9 @@ import type { DiscussionFeatureDraft, DiscussionState } from '../src/shared/disc
 
 import { Empty, Modal } from './SessionPrimitives';
 
+const PresentationAssistant = deferred(() =>
+  import('./PresentationAssistant').then((module) => module.PresentationAssistant),
+);
 const ApplicationsUI = deferred(() =>
   import('./ApplicationsUI').then((module) => module.ApplicationsUI),
 );
@@ -293,6 +296,7 @@ export default function App() {
     discussionId: string;
     draft: DiscussionFeatureDraft;
   }>();
+  const [presentationDirty, setPresentationDirty] = useState(false);
   const [draftDirty, setDraftDirty] = useState(false);
   const draftDirtyRef = useRef(false);
   const updateDraftDirty = (value: boolean) => {
@@ -606,7 +610,7 @@ export default function App() {
       : view === 'discussion' && discussionId
         ? (discussionState.discussions.find((d) => d.id === discussionId)?.title ?? 'Discussion')
         : (navigationScreens.find((s) => s.id === view)?.label ?? 'KerAI'),
-    draftDirty,
+    draftDirty || presentationDirty,
   );
   useEffect(() => {
     const error = (event: Event) =>
@@ -1156,6 +1160,15 @@ export default function App() {
                   setFeatureId(id);
                   setStepId('');
                 }}
+              />
+            </div>
+          )}
+          {(view === 'presentation' || visitedViews.has('presentation')) && (
+            <div hidden={view !== 'presentation'}>
+              <PresentationAssistant
+                trusted={state.workspace.trusted}
+                models={state.runtime.models}
+                onDirty={setPresentationDirty}
               />
             </div>
           )}

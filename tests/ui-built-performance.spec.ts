@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { exportPresentation } from '../src/host/DocumentExport';
+import { defaultLook } from '../src/shared/presentation';
 import { demoState } from '../webview/demo';
 import { StateEncoder } from '../src/shared/stateTransfer';
 import { navigate } from './ui-navigation-helpers';
@@ -26,7 +28,12 @@ test('built webview loads lazy pages under CSP and applies 1000-session state an
       'Bundle de production absent : exécute npm run build avant npm run test:ui (dist/webview requis).',
     );
   }
-  for (const prefix of ['ApplicationsUI-', 'DiscussionUI-', 'Statistics-'])
+  for (const prefix of [
+    'ApplicationsUI-',
+    'DiscussionUI-',
+    'PresentationAssistant-',
+    'Statistics-',
+  ])
     expect(
       assets.some((name) => name.startsWith(prefix) && name.endsWith('.js')),
       `Chunk ${prefix} absent : reconstruis avec npm run build.`,
@@ -153,7 +160,7 @@ test('built webview loads lazy pages under CSP and applies 1000-session state an
       initialRequests.filter((url) => url.endsWith('.js')),
     );
     const initialLazyRequests = initialRequests.filter((url) =>
-      /\/(?:ApplicationsUI|DiscussionUI|Statistics)-[^/]+\.js$/.test(url),
+      /\/(?:ApplicationsUI|DiscussionUI|PresentationAssistant|Statistics)-[^/]+\.js$/.test(url),
     );
     const title = 'Session modifiée par delta';
     state.features[0].title = title;
@@ -165,8 +172,26 @@ test('built webview loads lazy pages under CSP and applies 1000-session state an
     );
     await expect(page.getByRole('button', { name: title, exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('built-sessions-1280x720.png') });
+    await navigate(page, 'Présentation');
+    await expect(
+      page.getByRole('heading', { name: 'Assistant Présentation', level: 1 }),
+    ).toBeVisible();
+    expect(requests.some((url) => /\/PresentationAssistant-[^/]+\.js$/.test(url))).toBe(true);
+    await page.getByRole('button', { name: 'Fichier exemple', exact: true }).click();
+    await page.getByLabel('Choisir un modèle .docx').setInputFiles({
+      name: 'exemple.docx',
+      mimeType: 'application/octet-stream',
+      buffer: await exportPresentation('docx', {
+        content: '# Titre\n\nCorps.',
+        look: { ...defaultLook('docx'), headingFont: 'Georgia', accent: '234567' },
+      }),
+    });
+    await expect(page.locator('.pres-extract')).toContainText('Georgia');
+    await expect(page.locator('.pres-extract')).toContainText('#234567');
     await navigate(page, 'Applications');
-    await expect(page.getByRole('heading', { name: 'Applications', exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Applications', level: 1, exact: true }),
+    ).toBeVisible();
     expect(requests.some((url) => /\/ApplicationsUI-[^/]+\.js$/.test(url))).toBe(true);
     await navigate(page, 'Discussion');
     await expect(page.getByRole('heading', { name: 'Discussion', exact: true })).toBeVisible();

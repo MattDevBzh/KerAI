@@ -4,6 +4,7 @@ export const desktopViews = [
   'reviews',
   'stats',
   'discussion',
+  'presentation',
   'validation',
   'applications',
   'workstation',

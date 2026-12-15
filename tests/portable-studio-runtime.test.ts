@@ -179,6 +179,42 @@ describe('portable application runtime', () => {
     expect(runtime.getState()!.projectCatalog!.projects.map((p) => p.id)).toEqual(ids);
   });
 
+  it('keeps presentation requests, invalid inputs and trust errors scoped to the requesting tab', async () => {
+    const { runtime, surfaces } = await fixture(true);
+    const origin = surfaces.cockpit!;
+    const second = panel();
+    await runtime.mount(second, 'cockpit');
+    const requestId = '70b4a853-7ac0-42da-bb66-68258b231eca';
+    const base = { type: 'presentation', requestId };
+    second.inbound.emit({ ...base, command: { action: 'save', format: 'md', path: '/ignored' } });
+    await vi.waitFor(() =>
+      expect(second.messages).toContainEqual(
+        expect.objectContaining({
+          type: 'presentationResult',
+          requestId,
+          error: expect.stringMatching(/invalides/),
+        }),
+      ),
+    );
+    second.inbound.emit({
+      ...base,
+      command: {
+        action: 'generate',
+        input: { format: 'docx', prompt: 'Test', instructions: '', source: 'Fictif' },
+      },
+    });
+    await vi.waitFor(() =>
+      expect(second.messages).toContainEqual(
+        expect.objectContaining({
+          type: 'presentationResult',
+          requestId,
+          error: expect.stringMatching(/Approuve/),
+        }),
+      ),
+    );
+    expect(origin.messages.some((m) => m.type === 'presentationResult')).toBe(false);
+  });
+
   it('resumes imported deletion records only after granting trust for their repository', async () => {
     const { runtime, host, trusted, trustChanged } = await fixture();
     const [project] = runtime.getState()!.projectCatalog!.projects;

@@ -1,6 +1,6 @@
 # Contrat GitHub Copilot de KerAI
 
-KerAI 2.8.2 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Ces essais ne mesurent pas la facturation d’un compte réel.
+KerAI 2.9.0 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Ces essais ne mesurent pas la facturation d’un compte réel.
 
 ## Détection et chemin utilisé
 
@@ -201,3 +201,9 @@ Les agents possédant la capacité `edit`, `write` ou `studio_write_file` reçoi
 Une lecture partielle ne permet jamais de remplacer le fichier complet avec `studio_write_file`. Les blocs ambigus, non lus ou basés sur une ancienne empreinte sont refusés. Les modifications humaines préexistantes restent protégées. Les écritures sont sérialisées avec les commandes de tests. Le remplacement partiel prépare un fichier temporaire voisin puis vérifie de nouveau le fichier avant son renommage ; il conserve les octets hors du bloc, notamment le BOM UTF-8 et les fins de ligne CRLF. Cela détecte les changements depuis la lecture, sans constituer un verrou exclusif contre les autres applications.
 
 Parcours conseillé : rechercher `SyncUsers`, lire les lignes entourant la méthode, remplacer un bloc unique en utilisant l’empreinte retournée, puis relire la méthode.
+
+## Assistant Présentation
+
+Dans **Travail → Présentation**, chaque génération ouvre une session dédiée du CLI avec le compte connecté. Le modèle par défaut fonctionne même si le CLI ne renvoie pas sa liste de modèles. Lorsque cette liste est disponible, tu peux choisir un modèle. L’espace doit être approuvé. La rédaction peut consommer des crédits hors budget des sessions.
+
+KerAI transmet la demande, les consignes visuelles ou les types de blocs du modèle Markdown et le texte de la source choisie. Les styles Office sont extraits et appliqués localement. Les outils, extensions, instructions du dépôt, mémoires partagées et serveurs MCP sont désactivés pour cette rédaction. Le texte retenu est converti en fichier sur ton poste, après choix explicite de la destination. [Formats et limites](releases/v2.9.0.md#données-et-limites)

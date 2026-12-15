@@ -408,6 +408,7 @@ export type ClientMessage =
       requestId: string;
     }
   | import('./observation').ObservationClientMessage
+  | import('./presentation').PresentationRequest
   | { type: 'suggestStarter'; title: string; requestId: string }
   | import('./projects').ProjectClientMessage
   | import('./collaboration').CollaborationClientMessage
@@ -713,6 +714,7 @@ export type HostMessage =
       error?: string;
     }
   | import('./observation').ObservationHostMessage
+  | import('./presentation').PresentationResult
   | import('./discussions').DiscussionHostMessage
   | { type: 'workflowDeleteResult'; requestId: string; error?: string; cancelled?: boolean }
   | {
@@ -924,6 +926,10 @@ export interface AgentAdapter {
     mode: import('./native').NativePermissionMode,
   ): Promise<void>;
   deleteSessions?(ids: string[]): Promise<void>;
+  generatePresentation?(
+    input: import('./presentation').PresentationInput,
+    signal: AbortSignal,
+  ): Promise<import('./presentation').PresentationDraft>;
   suggestStarter?(
     title: string,
     ids: import('./sessionStarters').SessionStarterId[],

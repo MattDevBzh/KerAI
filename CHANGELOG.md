@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0 — Assistant Présentation
+
+- Dans **Travail → Présentation**, GitHub Copilot rédige un document Word, Markdown ou PowerPoint à partir de ta demande et de notes facultatives en texte ou Markdown.
+- Décris la mise en page ou fournis un exemple. KerAI extrait localement le style Office ou la structure Markdown. Le texte de l’exemple reste sur ton poste.
+- Modifie le texte et les réglages visuels, feuillette les diapositives et reviens au brouillon précédent avant de choisir le fichier à enregistrer.
+- [Installation et mode d’emploi](docs/releases/v2.9.0.md).
+
 ## 2.8.2 — Démarrage, navigation et recherche
 
 - KerAI charge en parallèle les sessions, les profils et les informations Git. Les sessions restent vérifiées individuellement.

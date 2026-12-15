@@ -17,6 +17,7 @@ import {
   MessageSquare,
   Package,
   PanelsTopLeft,
+  Presentation,
   Settings,
   Tickets,
   ListTree,
@@ -38,6 +39,7 @@ export const navigationScreens = [
   { id: 'reviews', label: 'Relecture', icon: GitPullRequest },
   { id: 'stats', label: 'Stats', icon: ChartNoAxesCombined },
   { id: 'discussion', label: 'Discussion', icon: MessageSquare },
+  { id: 'presentation', label: 'Présentation', icon: Presentation },
   { id: 'validation', label: 'Validation', icon: FileCheck2 },
   { id: 'applications', label: 'Applications', icon: AppWindow },
   { id: 'workstation', label: 'Poste de dev', icon: Monitor },
@@ -71,9 +73,9 @@ const navigationGroups = [
   {
     id: 'work',
     label: 'Travail',
-    description: 'Dashboard, sessions, relectures et discussions',
+    description: 'Dashboard, sessions, relectures, discussions et présentations',
     icon: PanelsTopLeft,
-    views: ['dashboard', 'sessions', 'reviews', 'discussion'] as readonly View[],
+    views: ['dashboard', 'sessions', 'reviews', 'discussion', 'presentation'] as readonly View[],
   },
   {
     id: 'decisions',

@@ -4,21 +4,21 @@ KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows 
 
 ## Installation
 
-| Système                     | Version v2.8.2                                                                                              |
+| Système                     | Version v2.9.0                                                                                              |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/KerAI-2.8.2-win-x64.exe)    |
-| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/KerAI-2.8.2-mac-arm64.dmg) |
-| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/KerAI-2.8.2-mac-x64.dmg)           |
+| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.9.0/KerAI-2.9.0-win-x64.exe)    |
+| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.9.0/KerAI-2.9.0-mac-arm64.dmg) |
+| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.9.0/KerAI-2.9.0-mac-x64.dmg)           |
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. Depuis la 2.7.0 installée, KerAI télécharge cette mise à jour Windows automatiquement. Pour une version antérieure, installe cet EXE une fois. Sur macOS, la recherche est automatique et l’installation reste manuelle. [Onglets et mises à jour](TABS-AND-UPDATES.md).
 
 Sur Windows, lance l’installateur pour ton compte, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau. Sur Mac, ouvre le DMG qui correspond à ta machine, glisse **KerAI.app** dans **Applications**, puis ouvre-la depuis le Finder. Tu peux vérifier le type de Mac dans ** → À propos de ce Mac**.
 
-Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.8.2](https://github.com/MattDevBzh/KerAI/releases/tag/v2.8.2) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
+Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.9.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.9.0) · [Ancienne préversion macOS](https://github.com/MattDevBzh/KerAI/releases/tag/v1.42.6-desktop.1)
 
-Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/SHA256SUMS)
+Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé. [SHA256SUMS macOS](https://github.com/MattDevBzh/KerAI/releases/download/v2.9.0/SHA256SUMS)
 
-[SHA256SUMS 2.8.2](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/SHA256SUMS) · [Guide Canvas](CANVAS.md)
+[SHA256SUMS 2.9.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.9.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
 
 ### Outils requis
 
@@ -78,7 +78,7 @@ Quand KerAI reste ouvert en arrière-plan, une notification système signale les
 
 ## Importer depuis Feature Studio
 
-Le paquet de transition fournit la commande d’export à l’extension. Installe-le dans le profil VS Code d’origine depuis le menu des extensions, **Installer à partir du VSIX…**, puis recharge la fenêtre. Cette étape permet de récupérer les préférences conservées par VS Code avant de passer à l’application autonome. [Télécharger KerAI-transition-1.42.6.vsix](https://github.com/MattDevBzh/KerAI/releases/download/v2.8.2/feature-studio-2.8.2.vsix)
+Le paquet de transition fournit la commande d’export à l’extension. Installe-le dans le profil VS Code d’origine depuis le menu des extensions, **Installer à partir du VSIX…**, puis recharge la fenêtre. Cette étape permet de récupérer les préférences conservées par VS Code avant de passer à l’application autonome. [Télécharger KerAI-transition-1.42.6.vsix](https://github.com/MattDevBzh/KerAI/releases/download/v2.9.0/feature-studio-2.9.0.vsix)
 
 1. Dans le profil VS Code d’origine, ouvre le cockpit et la **Tour de contrôle** avec une version de Feature Studio qui propose la commande d’export. Ouvre les vues dont tu veux reprendre les brouillons ou sélections. Dans la palette de commandes, lance **Feature Studio : exporter les préférences vers KerAI Desktop** et conserve le fichier `kerai-transition.json`.
 2. Termine les exécutions et ferme les fenêtres Feature Studio. Laisse les dépôts et worktrees à leurs emplacements actuels.

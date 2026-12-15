@@ -1,0 +1,449 @@
+.pres {
+  --pres-line: 1px solid var(--border);
+  --pres-tint: color-mix(in srgb, var(--coral) 10%, var(--panel));
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: clamp(14px, 2.1vw, 32px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: var(--fg);
+  font-size: 14px;
+}
+.pres :is(h1, h2, p, fieldset) {
+  margin: 0;
+}
+.pres :is(button, select, textarea, input) {
+  font: inherit;
+}
+.pres h1 {
+  font-size: clamp(23px, 2vw, 32px);
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.pres h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.pres-head p {
+  margin-top: 7px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.pres-formats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.pres-formats button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-width: 0;
+  padding: 15px 16px;
+  background: var(--panel);
+  border: var(--pres-line);
+  border-radius: var(--radius);
+  color: var(--fg);
+  gap: 12px;
+}
+.pres-formats button:hover,
+.pres-file label:hover {
+  border-color: var(--coral);
+}
+.pres-formats span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pres-formats svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.pres-formats svg:last-child {
+  margin-left: auto;
+}
+.pres-formats [aria-pressed='true'] {
+  border-color: var(--coral);
+  background: var(--pres-tint);
+  box-shadow: inset 0 0 0 1px var(--coral);
+}
+.pres-formats [aria-pressed='true'] svg {
+  color: var(--coral);
+}
+.pres-unsaved {
+  background: var(--apricot);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.pres small,
+.pres summary {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pres summary {
+  cursor: pointer;
+}
+.pres-columns {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.15fr);
+  align-items: start;
+  gap: 20px;
+}
+.pres-brief,
+.pres-output {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--pres-line);
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 20px;
+  gap: 15px;
+}
+.pres fieldset {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  gap: 10px;
+}
+.pres fieldset + fieldset {
+  margin-top: 4px;
+}
+.pres legend {
+  padding: 0 0 10px;
+  font-weight: 650;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.pres label {
+  font-size: 13px;
+  font-weight: 550;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.pres :is(textarea, select) {
+  background: var(--bg);
+  border: 1px solid var(--input-border);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  border-radius: 7px;
+  padding: 9px 11px;
+  width: 100%;
+  min-width: 0;
+}
+.pres textarea {
+  resize: vertical;
+  min-height: 70px;
+}
+.pres textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.95;
+}
+.pres-switch {
+  background: var(--bg);
+  padding: 4px;
+  display: flex;
+  border-radius: 8px;
+  gap: 3px;
+}
+.pres-switch button {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+  flex: 1;
+  background: none;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px;
+}
+.pres-switch [aria-pressed='true'],
+.pres-look [aria-pressed='true'] {
+  color: var(--fg);
+  background: var(--panel-soft);
+  border-color: var(--input-border);
+}
+.pres-file {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pres-file label {
+  position: relative;
+  cursor: pointer;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 12px 8px;
+  gap: 7px;
+  border: 1px dashed var(--input-border);
+  border-radius: 8px;
+}
+.pres-file label:focus-within {
+  outline: 2px solid var(--coral);
+}
+.pres-file label span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pres-file input[type='file'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.pres-extract {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.pres-extract i {
+  height: 16px;
+  width: 16px;
+  border: var(--pres-line);
+  border-radius: 4px;
+}
+.pres .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: normal;
+  min-height: 36px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.pres-brief .primary {
+  min-height: 42px;
+}
+.pres-error {
+  color: var(--error, var(--coral));
+  overflow-wrap: anywhere;
+}
+.pres-bar,
+.pres-save,
+.pres-pages {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.pres-bar h2 {
+  flex: 1;
+}
+.pres-save {
+  justify-content: flex-end;
+}
+.pres-pages {
+  justify-content: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pres .pres-look {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  align-items: end;
+}
+.pres-look input {
+  max-width: 100%;
+  width: 100%;
+  accent-color: var(--coral);
+}
+.pres-look input[type='color'] {
+  height: 28px;
+  background: var(--bg);
+  padding: 2px;
+  border: var(--pres-line);
+  border-radius: 4px;
+}
+.pres-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container-type: inline-size;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 9px;
+}
+.pres .pres-paper,
+.pres .pres-slide {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--bodyFont), sans-serif;
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px 20px #0001;
+  line-height: 1.55;
+}
+.pres .pres-paper {
+  min-height: clamp(280px, 105cqw, 615px);
+  max-height: 70vh;
+  overflow: auto;
+  padding: 10% 9%;
+  font-size: clamp(12px, calc(var(--bodySize) * 0.25cqw), 20px);
+}
+.pres-paper :is(h3, h4, h5, h6),
+.pres-slide h3 {
+  margin: 0 0 0.45em;
+  line-height: 1.16;
+  font-family: var(--titleFont), sans-serif;
+  text-align: var(--align);
+  color: var(--heading);
+  font-size: clamp(20px, calc(var(--titleSize) * 0.23cqw), 38px);
+  letter-spacing: -0.02em;
+}
+.pres-paper :is(h4, h5, h6) {
+  margin-top: 1.25em;
+  font-size: 1.28em;
+}
+.pres .pres-paper :is(ul, p, ol, blockquote, table) {
+  margin: 0.7em 0;
+  line-height: 1.5;
+  color: inherit;
+}
+.pres-paper :is(ul, ol) {
+  padding-left: 1.55em;
+}
+.pres-paper blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--heading);
+}
+.pres-paper table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.pres-paper :is(td, th) {
+  border: 1px solid currentColor;
+  padding: 4px;
+}
+.pres-paper :is(pre, code) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: inherit;
+  background: transparent;
+}
+.pres-link {
+  color: var(--heading);
+  text-decoration: underline;
+}
+.pres .pres-slide {
+  position: relative;
+  aspect-ratio: var(--aspect);
+  padding: 4% 5.3%;
+  font-size: clamp(10px, calc(var(--bodySize) * 0.108cqw), 24px);
+  overflow: auto;
+  line-height: 1.36;
+}
+.pres-slide.cover {
+  display: flex;
+  align-items: center;
+  box-shadow: inset 1.4cqw 0 var(--heading);
+}
+.pres-slide.cover::before {
+  content: '';
+  position: absolute;
+  right: 4.7%;
+  top: 3.6%;
+  height: 19.5%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 83% center,
+      color-mix(in srgb, var(--heading) 46%, transparent) 25%,
+      transparent 26%
+    ),
+    radial-gradient(
+      circle at 66% center,
+      color-mix(in srgb, var(--heading) 26%, transparent) 43%,
+      transparent 44%
+    ),
+    color-mix(in srgb, var(--heading) 12%, transparent);
+}
+.pres-slide > div {
+  width: 100%;
+}
+.pres-slide h3 {
+  font-size: clamp(14px, calc(var(--titleSize) * 0.112cqw), 38px);
+}
+.pres-slide h3::before {
+  content: '';
+  display: block;
+  width: 9%;
+  height: 0.5cqw;
+  background: var(--heading);
+  margin-bottom: 0.55em;
+}
+.pres-slide p {
+  white-space: pre-wrap;
+  color: inherit;
+}
+.pres-slide.cover p {
+  text-align: var(--align);
+}
+.pres .pres-editor {
+  min-height: 360px;
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 13px;
+}
+@container (max-width:780px) {
+  .pres-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pres-formats button {
+    justify-content: center;
+    padding: 11px 6px;
+    gap: 6px;
+  }
+  .pres-formats small,
+  .pres-formats svg:last-child {
+    display: none;
+  }
+}
+@container (max-width:490px) {
+  .pres-formats {
+    gap: 5px;
+  }
+  .pres-formats button {
+    flex-direction: column;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .pres-formats svg {
+    width: 20px;
+  }
+  .pres-brief,
+  .pres-output {
+    padding: 13px;
+  }
+  .pres-preview {
+    padding: 8px;
+  }
+  .pres-bar h2 {
+    flex-basis: 100%;
+  }
+  .pres-formats strong {
+    overflow-wrap: anywhere;
+  }
+}

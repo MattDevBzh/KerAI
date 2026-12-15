@@ -148,6 +148,7 @@ function receiveMessage(incoming: HostMessage) {
   if (
     [
       'canvasResult',
+      'presentationResult',
       'diagnosticResult',
       'workstationResult',
       'taskDrafts',

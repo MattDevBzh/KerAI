@@ -1,3 +1,4 @@
+import { presentationMessageSchema } from '../core/presentationSchemas';
 import { workstationMessageSchema } from '../core/workstationSchemas';
 import { diagnosticMessageSchema } from '../core/diagnosticSchemas';
 import { sessionGitChoiceSchema } from '../core/gitPreparationSchema';
@@ -43,6 +44,7 @@ const id = z.string().min(1).max(150),
   text = z.string().max(500_000);
 const step = { featureId: id, stepId: id };
 export const messageSchema = z.discriminatedUnion('type', [
+  presentationMessageSchema,
   diagnosticMessageSchema,
   workstationMessageSchema,
   ...taskDraftMessages,

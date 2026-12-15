@@ -1,3 +1,4 @@
+import { PresentationService } from '../host/PresentationService';
 import { availableStarters } from '../shared/sessionStarters';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { WorkstationService } from '../host/WorkstationService';
@@ -794,6 +795,7 @@ export function createStudioRuntime(
     return service;
   };
 
+  const presentations = new PresentationService(host, ensure, send);
   const notice = (message: string) => send({ type: 'notice', message });
   let sessionBatchRunning = false;
   const catalogueDeletions = new WeakMap<StudioService, CatalogueDeletionService>();
@@ -838,6 +840,22 @@ export function createStudioRuntime(
     try {
       message = parseMessage(raw);
     } catch (error) {
+      if (
+        raw &&
+        typeof raw === 'object' &&
+        'type' in raw &&
+        raw.type === 'presentation' &&
+        'requestId' in raw &&
+        typeof raw.requestId === 'string' &&
+        raw.requestId.length <= 150
+      ) {
+        send({
+          type: 'presentationResult',
+          requestId: raw.requestId,
+          error: 'Données invalides. Vérifie le format et la taille des textes et du style.',
+        });
+        return;
+      }
       if (
         raw &&
         typeof raw === 'object' &&
@@ -904,6 +922,12 @@ export function createStudioRuntime(
         return;
       }
       throw error;
+    }
+    if (message.type === 'presentation') {
+      const sender = messageSource.getStore() ?? activePanel();
+      if (surface === 'cockpit' && sender && cockpitPanels.has(sender))
+        await presentations.handle(sender, message);
+      return;
     }
     if (message.type === 'workstation') {
       await workstation.handle(message);
@@ -2960,6 +2984,7 @@ export function createStudioRuntime(
           dashboardPanel = undefined;
           dashboardReady = false;
         } else {
+          presentations.close(target);
           cockpitPanels.delete(target);
           cockpitDashboards.delete(target);
           if (panel === target) panel = cockpitPanels.values().next().value;
