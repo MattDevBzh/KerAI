@@ -50,19 +50,42 @@ export type PresentationLook = {
   centered: boolean;
   aspect: 'wide' | 'standard';
 };
+export const layoutKinds = ['cover', 'story', 'split', 'metrics', 'steps', 'statement'] as const;
+export type LayoutKind = (typeof layoutKinds)[number];
+export type OutputScope = 'full' | 'insert';
+export const adjustable = [
+  'font',
+  'headingFont',
+  'titleSize',
+  'bodySize',
+  'centered',
+  'ink',
+  'paper',
+  'accent',
+] as const;
+export type StyleKey = (typeof adjustable)[number];
+/** Available only in the local save command. Never part of a provider request. */
+export type OfficeOutput = {
+  scope: OutputScope;
+  reference?: { data: string; artwork: boolean; choices: number[]; changes: StyleKey[] };
+};
 export type PresentationInput = {
   format: PresentationFormat;
   prompt: string;
   instructions: string;
   source: string;
   structure?: MarkdownBlock[];
+  composition?: {
+    scope: OutputScope;
+    layouts?: { kind: LayoutKind; zones: number }[];
+  };
   model?: string;
 };
 export type PresentationDraft = { content: string; look: PresentationLook };
 export type PresentationCommand =
   | { action: 'generate'; input: PresentationInput }
   | { action: 'cancel' }
-  | { action: 'save'; format: PresentationFormat; draft: PresentationDraft };
+  | { action: 'save'; format: PresentationFormat; draft: PresentationDraft; office?: OfficeOutput };
 export type PresentationRequest = {
   type: 'presentation';
   requestId: string;
@@ -110,7 +133,11 @@ export function presentationTitle(content: string) {
   );
 }
 /** The preview and editable slide deck use the same heading and continuation breaks. */
-export function presentationSlides({ content, look }: PresentationDraft) {
+export function presentationSlides(
+  { content, look }: PresentationDraft,
+  scope: OutputScope = 'full',
+  naturalLines = false,
+) {
   const maxColumns = Math.floor((look.aspect === 'wide' ? 1430 : 1020) / look.bodySize);
   const maxLines = Math.max(4, Math.min(11, Math.floor(230 / look.bodySize)));
   const slides: { title: string; body: string; cover: boolean }[] = [];
@@ -119,7 +146,19 @@ export function presentationSlides({ content, look }: PresentationDraft) {
       .replace(/!?(?:\[([^\[\]]+)\])\(([^)]+)\)/g, '$1 ($2)')
       .replace(/(\*\*|__|`)(.+?)\1/g, '$2')
       .trim();
-  const sections = content.trim().split(/\r?\n(?=#{1,2}\s+)/);
+  const rawSections = content.trim().split(/\r?\n(?=#{1,2}\s+)/);
+  // The same reviewed draft can switch between a full deck and an insert.
+  // Omit an opening title with at most a short subtitle, never a list of facts.
+  const opening = rawSections[0]
+    .trim()
+    .split(/\r?\n/)
+    .filter((line) => line.trim());
+  const titlePage =
+    opening.length <= 2 &&
+    /^#\s/.test(opening[0] ?? '') &&
+    (!opening[1] || (opening[1].length <= 120 && !/^\s*(?:[-*+>]|[0-9]+[.)])\s/.test(opening[1])));
+  const sections =
+    scope === 'insert' && rawSections.length > 1 && titlePage ? rawSections.slice(1) : rawSections;
   for (const section of sections) {
     const lines = section.split(/\r?\n/);
     const heading = lines[0].match(/^(#{1,2})\s+(.+)$/);
@@ -128,13 +167,15 @@ export function presentationSlides({ content, look }: PresentationDraft) {
     const title = Array.from(label).length <= 105 ? label : 'Présentation';
     if (title !== label) lines.unshift(label);
     let batch: string[] = [];
+    let rows = 0;
     const publish = () => {
       slides.push({
         title,
         body: batch.join('\n'),
-        cover: slides.length === 0 && heading?.[1] === '#' && batch.length <= 2,
+        cover: scope === 'full' && slides.length === 0 && heading?.[1] === '#' && rows <= 2,
       });
       batch = [];
+      rows = 0;
     };
     for (const raw of lines) {
       const line = plain(raw)
@@ -143,18 +184,16 @@ export function presentationSlides({ content, look }: PresentationDraft) {
       if (!line || /^([-*_])\1\1+$/.test(line)) continue;
       const chars = Array.from(line);
       for (let offset = 0; offset < chars.length; ) {
-        if (batch.length === maxLines) publish();
+        if (rows === maxLines) publish();
         let count = Math.min(maxColumns, chars.length - offset);
         if (offset + count < chars.length) {
           const space = chars.slice(offset, offset + count).lastIndexOf(' ');
           if (space > maxColumns / 2) count = space + 1;
         }
-        batch.push(
-          chars
-            .slice(offset, offset + count)
-            .join('')
-            .trimEnd(),
-        );
+        const fragment = chars.slice(offset, offset + count).join('');
+        if (naturalLines && offset > 0 && batch.length) batch[batch.length - 1] += fragment;
+        else batch.push(naturalLines ? fragment : fragment.trimEnd());
+        rows++;
         offset += count;
       }
     }

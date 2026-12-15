@@ -1,4 +1,15 @@
 import {
+  all as elements,
+  attr,
+  first,
+  partFilter,
+  archiveParts,
+  toBase64,
+  TemplateError,
+} from '../src/shared/officeArchive';
+import { readPowerPoint, type PowerPointBook } from '../src/shared/powerPointLayouts';
+import { readWord, type WordLayout } from '../src/shared/wordLayouts';
+import {
   presentationFonts,
   presentationLimits,
   type MarkdownBlock,
@@ -10,6 +21,12 @@ export interface StyleSample {
   name: string;
   look: Partial<PresentationLook>;
   structure?: MarkdownBlock[];
+  office?: {
+    data: string;
+    book?: PowerPointBook;
+    word?: WordLayout;
+    images: Record<string, string>;
+  };
 }
 export async function readSource(file: File, example = false) {
   if (!(example ? /\.md$/i : /\.(txt|md)$/i).test(file.name))
@@ -76,11 +93,6 @@ export function markdownStructure(text: string): MarkdownBlock[] {
 }
 
 type Xml = Document | Element | undefined;
-const elements = (xml: Xml, name: string) =>
-  xml ? Array.from(xml.getElementsByTagNameNS('*', name)) : [];
-const first = (xml: Xml, name: string) => xml?.getElementsByTagNameNS('*', name)[0];
-const attr = (el: Element | undefined, name: string) =>
-  el ? Array.from(el.attributes).find((a) => a.localName === name)?.value : undefined;
 const color = (value?: string) =>
   value && /^[0-9a-f]{6}$/i.test(value) ? value.toUpperCase() : undefined;
 const font = (value?: string) =>
@@ -89,24 +101,14 @@ function size(value: string | undefined, divisor: number, heading = false) {
   const n = Math.round(Number(value) / divisor);
   if (n >= (heading ? 12 : 8) && n <= (heading ? 56 : 32)) return n;
 }
-function xmlFile(bytes: Uint8Array | undefined) {
-  if (!bytes) return;
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw Error('XML non pris en charge.');
-  const doc = new DOMParser().parseFromString(text, 'application/xml');
-  if (doc.querySelector('parsererror')) throw Error('Modèle Office illisible.');
-  return doc;
-}
-
-async function visualParts(file: File, parts: string[]) {
+async function visualParts(file: File) {
   if (!file.size || file.size > presentationLimits.officeBytes)
     throw Error('Modèle vide ou supérieur à 16 Mio.');
   const { unzip } = await import('fflate');
   const bytes = new Uint8Array(await file.arrayBuffer());
-  return new Promise<Record<string, Uint8Array>>((resolve, reject) => {
-    let total = 0,
-      invalid = false;
-    const seen = new Set<string>();
+  const files = await new Promise<import('fflate').Unzipped>((resolve, reject) => {
+    const allow = partFilter();
+    let invalid: unknown;
     const timer = setTimeout(() => {
       cancel();
       reject(Error('Analyse trop longue. Fournis un exemple plus léger.'));
@@ -115,26 +117,33 @@ async function visualParts(file: File, parts: string[]) {
       bytes,
       {
         filter(part) {
-          if (!parts.includes(part.name)) return false;
-          total += part.originalSize;
-          if (seen.has(part.name) || !Number.isFinite(total) || total > 8 * 1024 * 1024)
-            invalid = true;
-          seen.add(part.name);
-          return !invalid;
+          if (invalid) return false;
+          try {
+            return allow(part);
+          } catch (error) {
+            invalid = error;
+            return false;
+          }
         },
       },
       (error, files) => {
         clearTimeout(timer);
-        if (error || invalid || !files?.[parts[0]])
+        if (error || invalid)
           reject(
-            Error(
-              'Modèle illisible ou trop volumineux. Utilise un fichier Office sans mot de passe.',
-            ),
+            invalid instanceof TemplateError
+              ? invalid
+              : Error(
+                  'Modèle illisible ou trop volumineux. Utilise un fichier Office sans mot de passe.',
+                ),
           );
         else resolve(files);
       },
     );
   });
+  const pack = archiveParts(bytes, files, (s) =>
+    new DOMParser().parseFromString(s, 'application/xml'),
+  );
+  return { pack, data: toBase64(bytes) };
 }
 function wordLook(doc: Document, styles: Document | undefined): Partial<PresentationLook> {
   if (doc.documentElement.localName !== 'document')
@@ -220,7 +229,11 @@ function slideLook(
   };
 }
 export async function analyzeExample(file: File, format: PresentationFormat): Promise<StyleSample> {
-  if (!file.name.toLowerCase().endsWith('.' + format))
+  if (
+    !file.name.toLowerCase().endsWith('.' + format) &&
+    !(format === 'docx' && /\.dotx$/i.test(file.name)) &&
+    !(format === 'pptx' && /\.potx$/i.test(file.name))
+  )
     throw Error('Le modèle doit être un fichier .' + format + '.');
   if (format === 'md')
     return {
@@ -229,34 +242,47 @@ export async function analyzeExample(file: File, format: PresentationFormat): Pr
       look: {},
     };
   const isWord = format === 'docx';
-  const themePath = isWord ? 'word/theme/theme1.xml' : 'ppt/theme/theme1.xml';
-  const parts = isWord
-    ? ['word/document.xml', 'word/styles.xml', themePath]
-    : [
-        'ppt/presentation.xml',
-        'ppt/slideMasters/slideMaster1.xml',
-        themePath,
-        'ppt/slides/slide1.xml',
-        'ppt/slides/slide2.xml',
-        'ppt/slides/slide3.xml',
-      ];
-  const files = await visualParts(file, parts);
-  const main = xmlFile(files[parts[0]])!;
-  const theme = xmlFile(files[themePath]);
-  const styles = xmlFile(files[parts[1]]);
-  const look = isWord
-    ? wordLook(main, styles)
+  const { pack, data } = await visualParts(file);
+  const info = isWord ? readWord(pack) : undefined;
+  const book = isWord ? undefined : readPowerPoint(pack);
+  const master = book?.designs[0].master;
+  const themePath = pack.related(master ?? 'word/document.xml', 'theme');
+  const theme = themePath ? pack.xml(themePath) : undefined;
+  const look = info
+    ? wordLook(info.doc, info.styles)
     : slideLook(
-        main,
-        parts.slice(3).map((path) => xmlFile(files[path])),
-        styles,
+        pack.xml('ppt/presentation.xml'),
+        book!.designs.slice(0, 4).map((d) => pack.xml(d.path)),
+        master ? pack.xml(master) : undefined,
       );
+  if (info) {
+    const sample = info.examples.get(info.hasTitle ? 'title' : 'h1');
+    const heading = [sample?.p, sample?.style];
+    const get = (name: string, key = 'val') =>
+      heading.map((el) => attr(first(el, name), key)).find(Boolean);
+    look.headingFont = font(get('rFonts', 'ascii')) ?? look.headingFont;
+    look.accent = color(get('color')) ?? look.accent;
+    look.titleSize = size(get('sz'), 2, true) ?? look.titleSize;
+  }
+  const images: Record<string, string> = {};
+  const media = new Set([
+    info?.layout.logo,
+    ...(book?.designs.flatMap((d) => d.art.map((a) => a.image)) ?? []),
+  ]);
+  for (const path of media) {
+    if (!path) continue;
+    const bytes = pack.imageFile(path);
+    if (bytes)
+      images[path] =
+        'data:image/' +
+        (/\.png$/i.test(path) ? 'png' : /\.gif$/i.test(path) ? 'gif' : 'jpeg') +
+        ';base64,' +
+        toBase64(bytes);
+  }
   look.font ??= font(attr(first(first(theme, 'minorFont'), 'latin'), 'typeface'));
   look.headingFont ??=
     font(attr(first(first(theme, 'majorFont'), 'latin'), 'typeface')) ?? look.font;
   look.accent ??= color(attr(first(first(theme, 'accent1'), 'srgbClr'), 'val'));
   const defined = Object.fromEntries(Object.entries(look).filter(([, v]) => v !== undefined));
-  if (!Object.keys(defined).length)
-    throw Error('Aucun style exploitable détecté. Décris le visuel ou choisis un autre modèle.');
-  return { name: file.name, look: defined };
+  return { name: file.name, look: defined, office: { data, book, images, word: info?.layout } };
 }

@@ -4,11 +4,13 @@ import {
   presentationSlides,
   presentationTitle,
   type PresentationDraft,
+  type OutputScope,
 } from '../shared/presentation';
 
 export function wordPresentation(
   { content, look }: PresentationDraft,
   children: (Paragraph | Table)[],
+  scope: OutputScope = 'full',
 ) {
   const heading = (factor: number) => ({
     run: {
@@ -41,19 +43,22 @@ export function wordPresentation(
       sections: [
         {
           properties: { page: { margin: { top: 1150, right: 1190, bottom: 1120, left: 1190 } } },
-          footers: {
-            default: new Footer({
-              children: [
-                new Paragraph({
-                  alignment: 'right',
-                  border: {
-                    top: { color: look.accent, style: BorderStyle.SINGLE, size: 8, space: 6 },
-                  },
-                  children: [new SimpleField('PAGE', '1')],
-                }),
-              ],
-            }),
-          },
+          footers:
+            scope === 'insert'
+              ? undefined
+              : {
+                  default: new Footer({
+                    children: [
+                      new Paragraph({
+                        alignment: 'right',
+                        border: {
+                          top: { color: look.accent, style: BorderStyle.SINGLE, size: 8, space: 6 },
+                        },
+                        children: [new SimpleField('PAGE', '1')],
+                      }),
+                    ],
+                  }),
+                },
           children,
         },
       ],
@@ -61,9 +66,12 @@ export function wordPresentation(
   );
 }
 
-export async function powerPointPresentation(draft: PresentationDraft) {
+export async function powerPointPresentation(
+  draft: PresentationDraft,
+  scope: OutputScope = 'full',
+) {
   const { look, content } = draft;
-  const pages = presentationSlides(draft);
+  const pages = presentationSlides(draft, scope);
   if (pages.length > 200)
     throw Error(
       'Plus de 200 diapositives. Réduis le contenu ou utilise un corps de texte plus petit.',
@@ -136,7 +144,7 @@ export async function powerPointPresentation(draft: PresentationDraft) {
         paraSpaceAfter: 5,
         objectName: 'Contenu',
       });
-    if (!cover) {
+    if (!cover && scope === 'full') {
       rule(0.71, 6.97, textWidth, 0.015);
       slide.addText(`${i + 1} / ${pages.length}`, {
         x: width - 2.6,

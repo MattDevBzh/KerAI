@@ -1,5 +1,7 @@
+import { templateWord } from './WordTemplate';
+import { templatePowerPoint } from './PowerPointTemplate';
 import { powerPointPresentation, wordPresentation } from './PresentationExport';
-import type { PresentationDraft, PresentationFormat } from '../shared/presentation';
+import type { OfficeOutput, PresentationDraft, PresentationFormat } from '../shared/presentation';
 import { join } from 'node:path';
 import { exportPdf } from './PdfDocument';
 import { unified } from 'unified';
@@ -274,12 +276,25 @@ export function presentationPages(nodes: RootContent[]): { title: string; lines:
 export async function exportPresentation(
   format: PresentationFormat,
   draft: PresentationDraft,
+  office?: OfficeOutput,
 ): Promise<Buffer> {
   if (format === 'md') return Buffer.from(draft.content, 'utf8');
-  if (format === 'pptx') return powerPointPresentation(draft);
+  const { scope = 'full', reference } = office ?? {};
+  if (format === 'pptx')
+    return reference
+      ? templatePowerPoint(draft, scope, reference)
+      : powerPointPresentation(draft, scope);
   const tree = unified().use(remarkParse).use(remarkGfm).parse(draft.content) as Root;
   resolveReferences(tree);
-  return wordPresentation(draft, tree.children.flatMap(paragraphs));
+  if (
+    scope === 'insert' &&
+    tree.children.length > 1 &&
+    tree.children[0].type === 'heading' &&
+    tree.children[0].depth === 1
+  )
+    tree.children.shift();
+  const base = await wordPresentation(draft, tree.children.flatMap(paragraphs), scope);
+  return reference ? templateWord(base, draft, scope, reference) : base;
 }
 export async function exportDocument(
   content: string,

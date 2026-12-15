@@ -1,3 +1,4 @@
+import { brandDeck, brandWord, exampleSlides } from './office-template-fixtures';
 import { test, expect, type Page } from '@playwright/test';
 import { demoState } from '../webview/demo';
 import { exportPresentation } from '../src/host/DocumentExport';
@@ -279,4 +280,93 @@ test('refuse un texte binaire et les extensions incompatibles sans transmettre d
   await refInput(page, 'md').setInputFiles(sampleSource);
   await expect(page.locator('.pres-error')).toContainText('modèle');
   expect(messages).toEqual([]);
+});
+
+test('PowerPoint applique une disposition locale par diapositive, avec et sans images', async ({
+  page,
+}, info) => {
+  const messages = await open(page);
+  await choose(page, 'PowerPoint');
+  await choose(page, 'Diapositives à intégrer');
+  await choose(page, 'Fichier exemple');
+  const bytes = await brandDeck();
+  await refInput(page, 'pptx').setInputFiles({
+    name: 'CONFIDENTIEL.potx',
+    buffer: bytes,
+    mimeType: 'application/octet-stream',
+  });
+  await expect(page.locator('.pres-analysis')).toContainText('Chiffres clés');
+  await expect(page.locator('.pres-native>.pres-sheet img')).toHaveCount(1);
+  await prompt(page).fill('Deux pages pour le comité.');
+  await generate(page).click();
+  await expect(page.getByText('Diapositive 1 sur 2')).toBeVisible();
+  expect(messages[0].command).toMatchObject({
+    action: 'generate',
+    input: {
+      composition: {
+        scope: 'insert',
+        layouts: expect.arrayContaining([{ kind: 'metrics', zones: 3 }]),
+      },
+    },
+  });
+  expect(JSON.stringify(messages[0])).not.toMatch(/CONFIDENTIEL|base64|ppt\/slides|122642/);
+  await choose(page, 'Modifier le texte');
+  await page.getByLabel('Contenu du brouillon').fill(exampleSlides);
+  await choose(page, 'Aperçu');
+  const panel = page.locator('.pres-native>.pres-sheet');
+  await expect(panel).toContainText('91 %');
+  const layout = page.getByLabel('Disposition de la diapositive');
+  await expect(layout.locator('option:checked')).toContainText('Chiffres clés');
+  await page.screenshot({ path: info.outputPath('modele-diapos.png'), fullPage: true });
+  await layout.selectOption('3');
+  await choose(page, 'Diapositive suivante');
+  await expect(layout.locator('option:checked')).toContainText('Comparaison');
+  await choose(page, 'Diapositive précédente');
+  await expect(layout).toHaveValue('3');
+  await page.getByLabel('Conserver les images et les logos').uncheck();
+  await expect(panel.locator('img')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(
+    await page.locator('.pres').evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
+  await choose(page, 'Enregistrer en .pptx');
+  await expect(page.getByText('Fichier enregistré.', { exact: true })).toBeVisible();
+  expect(messages[1].command).toMatchObject({
+    office: {
+      scope: 'insert',
+      reference: { choices: [3, -1, -1], artwork: false, data: bytes.toString('base64') },
+    },
+  });
+});
+test('Word conserve le modèle avec la bonne version et retire le papier à en-tête pour un extrait', async ({
+  page,
+}) => {
+  const messages = await open(page);
+  await choose(page, 'Fichier exemple');
+  const bytes = await brandWord();
+  await refInput(page, 'docx').setInputFiles({
+    name: 'courrier.dotx',
+    buffer: bytes,
+    mimeType: 'application/octet-stream',
+  });
+  await prompt(page).fill('Prépare le bilan.');
+  await generate(page).click();
+  await expect(page.getByAltText('Logo du modèle')).toHaveCount(1);
+  await choose(page, 'Extrait à intégrer');
+  await expect(page.getByAltText('Logo du modèle')).toHaveCount(0);
+  await choose(page, 'Générer une nouvelle version');
+  await expect(page.getByRole('button', { name: 'Intervertir les deux versions' })).toBeVisible();
+  await choose(page, 'Retirer le modèle');
+  await choose(page, 'Enregistrer en .docx');
+  await expect(page.getByText('Fichier enregistré.', { exact: true })).toBeVisible();
+  expect(messages[2].command).toMatchObject({ office: { scope: 'insert' } });
+  expect(JSON.stringify(messages[2])).not.toContain('reference');
+  await choose(page, 'Intervertir les deux versions');
+  await choose(page, 'Document complet');
+  await expect(page.getByAltText('Logo du modèle')).toHaveCount(1);
+  await choose(page, 'Enregistrer en .docx');
+  await expect(page.getByText('Fichier enregistré.', { exact: true })).toBeVisible();
+  expect(messages[3].command).toMatchObject({
+    office: { scope: 'full', reference: { artwork: true, data: bytes.toString('base64') } },
+  });
 });

@@ -1,3 +1,5 @@
+import { layoutHints } from '../src/shared/powerPointLayouts';
+import { TemplateSlides, TemplateSummary, type Arrangement } from './TemplatePreview';
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   AlignCenter,
@@ -18,6 +20,8 @@ import remarkGfm from 'remark-gfm';
 import type { ModelInfo } from '../src/shared/types';
 import {
   defaultLook,
+  adjustable,
+  type OutputScope,
   presentationFonts,
   presentationFormats,
   presentationLimits,
@@ -38,9 +42,11 @@ const hints = {
   md: 'Guide ou documentation',
   pptx: 'Diapositives modifiables',
 };
-type Version = { draft: PresentationDraft; saved: boolean };
+type Version = Arrangement & { draft: PresentationDraft; saved: boolean };
 type Project = {
   example?: StyleSample;
+  scope?: OutputScope;
+  artwork?: boolean;
   mode?: 'text' | 'file';
   instructions?: string;
   version?: Version;
@@ -96,7 +102,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
         id: string;
         format: PresentationFormat;
         cancelled?: boolean;
-        look?: Partial<PresentationLook>;
+        arrangement: Arrangement;
       }
     | undefined
   >(undefined);
@@ -107,6 +113,12 @@ export const PresentationAssistant = memo(function PresentationAssistant({
   const useFile = project.mode === 'file';
   const sample = useFile ? example : undefined;
   const draft = version?.draft;
+  const scope = project.scope ?? 'full',
+    artwork = project.artwork ?? true;
+  const next: Arrangement = { sample, scope, artwork, changes: [], choices: [] };
+  const arrangement = version ?? next;
+  const slides = format === 'pptx';
+  const insert = scope === 'insert';
   const look = useMemo(
     () => draft?.look ?? { ...defaultLook(format), ...sample?.look },
     [draft?.look, format, sample],
@@ -116,10 +128,19 @@ export const PresentationAssistant = memo(function PresentationAssistant({
   useEffect(() => onDirty(dirty), [dirty, onDirty]);
   const update = (patch: Partial<Project>) =>
     setProjects((old) => ({ ...old, [format]: { ...old[format], ...patch } }));
-  function revise(patch: Partial<PresentationDraft>) {
-    if (!draft) return;
+  function revise(patch: Partial<PresentationDraft>, design: Partial<Arrangement> = {}) {
+    if (!draft || !version) return;
     setStatus('');
-    update({ version: { draft: { ...draft, ...patch }, saved: false } });
+    update({ version: { ...version, ...design, draft: { ...draft, ...patch }, saved: false } });
+  }
+  function detach(mode?: 'text') {
+    setStatus('');
+    update({
+      ...(mode ? { mode } : { example: undefined }),
+      ...(version?.sample?.office
+        ? { version: { ...version, sample: undefined, changes: [], choices: [], saved: false } }
+        : {}),
+    });
   }
   useEffect(
     () =>
@@ -138,7 +159,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
           setError(message.error);
           return;
         }
-        const { format, look } = active;
+        const { format, arrangement } = active;
         const result = message.draft;
         if (result) {
           setProjects((old) => ({
@@ -146,7 +167,11 @@ export const PresentationAssistant = memo(function PresentationAssistant({
             [format]: {
               ...old[format],
               previous: old[format]?.version,
-              version: { draft: { ...result, look: { ...result.look, ...look } }, saved: false },
+              version: {
+                ...arrangement,
+                draft: { ...result, look: { ...result.look, ...arrangement.sample?.look } },
+                saved: false,
+              },
             },
           }));
           setEditing(false);
@@ -166,7 +191,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
   function request(command: Exclude<PresentationCommand, { action: 'cancel' }>) {
     if (disabled || pending.current) return;
     const id = crypto.randomUUID();
-    pending.current = { id, format, look: sample?.look };
+    pending.current = { id, format, arrangement: next };
     setError('');
     setStatus('');
     setBusy(command.action);
@@ -201,7 +226,15 @@ export const PresentationAssistant = memo(function PresentationAssistant({
           <input
             type="file"
             aria-label={title}
-            accept={kind === 'source' ? '.txt,.md' : '.' + format}
+            accept={
+              kind === 'source'
+                ? '.txt,.md'
+                : slides
+                  ? '.pptx,.potx'
+                  : format === 'docx'
+                    ? '.docx,.dotx'
+                    : '.md'
+            }
             disabled={disabled}
             onChange={(event) => {
               const f = event.target.files?.[0];
@@ -219,7 +252,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
             onClick={() => {
               setError('');
               if (kind === 'source') setSource(undefined);
-              else update({ example: undefined });
+              else detach();
             }}
           >
             <X size={16} />
@@ -235,7 +268,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
       <header className="pres-head">
         <div>
           <h1>Assistant Présentation</h1>
-          <p>Choisis un format, indique le style et confie la rédaction à GitHub Copilot.</p>
+          <p>Pars de ta charte ou décris un style. Copilot rédige, tu choisis la mise en page.</p>
         </div>
       </header>
       <div className="pres-formats" role="group" aria-label="Format du document">
@@ -272,6 +305,47 @@ export const PresentationAssistant = memo(function PresentationAssistant({
       </div>
       <div className="pres-columns">
         <div className="pres-brief">
+          {format !== 'md' && (
+            <fieldset disabled={disabled}>
+              <legend>Livrable</legend>
+              <div className="pres-switch pres-scope">
+                {(['full', 'insert'] as const).map((id) => (
+                  <button
+                    type="button"
+                    key={id}
+                    aria-pressed={id === scope}
+                    onClick={() => {
+                      if (scope === id) return;
+                      update({
+                        scope: id,
+                        ...(version
+                          ? { version: { ...version, scope: id, choices: [], saved: false } }
+                          : {}),
+                      });
+                      setStatus('');
+                    }}
+                  >
+                    {id === 'insert'
+                      ? slides
+                        ? 'Diapositives à intégrer'
+                        : 'Extrait à intégrer'
+                      : slides
+                        ? 'Présentation complète'
+                        : 'Document complet'}
+                  </button>
+                ))}
+              </div>
+              <small>
+                {insert
+                  ? slides
+                    ? 'Le titre # et son court sous-titre sont omis avant les sections ##. Aucune pagination ajoutée. Copie les diapositives en conservant la mise en forme source.'
+                    : 'Sans titre principal, en-tête ou pied de page ajouté.'
+                  : slides
+                    ? 'Couverture et diapositives de contenu dans un PowerPoint modifiable.'
+                    : 'Titre, sections et habillage des pages du document.'}
+              </small>
+            </fieldset>
+          )}
           <fieldset disabled={disabled}>
             <legend>Style visuel</legend>
             <div className="pres-switch">
@@ -279,7 +353,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                 type="button"
                 aria-pressed={!useFile}
                 onClick={() => {
-                  update({ mode: 'text' });
+                  detach('text');
                   setError('');
                 }}
               >
@@ -302,7 +376,9 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                 <small>
                   {format === 'md'
                     ? 'Seuls les types de blocs sont transmis. Le texte et les liens de l’exemple restent locaux.'
-                    : 'Analyse locale des couleurs, polices compatibles, tailles et alignements. Le modèle, ses textes et ses images ne sont pas envoyés.'}
+                    : slides
+                      ? 'PowerPoint .pptx ou .potx. Seuls les types de dispositions et le nombre de zones sont transmis à Copilot.'
+                      : 'Word .docx ou .dotx. Le modèle est traité localement et ses textes sont écartés.'}
                 </small>
                 {sample && (
                   <div className="pres-extract">
@@ -325,11 +401,26 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                     )}
                   </div>
                 )}
+                {sample?.office && (
+                  <TemplateSummary
+                    office={sample.office}
+                    artwork={artwork}
+                    change={(artwork) => {
+                      update({
+                        artwork,
+                        ...(version?.sample === sample
+                          ? { version: { ...version, artwork, saved: false } }
+                          : {}),
+                      });
+                      setStatus('');
+                    }}
+                  />
+                )}
                 {sample && draft && format !== 'md' && (
                   <button
                     type="button"
                     className="button secondary"
-                    onClick={() => revise({ look: { ...look, ...sample.look } })}
+                    onClick={() => revise({ look: { ...look, ...sample.look } }, next)}
                   >
                     Appliquer ce style au brouillon
                   </button>
@@ -394,6 +485,8 @@ export const PresentationAssistant = memo(function PresentationAssistant({
             Copilot reçoit{' '}
             {[
               'ta demande',
+              format !== 'md' && 'le type de livrable',
+              sample?.office?.book && 'les dispositions disponibles',
               source && 'le texte source',
               useFile
                 ? format === 'md' && 'la structure Markdown'
@@ -434,6 +527,16 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                     prompt,
                     instructions: useFile ? '' : (project.instructions ?? ''),
                     source: source?.text ?? '',
+                    ...(format === 'md'
+                      ? {}
+                      : {
+                          composition: {
+                            scope,
+                            ...(sample?.office?.book
+                              ? { layouts: layoutHints(sample.office.book) }
+                              : {}),
+                          },
+                        }),
                     ...(sample?.structure ? { structure: sample.structure } : {}),
                     ...(usableModel ? { model: usableModel } : {}),
                   },
@@ -480,16 +583,34 @@ export const PresentationAssistant = memo(function PresentationAssistant({
           {draft && format !== 'md' && showStyle && (
             <LookControls
               look={look}
-              slides={format === 'pptx'}
+              slides={slides && !version?.sample?.office}
               disabled={disabled}
-              change={(patch) => revise({ look: { ...look, ...patch } })}
+              change={(patch) =>
+                revise(
+                  { look: { ...look, ...patch } },
+                  {
+                    changes: adjustable.filter(
+                      (key) => version?.changes.includes(key) || key in patch,
+                    ),
+                  },
+                )
+              }
             />
           )}
-          {draft && format !== 'md' && lowContrast(look) && (
-            <p role="status">
-              Le contraste est faible. Utilise « Ajuster le style » pour changer les couleurs.
-            </p>
+          {version?.sample?.office && (
+            <small>
+              Modèle appliqué · {version.sample.name}
+              {version.sample !== sample ? ' · Le nouveau modèle reste à appliquer.' : ''}
+            </small>
           )}
+          {draft &&
+            format !== 'md' &&
+            (!version?.sample?.office?.book || version.changes.length > 0) &&
+            lowContrast(look) && (
+              <p role="status">
+                Le contraste est faible. Utilise « Ajuster le style » pour changer les couleurs.
+              </p>
+            )}
           {draft && editing ? (
             <label>
               Contenu Markdown
@@ -503,14 +624,31 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               />
               {format === 'pptx' && (
                 <small>
-                  Un titre # crée la couverture. Chaque ## démarre une nouvelle diapositive.
+                  {insert
+                    ? 'Chaque ## démarre une diapositive à intégrer.'
+                    : 'Un titre # crée la couverture. Chaque ## démarre une nouvelle diapositive.'}
                 </small>
               )}
             </label>
+          ) : arrangement.sample?.office?.book ? (
+            <TemplateSlides
+              key={String(!!draft) + arrangement.sample.name}
+              draft={
+                draft ?? {
+                  look,
+                  content:
+                    '# Revue de projet\n\nCap sur le prochain trimestre\n\n## Le pilote en chiffres\n\n- 3 — Équipes\n- 42 — Participants\n- 6 — Ateliers\n\n## Deux priorités\n\n- Déploiement — Ouvrir le service à tous\n- Formation — Accompagner les équipes',
+                }
+              }
+              arrangement={arrangement}
+              disabled={disabled}
+              select={draft ? (choices) => revise({}, { choices }) : undefined}
+            />
           ) : (
             <Preview
               key={format + Boolean(draft)}
               format={format}
+              arrangement={arrangement}
               content={draft?.content ?? examples[format]}
               look={look}
             />
@@ -527,7 +665,14 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                   className="text-button"
                   disabled={disabled}
                   onClick={() => {
-                    update({ version: previous, previous: version });
+                    update({
+                      version: previous,
+                      previous: version,
+                      scope: previous.scope,
+                      artwork: previous.artwork,
+                      example: previous.sample,
+                      mode: previous.sample ? 'file' : 'text',
+                    });
                     setStatus('');
                     setEditing(false);
                   }}
@@ -538,7 +683,30 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               <button
                 className="button primary"
                 disabled={disabled || !draft.content.trim()}
-                onClick={() => request({ action: 'save', format, draft })}
+                onClick={() =>
+                  request({
+                    action: 'save',
+                    format,
+                    draft,
+                    ...(format === 'md'
+                      ? {}
+                      : {
+                          office: {
+                            scope: arrangement.scope,
+                            ...(arrangement.sample?.office
+                              ? {
+                                  reference: {
+                                    data: arrangement.sample.office.data,
+                                    artwork: arrangement.artwork,
+                                    choices: arrangement.choices,
+                                    changes: arrangement.changes,
+                                  },
+                                }
+                              : {}),
+                          },
+                        }),
+                  })
+                }
               >
                 <Download size={16} />
                 {busy === 'save' ? 'Enregistrement…' : 'Enregistrer en .' + format}
@@ -626,17 +794,28 @@ function LookControls({
 
 const Preview = memo(function Preview({
   format,
+  arrangement,
   content,
   look,
 }: {
   format: PresentationFormat;
+  arrangement: Arrangement;
   content: string;
   look: PresentationLook;
 }) {
   const [page, setPage] = useState(0);
+  const { scope, sample, artwork } = arrangement;
+  const word = sample?.office?.word;
+  const logo = word?.logo && artwork && sample?.office?.images[word.logo];
+  const padding = word
+    ? [word.margins.top, word.margins.right, word.margins.bottom, word.margins.left]
+        .map((d) => Math.min(40, (d * 100) / word.width) + '%')
+        .join(' ')
+    : undefined;
+  const head = scope === 'full' && word?.header;
   const slides = useMemo(
-    () => (format === 'pptx' ? presentationSlides({ content, look }) : []),
-    [format, content, look],
+    () => (format === 'pptx' ? presentationSlides({ content, look }, scope) : []),
+    [format, content, look, scope],
   );
   const i = Math.max(0, Math.min(slides.length - 1, page));
   const slide = slides[i];
@@ -686,18 +865,37 @@ const Preview = memo(function Preview({
           </div>
         </>
       ) : (
-        <div className={'pres-paper ' + format}>
-          <Markdown
-            remarkPlugins={[remarkGfm]}
-            components={{
-              img: ({ alt }) => <span>{alt}</span>,
-              a: ({ children }) => <span className="pres-link">{children}</span>,
-              h1: ({ children }) => <h3>{children}</h3>,
-              h2: ({ children }) => <h4>{children}</h4>,
-            }}
-          >
-            {content}
-          </Markdown>
+        <div
+          className={'pres-paper ' + format}
+          style={{ padding, aspectRatio: word ? word.width / word.height : undefined }}
+        >
+          {head && (
+            <div
+              className="pres-letterhead"
+              style={{
+                borderColor:
+                  word?.border && /^[a-f0-9]{6}$/i.test(word.border)
+                    ? '#' + word.border
+                    : undefined,
+              }}
+            >
+              {logo && <img src={logo} alt="Logo du modèle" />}
+            </div>
+          )}
+          <div style={{ columnCount: word?.columns }}>
+            <Markdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                img: ({ alt }) => <span>{alt}</span>,
+                a: ({ children }) => <span className="pres-link">{children}</span>,
+                h1: ({ children }) => <h3>{children}</h3>,
+                h2: ({ children }) => <h4>{children}</h4>,
+              }}
+            >
+              {scope === 'insert' ? content.replace(/^# [^\r\n]+\r?\n+(?=[\s\S]*\S)/, '') : content}
+            </Markdown>
+          </div>
+          {scope === 'full' && word?.footer && <div className="pres-letterend">1</div>}
         </div>
       )}
     </div>

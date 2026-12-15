@@ -1,6 +1,6 @@
 # Contrat GitHub Copilot de KerAI
 
-KerAI 2.9.0 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Ces essais ne mesurent pas la facturation d’un compte réel.
+KerAI 2.10.0 utilise `@microsoft/copilot-sdk` **2.0.12** avec un processus CLI séparé. La référence est **CLI 1.0.125, protocole 4**. Le second contrôle de compatibilité utilise **1.0.122**. Les essais locaux utilisent des profils isolés et un fournisseur HTTP simulé. Ces essais ne mesurent pas la facturation d’un compte réel.
 
 ## Détection et chemin utilisé
 
@@ -206,4 +206,4 @@ Parcours conseillé : rechercher `SyncUsers`, lire les lignes entourant la méth
 
 Dans **Travail → Présentation**, chaque génération ouvre une session dédiée du CLI avec le compte connecté. Le modèle par défaut fonctionne même si le CLI ne renvoie pas sa liste de modèles. Lorsque cette liste est disponible, tu peux choisir un modèle. L’espace doit être approuvé. La rédaction peut consommer des crédits hors budget des sessions.
 
-KerAI transmet la demande, les consignes visuelles ou les types de blocs du modèle Markdown et le texte de la source choisie. Les styles Office sont extraits et appliqués localement. Les outils, extensions, instructions du dépôt, mémoires partagées et serveurs MCP sont désactivés pour cette rédaction. Le texte retenu est converti en fichier sur ton poste, après choix explicite de la destination. [Formats et limites](releases/v2.9.0.md#données-et-limites)
+KerAI transmet la demande, les consignes visuelles ou les types de blocs du modèle Markdown et le texte de la source choisie. Pour Word et PowerPoint, Copilot reçoit aussi le type de livrable et, pour les diapositives, une liste de types de dispositions et du nombre de zones. KerAI analyse le fichier Office localement. Le fichier, son nom, ses images et ses textes ne sont pas joints à la demande Copilot. À l’enregistrement, le moteur local de KerAI reçoit le modèle pour reconstruire les parties utiles. Les images conservées peuvent contenir des informations sensibles. Les outils, extensions, instructions du dépôt, mémoires partagées et serveurs MCP sont désactivés pour cette rédaction. Le texte retenu est converti en fichier sur ton poste, après choix explicite de la destination. [Formats et limites](releases/v2.10.0.md#données-et-limites)

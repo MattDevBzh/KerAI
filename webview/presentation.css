@@ -447,3 +447,131 @@
     overflow-wrap: anywhere;
   }
 }
+.pres-scope button[aria-pressed='true'] {
+  border-color: var(--coral);
+  background: var(--pres-tint);
+}
+.pres-analysis {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  border-top: var(--pres-line);
+  padding-top: 10px;
+}
+.pres-analysis > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pres-analysis span {
+  background: var(--bg);
+  color: var(--fg);
+  border: var(--pres-line);
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.pres-analysis label {
+  flex-direction: row;
+  align-items: center;
+  margin-top: 3px;
+}
+.pres-analysis input {
+  accent-color: var(--coral);
+  width: 15px;
+  height: 15px;
+}
+.pres-sheet {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  isolation: isolate;
+  box-shadow: 0 3px 16px #0001;
+}
+.pres-sheet span {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.12;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.pres-sheet img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pres-layout {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  font-size: 13px;
+}
+.pres-layout svg {
+  flex: none;
+  color: var(--muted);
+}
+.pres-layout select {
+  background: var(--panel);
+  font-size: 13px;
+  padding: 6px 8px;
+}
+.pres-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  align-items: start;
+}
+.pres-strip button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 3px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px 4px 0;
+  background: none;
+}
+.pres-strip button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--coral);
+  background: var(--pres-tint);
+}
+.pres-strip [aria-pressed='true'] small {
+  font-weight: bold;
+  color: var(--fg);
+}
+.pres-letterhead {
+  border-bottom: 2px solid var(--heading);
+  margin-bottom: 1.6em;
+  padding-bottom: 0.6em;
+}
+.pres-letterhead img {
+  max-width: 35%;
+  max-height: 6cqw;
+}
+.pres-letterend {
+  margin-top: 3em;
+  border-top: 1px solid var(--heading);
+  padding-top: 5px;
+  text-align: right;
+  font-size: 0.8em;
+}
+@container (max-width:450px) {
+  .pres-native {
+    padding: 9px;
+  }
+  .pres-strip {
+    gap: 2px;
+  }
+  .pres-strip button {
+    padding: 2px 2px 0;
+  }
+  .pres-layout svg {
+    display: none;
+  }
+}

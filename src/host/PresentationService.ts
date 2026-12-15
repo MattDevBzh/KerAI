@@ -1,3 +1,4 @@
+import { TemplateError } from '../shared/officeArchive';
 import { homedir } from 'node:os';
 import { writeFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
@@ -58,7 +59,7 @@ export class PresentationService {
         controller.signal.throwIfAborted();
         if (extname(destination).toLowerCase() !== '.' + format)
           throw Error('Choisis un fichier avec l’extension .' + format + '.');
-        const bytes = await exportPresentation(format, draft);
+        const bytes = await exportPresentation(format, draft, command.office);
         controller.signal.throwIfAborted();
         await writeFile(destination, bytes, { mode: 0o600 });
         respond({ saved: true });
@@ -78,9 +79,11 @@ export class PresentationService {
         const reason = error instanceof Error ? error.message : '';
         if (command.action === 'save') {
           respond({
-            error: /^(Choisis un fichier|Plus de 200 diapositives)/.test(reason)
-              ? reason
-              : 'Enregistrement impossible. Vérifie le dossier et ferme le fichier s’il est ouvert. Ton brouillon est conservé.',
+            error:
+              error instanceof TemplateError ||
+              /^(Choisis un fichier|Plus de 200 diapositives)/.test(reason)
+                ? reason
+                : 'Enregistrement impossible. Vérifie le dossier et ferme le fichier s’il est ouvert. Ton brouillon est conservé.',
           });
           return;
         }

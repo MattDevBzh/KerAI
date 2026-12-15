@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.0 — Modèles d’entreprise Word et PowerPoint
+
+- Prépare des diapositives à intégrer ou une présentation complète avec les masques, dispositions, décors et zones modifiables de ton PowerPoint. Ajuste chaque disposition dans l’aperçu.
+- Retrouve dans Word les styles, marges, colonnes et tableaux du modèle. Choisis un extrait ou un document complet avec en-têtes et pieds de page.
+- Les exemples restent locaux. Désactive la reprise des images pour écarter les photos et logos du modèle.
+- [Installation et mode d’emploi](docs/releases/v2.10.0.md).
+
 ## 2.9.0 — Assistant Présentation
 
 - Dans **Travail → Présentation**, GitHub Copilot rédige un document Word, Markdown ou PowerPoint à partir de ta demande et de notes facultatives en texte ou Markdown.

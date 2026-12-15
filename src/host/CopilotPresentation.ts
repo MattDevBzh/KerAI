@@ -39,8 +39,19 @@ export function presentationPrompt(input: PresentationInput) {
       ? 'Reproduis la hiérarchie et le rythme des blocs du modèle si fournis, en adaptant leur nombre au contenu. Utilise du Markdown lisible.'
       : [
           input.format === 'docx'
-            ? 'Document Word. Commence par un titre # puis utilise ##, ###, paragraphes, emphase, listes et tableaux selon le besoin. Corps de 9 à 16 pt, titres de 18 à 36 pt.'
-            : 'Présentation PowerPoint modifiable. # pour la couverture, ## au début de chaque diapositive suivante. Une idée par page, 3 à 5 puces brèves maximum. Aucun tableau. Titres de 24 à 40 pt, corps de 16 à 24 pt.',
+            ? (input.composition?.scope === 'insert'
+                ? 'Extrait Word à intégrer. Commence directement par ##, sans couverture ni titre principal.'
+                : 'Document Word. Commence par un titre #, puis utilise ## et ###.') +
+              ' Rédige des paragraphes précis, des listes ou un tableau Markdown si des données se comparent. Corps de 9 à 16 pt, titres de 18 à 36 pt.'
+            : (input.composition?.scope === 'insert'
+                ? 'Diapositives à intégrer. Commence directement par ##, sans couverture, sommaire, introduction ni remerciements.'
+                : 'Présentation complète. # pour la couverture, éventuellement un sous-titre court. Développe un fil logique jusqu’à la conclusion.') +
+              ' Chaque diapositive de contenu commence par ## et un titre court exprimant le message clé. Une idée par page, sans numéro de page, sans tableau. Titres de 24 à 40 pt, corps de 16 à 24 pt.',
+          ...(input.format === 'pptx'
+            ? [
+                'Respecte le nombre de diapositives demandé. Si composition.layouts est fourni, adapte chaque page à une disposition disponible. Une puce par zone, maximum cinq puces courtes. Pour metrics, commence chaque puce par la valeur avec son unité suivie de « — » et du libellé. Pour split ou steps, utilise un intitulé court puis « — » et le détail. Pour story, écris un paragraphe bref. Réserve statement aux intertitres sans corps. Utilise seulement les faits et chiffres de la source ou de la demande.',
+              ]
+            : []),
           'Pour look, choisis une apparence qui respecte les consignes. Indique les couleurs contrastées en hexadécimal sur six caractères sans #. paper est le fond, ink le texte, accent les titres. Tailles entières en points. centered règle les titres. Exemple de forme ' +
             JSON.stringify(defaultLook(input.format)),
         ].join('\n');
@@ -51,6 +62,7 @@ export function presentationPrompt(input: PresentationInput) {
       prompt: input.prompt,
       consignesVisuelles: input.instructions,
       structure: input.structure,
+      composition: input.composition,
       source: input.source,
     }),
   ].join('\n');
