@@ -81,6 +81,26 @@ describe('Office template composition', () => {
     expect(xml(parts, 'ppt/slides/slide3.xml')).toContain('Déploiement');
     expect(xml(parts, 'ppt/slides/slide3.xml')).toContain('Formation');
   });
+  it('keeps the complete metric label below each value when Copilot separates a qualifier', async () => {
+    const book = readPowerPoint(readTemplate(ref(await brandDeck()).data));
+    const values = (content: string) =>
+      [
+        ...planSlides(
+          { ...ppt, content: '## Bilan\n' + content },
+          'insert',
+          book,
+        )[0].values.values(),
+      ].slice(1);
+    expect(
+      values('- 16 volontaires — inscrits\n- 8 entretiens — menés\n- 4 idées — retenues'),
+    ).toEqual(['16', 'volontaires inscrits', '8', 'entretiens menés', '4', 'idées retenues']);
+    expect(values('- 19 kWh — énergie économisée\n- 2,7 % — de progression')).toEqual([
+      '19 kWh',
+      'énergie économisée',
+      '2,7 %',
+      'de progression',
+    ]);
+  });
   it('exports reusable slides without a cover, applies per-slide choices and respects artwork and style edits', async () => {
     const reference = ref(await brandDeck());
     const draft = {

@@ -415,6 +415,20 @@ export type PlannedSlide = {
   cover: boolean;
   warning?: string;
 };
+// Keep the full label together even when Copilot puts a noun on the value side
+// of the separator. Only a value with its actual unit belongs in the large slot.
+function metricParts(text: string) {
+  const value = text.match(
+    /^[+−~-]?\d+(?:[ \u202f\u00a0]\d{3}\b)*(?:[.,]\d+)?(?:\s?(?:%|[kMG]?[€$£]|millions?\b|jours?\b|mois\b|heures?\b|min\b|h\b|×|x\b|\/\d+|[kMG]?(?:Wh|W|o|B)\b|k?m[²³]?(?=\s|$)|kg\b|ms\b))?/i,
+  )?.[0];
+  if (!value) return;
+  const label = text
+    .slice(value.length)
+    .trim()
+    .replace(/^[:–—-]\s*/, '')
+    .replace(/\s+[:–—]\s+(?=\p{Ll})/u, ' ');
+  return { value, label };
+}
 export function planSlides(
   draft: PresentationDraft,
   scope: OutputScope,
@@ -437,7 +451,7 @@ export function planSlides(
       else groups[groups.length - 1] += ' ' + line.trim();
     }
     const numeric =
-      groups.filter((line) => /^(?:• )?[+−~-]?\s*\d+(?![.)] )\b|[0-9]\s*(?:%|€)/.test(line))
+      groups.filter((line) => !/^\d+[.)]\s/.test(line) && metricParts(line.replace(/^• /, '')))
         .length >= 2;
     const wanted: LayoutKind = cover
       ? 'cover'
@@ -460,7 +474,8 @@ export function planSlides(
         (d.kind === wanted ? 68 : 0) +
         (cover === (d.kind === 'cover') ? 32 : 0) +
         (count === groups.length ? 32 : 0) -
-        (count > groups.length ? 35 : 5) * Math.abs(groups.length - count) -
+        (count > groups.length ? (groups.length > 0 && d.kind === 'metrics' ? 60 : 35) : 5) *
+          Math.abs(groups.length - count) -
         (d.adapted ? 12 : 0) -
         (d.fromLayout ? 22 : 0) +
         (d.source === i + 1 ? 4 : 0) +
@@ -488,20 +503,11 @@ export function planSlides(
         if (slots.length > 1 && to - from === 1) value = value.replace(/^• /, '');
         if (fields.length === 2) {
           const trimmed = value.replace(/^• /, '');
-          const number = trimmed.match(
-            /[+−~-]?\d+(?:[ \u202f\u00a0]\d{3}\b)*(?:[.,]\d+)?(?:\s?(?:%|k€|M€|€|millions?|jours?|mois|heures?|min\b|h\b|×|x\b|\/\d+))?/i,
-          );
+          const metric = (design.kind === 'metrics' || numeric) && metricParts(trimmed);
           const label = trimmed.match(/^(.{1,62}?)(?:\s*[:—–]\s+|\n)([\s\S]+)$/);
-          if (number && design.kind === 'metrics' && (!label || number.index === 0)) {
-            const marked = label && label[1].length < 13 ? label[1] : number[0];
-            values.set(fields[0].index, marked);
-            values.set(
-              fields[1].index,
-              trimmed
-                .replace(marked, '')
-                .replace(/^\s*[:–—-]\s*/, '')
-                .trim(),
-            );
+          if (metric) {
+            values.set(fields[0].index, metric.value);
+            values.set(fields[1].index, metric.label);
           } else if (label) {
             values.set(fields[0].index, label[1]);
             values.set(fields[1].index, label[2]);
