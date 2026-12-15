@@ -201,12 +201,14 @@ test('navigation order and project selector match each page; common settings pre
     'Sessions',
     'Relecture',
     'Discussion',
+    'Présentation',
   ]);
   for (const name of [
     'Sessions',
     'Relecture',
     'Stats',
     'Discussion',
+    'Présentation',
     'Validation',
     'Applications',
     'Consommation',

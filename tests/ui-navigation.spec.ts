@@ -49,7 +49,7 @@ test('les groupes se déplient au clavier et gardent la page active identifiable
   await page.goto('/?demo=1');
   const nav = page.getByRole('navigation', { name: 'Navigation principale' });
   await expect(nav.locator('.nav-group-toggle')).toHaveCount(6);
-  await expect(nav.locator('.nav-item:visible')).toHaveCount(4);
+  await expect(nav.locator('.nav-item:visible')).toHaveCount(5);
   const atelier = nav.getByRole('button', { name: 'Bibliothèque, navigation', exact: true });
   const devops = nav.getByRole('button', { name: 'DevOps, navigation', exact: true });
   await expect(atelier).toHaveAttribute('aria-expanded', 'false');
@@ -116,13 +116,19 @@ test('la recherche retrouve les pages repliées, les groupes et les réglages', 
     'À ton attention',
     'Livraison',
   ]);
+  await search.fill('presentation');
+  await nav.getByRole('button', { name: 'Présentation', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Assistant Présentation', level: 1 }),
+  ).toBeVisible();
+  await expect(search).toBeEmpty();
   await search.fill('reglages');
   await nav.getByRole('button', { name: 'Réglages', exact: true }).click();
   await expect(page.locator('.settings-toggle')).toHaveAttribute('aria-current', 'page');
   await search.fill('introuvable');
   await expect(nav.getByRole('status')).toHaveText('Aucun écran. Essayez un autre mot.');
   await page.getByRole('button', { name: 'Effacer la recherche de navigation' }).click();
-  await expect(nav.locator('.nav-item:visible')).toHaveCount(4);
+  await expect(nav.locator('.nav-item:visible')).toHaveCount(5);
 });
 
 for (const [view, name, group] of [
