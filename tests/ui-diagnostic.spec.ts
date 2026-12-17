@@ -122,7 +122,22 @@ async function setup(page: Page, theme: ThemeId = 'azure-clair', pickedPaths?: s
         }),
       });
     },
-    { state: demoState, theme },
+    {
+      state: {
+        ...demoState,
+        projectCatalog: {
+          dedicated: false,
+          windows: false,
+          activeProjectId: 'B',
+          selectedProjectIds: ['A', 'B'],
+          projects: [
+            { id: 'A', name: 'A', path: '/demo/a' },
+            { id: 'B', name: 'B', path: demoState.workspace.path },
+          ],
+        },
+      },
+      theme,
+    },
   );
   await page.goto('/');
   await expect(
@@ -206,6 +221,34 @@ test('importe deux journées et serveurs, recherche tout l’index, corrèle et 
   await expect
     .poll(() => page.evaluate(() => (window as any).createdDiagnosticSession?.description))
     .toContain('hypothèses');
+  const sent = await page.evaluate(() => (window as any).createdDiagnosticSession);
+  expect(sent).toMatchObject({
+    projectIds: ['B'],
+    missionTarget: { projectId: 'B', path: demoState.workspace.path, branch: 'main' },
+  });
+  expect(parseMessage(sent)).toMatchObject({ requestId: sent.requestId });
+  const create = page.getByRole('button', { name: 'Créer la session d’analyse' });
+  await expect(create).toBeDisabled();
+  await page.evaluate(() =>
+    window.postMessage({ type: 'featureCreateResult', requestId: 'old', featureId: 'late' }, '*'),
+  );
+  await expect(create).toBeDisabled();
+  await page.evaluate(
+    (id) =>
+      window.postMessage(
+        { type: 'featureCreateResult', requestId: id, error: 'Révision indisponible' },
+        '*',
+      ),
+    sent.requestId,
+  );
+  await expect(page.getByText('Révision indisponible')).toBeVisible();
+  expect(await draft.inputValue()).not.toContain('abc-secret');
+  await draft.fill('Nouvel extrait [MASQUÉ]');
+  await create.click();
+  expect(await page.evaluate(() => (window as any).createdDiagnosticSession)).toMatchObject({
+    requestId: sent.requestId,
+    description: 'Nouvel extrait [MASQUÉ]',
+  });
 });
 test('export de deux lignes sur cent, avec masquage par défaut et périmètre visible', async ({
   page,

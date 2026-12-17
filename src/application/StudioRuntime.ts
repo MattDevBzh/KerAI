@@ -1,3 +1,5 @@
+import { sameTarget } from '../shared/operationTarget';
+import { deliveryScope } from '../shared/deliveryDraft';
 import { PresentationService } from '../host/PresentationService';
 import { availableStarters } from '../shared/sessionStarters';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -804,13 +806,19 @@ export function createStudioRuntime(
     if (!removal) {
       removal = new CatalogueDeletionService(owner.registry, async () => {
         await hub.waitForProjects();
-        for (const project of catalog.state.projects) await hub.entry(project.id);
+        for (const project of catalog.state.projects)
+          if (!hub.entries.has(project.id))
+            throw new Error(
+              'Un projet est indisponible. Recharge-le avant de modifier le catalogue.',
+            );
         const entries = [...hub.entries.values()];
-        const stored = await Promise.all(entries.map((entry) => entry.service.store.load()));
+        const stored = await Promise.all(
+          entries.map((entry) => entry.service.store.inspectFeatures()),
+        );
         return {
           registries: entries.map((entry) => entry.service.registry),
           features: entries.flatMap((entry, index) =>
-            [...entry.service.state.features, ...stored[index].features].map((feature) => ({
+            [...entry.service.state.features, ...stored[index]].map((feature) => ({
               ...feature,
               title: `${entry.project?.name ?? 'Projet'} — ${feature.title}`,
             })),
@@ -821,6 +829,7 @@ export function createStudioRuntime(
     }
     return removal;
   };
+  const missions = new Map<string, { signature: string; work: Promise<string> }>();
   const pendingCommands = new Set<Promise<void | CheckpointComparison>>();
   const dispatch = async (raw: unknown, surface: Surface = 'cockpit') => {
     if (disposed) throw new Error('Le cockpit est fermé.');
@@ -1686,12 +1695,61 @@ export function createStudioRuntime(
           !discussions.state.discussions.some((item) => item.id === message.discussionId)
         )
           throw new Error('La discussion d’origine n’est plus disponible.');
+        const target = message.missionTarget;
+        if (target) {
+          const { requestId } = message;
+          const sender = messageSource.getStore();
+          if (
+            !requestId ||
+            message.projectIds?.length !== 1 ||
+            message.projectIds[0] !== target.projectId ||
+            message.isolated ||
+            message.gitChoice ||
+            message.start
+          )
+            throw new Error('La demande doit cibler un seul projet, sans lancement automatique.');
+          const projects = catalog.resolve([target.projectId]);
+          const entry = await hub.entry(target.projectId);
+          const assertMission = () => {
+            if (
+              (sender && !cockpitPanels.has(sender)) ||
+              hub.activeProjectId() !== target.projectId ||
+              entry.service.workspacePath !== target.path ||
+              entry.project?.id !== target.projectId ||
+              projects[0].path !== target.path ||
+              (target.repository !== undefined &&
+                deliveryScope(entry.devops.getState()) !== target.repository)
+            )
+              throw new Error(
+                'La cible a changé. Reviens au projet et au dépôt d’origine avant de réessayer.',
+              );
+          };
+          assertMission();
+          const signature = sha256(JSON.stringify(message));
+          const current = missions.get(requestId);
+          if (current && current.signature !== signature)
+            throw new Error('Une autre création utilise déjà cette clé. Attends son résultat.');
+          const work =
+            current?.work ??
+            entry.service
+              .createFeature({ ...message, projects, assertMission })
+              .then((feature) => feature.id);
+          missions.set(requestId, { signature, work });
+          try {
+            const featureId = await work;
+            send({ type: 'featureCreateResult', requestId, featureId });
+          } finally {
+            if (missions.get(requestId)?.work === work) missions.delete(requestId);
+          }
+          return;
+        }
         const projects = catalog.resolve(message.projectIds ?? catalog.state.selectedProjectIds);
         const entry = await hub.select(projects.map((project) => project.id));
         service = entry.service;
         devops = entry.devops;
-        if (message.gitChoice && !message.isolated) await host.ensureSaved(service.workspacePath);
-        const created = await service.createFeature({ ...message, projects });
+        const owner = entry.service;
+        if (message.gitChoice && !message.isolated) await host.ensureSaved(owner.workspacePath);
+        const created = await owner.createFeature({ ...message, projects });
         if (message.requestId)
           send({
             type: 'featureCreateResult',
@@ -1704,7 +1762,6 @@ export function createStudioRuntime(
           featureId: created.id,
         });
         if (message.start) {
-          const owner = service;
           void owner.startCreatedFeature(created.id, message.start).catch((error) => {
             notice(`Session créée, démarrage à reprendre : ${(error as Error).message}`);
           });
@@ -1845,22 +1902,60 @@ export function createStudioRuntime(
         service = entry.service;
         devops = entry.devops;
       }
-      await devops!.handle({ type: 'deliverySelectSession', featureId: message.featureId });
-      const prepared = devops!.getState();
+      const controller = project
+        ? (await hub.entry(project.id)).devops
+        : hub.featureEntry(message.featureId).devops;
+      await controller.handle({ type: 'deliverySelectSession', featureId: message.featureId });
+      const prepared = controller.getState();
       if (prepared.error || prepared.deliverySession?.featureId !== message.featureId)
         throw new Error(
           prepared.error ?? 'La préparation de cette session n’a pas pu être ouverte.',
         );
       hub.publish();
-      send({ type: 'devopsState', state: devops!.getState() });
+      if ((await hub.current()).devops !== controller)
+        throw new Error('Le projet actif a changé pendant la préparation.');
+      send({ type: 'devopsState', state: prepared });
       send({ type: 'navigate', view: 'delivery' });
+      return;
+    }
+    if (message.type === 'projectDevOps') {
+      const { target, command } = message;
+      const sender = messageSource.getStore();
+      const entry = await hub.entry(target.projectId);
+      const assertTarget = () => {
+        if (
+          (sender && !cockpitPanels.has(sender)) ||
+          hub.activeProjectId() !== target.projectId ||
+          !sameTarget(target, entry.devops.target(target.projectId))
+        )
+          throw new Error(
+            'La cible de livraison a changé. Actualise le dépôt, la session et son aperçu.',
+          );
+      };
+      assertTarget();
+      await entry.service.recordHumanAction(command);
+      await entry.devops.handle(command, assertTarget);
       return;
     }
     // Delivery stays on its selected repository even for a session spanning several projects.
     const deliveryMessage = devOpsMessageSchema.safeParse(message);
+    if (
+      messageSource.getStore() &&
+      deliveryMessage.success &&
+      [
+        'deliveryExecute',
+        'deliveryCommit',
+        'deliveryPrAdminApply',
+        'devopsReplyPr',
+        'devopsUpdateTicket',
+        'devopsBacklogApply',
+        'devopsCreateFeature',
+      ].includes(message.type)
+    )
+      throw new Error('Cible absente. Recharge le projet avant cette opération.');
     if (deliveryMessage.success && message.type.startsWith('delivery')) {
-      await ensure();
-      await devops!.handle(deliveryMessage.data);
+      const entry = await hub.current();
+      await entry.devops.handle(deliveryMessage.data);
       return;
     }
     const requestOwner =
@@ -1878,7 +1973,9 @@ export function createStudioRuntime(
     }
     await current.recordHumanAction(message);
     if (deliveryMessage.success) {
-      await devops!.handle(deliveryMessage.data);
+      const entry = [...hub.entries.values()].find((item) => item.service === current);
+      if (!entry) throw new Error('Le projet a été fermé.');
+      await entry.devops.handle(deliveryMessage.data);
       return;
     }
     if (message.type === 'navigationIntervention') {

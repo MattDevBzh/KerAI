@@ -31,7 +31,17 @@ describe('SDK 2 contracts', () => {
     const run = input();
     expect(responseContract(run, true)?.kind).toBe('deliverable');
     run.nativeReadOnly = true;
+    expect(responseContract(run, true)).toMatchObject({ requiresReview: true });
+    run.attempt.pair = { turn: { kind: 'planning' } } as typeof run.attempt.pair;
     expect(responseContract(run, true)).toBeUndefined();
+    delete run.attempt.pair;
+    expect(() =>
+      decodeStructuredResponse(
+        JSON.stringify({ content: 'OK', questions: [], review: null }),
+        'deliverable',
+        true,
+      ),
+    ).toThrow(/verdict/);
     run.observation = true;
     expect(responseContract(run, true)?.kind).toBe('observation');
     run.observation = false;

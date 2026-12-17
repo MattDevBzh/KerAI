@@ -1,3 +1,4 @@
+import { deliveryTarget } from '../shared/operationTarget';
 import { GitHubDevOps, detectGitHubRemote } from './GitHubDevOps';
 import { handleDevOpsOperation, type OperationsPreferences } from './DevOpsOperationsController';
 import { operationsPreferencesSchema } from '../core/devopsOperationsSchemas';
@@ -164,6 +165,10 @@ export class DevOpsController {
   private delivery: DeliveryService;
   private disposed = false;
   private operation?: Promise<void>;
+  private guardTarget?: () => void;
+  target(projectId: string) {
+    return deliveryTarget(projectId, { ...this.state, workspacePath: this.options.root });
+  }
   private initialization?: Promise<void>;
   private finishOperation?: () => void;
   constructor(private options: DevOpsControllerOptions) {
@@ -200,13 +205,14 @@ export class DevOpsController {
       save: () => this.save(),
       publish: () => this.publish(),
       mutate: (label, work) => this.withDeliveryMutation(label, work),
+      assertTarget: () => this.guardTarget?.(),
       confirm: (title, detail) => this.options.confirm(title, detail),
     });
   }
   getState(): DevOpsState {
     this.syncTicketLinks();
     this.state.prAdministration = this.administration.getState();
-    return structuredClone(this.state);
+    return structuredClone({ ...this.state, workspacePath: this.options.root });
   }
   private publish() {
     if (!this.disposed) this.options.publish(this.getState());
@@ -610,7 +616,7 @@ export class DevOpsController {
     this.state.links = this.state.links.filter((link) => link.featureId !== featureId);
     if (this.state.preview?.featureId === featureId) this.state.preview = undefined;
     await this.save();
-    this.options.publish(this.state);
+    this.options.publish(this.getState());
   }
   private featureLink(featureId: string, ticketId?: number): DevOpsLink {
     if (!this.options.features().some((f) => f.id === featureId))
@@ -714,7 +720,8 @@ export class DevOpsController {
       probes: this.state.config ? structuredClone(this.operationsPreferences().probes) : [],
     };
   }
-  async handle(input: DevOpsClientMessage): Promise<void> {
+  async handle(input: DevOpsClientMessage, assertTarget?: () => void): Promise<void> {
+    assertTarget?.();
     if (this.disposed) throw new Error('Le menu de livraison est fermé.');
     const parsed = devOpsMessageSchema.safeParse(input);
     if (!parsed.success) {
@@ -754,6 +761,7 @@ export class DevOpsController {
       if (message.type !== 'devopsCreateFeature') throw error;
       return;
     }
+    this.guardTarget = assertTarget;
     this.operation = new Promise<void>((resolve) => {
       this.finishOperation = resolve;
     });
@@ -797,7 +805,11 @@ export class DevOpsController {
           state: this.state.backlog,
           preferences,
           guard: this.options.guard,
-          confirm: this.options.confirm,
+          confirm: async (title, detail) => {
+            const accepted = await this.options.confirm(title, detail);
+            if (accepted) assertTarget?.();
+            return accepted;
+          },
           save: () => this.save(),
           publish: () => this.publish(),
           sources: (ticketId) =>
@@ -845,6 +857,7 @@ export class DevOpsController {
         !['deliverySelectSession', 'deliveryInspect'].includes(message.type)
       )
         await this.assertSession();
+      assertTarget?.();
       switch (message.type) {
         case 'deliveryPrAdminLoadContext':
         case 'deliveryPrAdminSettings':
@@ -1026,6 +1039,7 @@ export class DevOpsController {
               `Titre : ${message.title}\n\nDescription :\n${message.description}\n\nCritères :\n${message.acceptanceCriteria}`,
             )
           ) {
+            assertTarget?.();
             await this.api().updateTicket(ticket, message);
             this.state.notices = [`Ticket #${ticket.id} mis à jour.`];
             try {
@@ -1040,6 +1054,7 @@ export class DevOpsController {
         }
         case 'devopsReplyPr':
           if (await this.options.confirm('Publier cette réponse sur la PR ?', message.text)) {
+            assertTarget?.();
             await this.api().replyPullRequest(message.id, message.head, message.text);
             this.state.notices = ['Réponse publiée sur la PR.'];
             try {
@@ -1364,6 +1379,7 @@ export class DevOpsController {
                 };
                 return;
               }
+              assertTarget?.();
               this.state.deliveryProgress = {
                 kind: preview.kind,
                 message:
@@ -1375,6 +1391,7 @@ export class DevOpsController {
               };
               this.publish();
               await this.assertSession();
+              assertTarget?.();
               if (preview.kind === 'commit') {
                 const sha = await this.delivery.commit(preview);
                 this.state.deliveryResults!.commit = {
@@ -1413,6 +1430,7 @@ export class DevOpsController {
                     'La branche cible a changé depuis la comparaison. Prépare un nouvel aperçu et relis le diff avant de créer la PR.',
                   );
                 if (await this.findExistingPr(preview.branch, preview.target!)) return;
+                assertTarget?.();
                 let pr;
                 try {
                   pr = await this.api().createPullRequest({
@@ -1488,6 +1506,7 @@ export class DevOpsController {
       }
       this.state.preview = undefined;
     } finally {
+      this.guardTarget = undefined;
       this.state.busy = false;
       this.state.deliveryProgress = undefined;
       this.finishOperation?.();

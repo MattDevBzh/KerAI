@@ -155,6 +155,9 @@ export class StudioHub extends EventEmitter {
     this.publish({ entry, state: entry.service.publicationSnapshot() });
     return entry;
   }
+  activeProjectId(): string | undefined {
+    return this.entries.get(this.activeId)?.project?.id;
+  }
   async current(): Promise<HubEntry> {
     return this.entry(this.activeId);
   }

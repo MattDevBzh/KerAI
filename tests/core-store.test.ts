@@ -45,6 +45,37 @@ function feature() {
   return { engine, item };
 }
 describe('durable versioned store', () => {
+  it('inspects active sessions without recovery, migration, cache mutation or races with saves', async () => {
+    const { store, root } = await setup();
+    const { engine, item } = feature();
+    engine.beginRun(item.id, 'run');
+    await store.save([item], defaultSettings);
+    const before = await readFile(store.path, 'utf8');
+    const changedAt = (await stat(store.path)).mtimeMs;
+    const file = join(
+      root,
+      sessionDirectory(item.id),
+      'state-' + JSON.parse(before).entries[0].hash + '.json',
+    );
+    const saved = await readFile(file, 'utf8');
+    expect((await store.inspectFeatures())[0].steps[0].status).toBe('running');
+    expect((await stat(store.path)).mtimeMs).toBe(changedAt);
+    expect(await readFile(store.path, 'utf8')).toBe(before);
+    expect(await readFile(file, 'utf8')).toBe(saved);
+    const pending = store.inspectFeatures();
+    item.title = 'Nouveau';
+    const writing = store.save([item], defaultSettings);
+    expect((await pending)[0].title).toBe('Title');
+    await writing;
+    const restarted = new Store(root);
+    expect((await restarted.load()).features[0].steps[0].status).toBe('interrupted');
+    const after = await readFile(store.path, 'utf8');
+    await restarted.load();
+    expect(await readFile(store.path, 'utf8')).toBe(after);
+    await writeFile(store.path, JSON.stringify({ ...JSON.parse(after), schemaVersion: 16 }));
+    await expect(store.inspectFeatures()).rejects.toThrow();
+    expect(JSON.parse(await readFile(store.path, 'utf8')).schemaVersion).toBe(16);
+  });
   it('refuses a cached session directory replaced by a link, without committing its index', async () => {
     const { store, root } = await setup();
     const { item } = feature();

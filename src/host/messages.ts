@@ -14,7 +14,7 @@ import { pairActionSchema } from '../core/pairSchemas';
 import { nativePermissionModeSchema } from '../core/nativeSchemas';
 import { ZOOM_LEVELS } from '../shared/zoom';
 import { dashboardMessageVariants } from '../core/dashboardSchemas';
-import { devOpsMessageVariants } from '../core/devopsSchemas';
+import { devOpsMessageVariants, devOpsMessageSchema } from '../core/devopsSchemas';
 import { discussionMessageVariants, discussionFeaturePlanSchema } from '../core/discussionSchemas';
 import { z } from 'zod';
 import { SESSION_MODULE_IDS } from '../shared/sessionLayout';
@@ -172,6 +172,24 @@ export const messageSchema = z.discriminatedUnion('type', [
   ...devOpsMessageVariants,
   z
     .object({
+      type: z.literal('projectDevOps'),
+      command: devOpsMessageSchema,
+      target: z
+        .object({
+          projectId: id,
+          path: z.string().min(1).max(32768),
+          worktree: z.string().min(1).max(32768),
+          repository: z.string().max(4096),
+          featureId: id.optional(),
+          branch: z.string().max(4096).optional(),
+          head: short.optional(),
+          fingerprint: short.optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  z
+    .object({
       type: z.literal('setZoom'),
       zoom: z.union([z.literal('auto'), z.union(ZOOM_LEVELS.map((level) => z.literal(level)))]),
       requestId: id,
@@ -249,6 +267,16 @@ export const messageSchema = z.discriminatedUnion('type', [
   z
     .object({
       type: z.literal('createFeature'),
+      missionTarget: z
+        .object({
+          projectId: id,
+          path: z.string().min(1).max(32768),
+          branch: z.string().max(4096),
+          head: short.optional(),
+          repository: z.string().max(4096).optional(),
+        })
+        .strict()
+        .optional(),
       smallChange: z.boolean().optional(),
       gitChoice: sessionGitChoiceSchema.optional(),
       start: z

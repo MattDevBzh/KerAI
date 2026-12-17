@@ -3,6 +3,7 @@ import { CircleCheck, CircleDashed, CircleX, Clock3, ExternalLink, RefreshCw } f
 import type { DevOpsState } from '../src/shared/devops';
 import type { DevOpsUIProps } from './DevOpsUI';
 import { devOpsDate } from './DevOpsUI';
+import { useMission } from './useMission';
 import type { DevOpsMission } from './PrDesk';
 import { StudioDialog } from './ExecutionUI';
 import './devops-workspace.css';
@@ -100,11 +101,14 @@ export function OperationsMission({
   onMission: DevOpsMission;
 }) {
   const [draft, setDraft] = useState(initial);
+  const creation = useMission(onMission);
   return (
     <StudioDialog
       title="Préparer le diagnostic"
       subtitle="La session sera créée avec cette demande, puis tu choisiras ton équipe et le lancement."
-      onClose={onClose}
+      onClose={() => {
+        if (!creation.pending) onClose();
+      }}
       className="devops-mission"
     >
       <label>
@@ -125,13 +129,11 @@ export function OperationsMission({
           onChange={(e) => setDraft({ ...draft, description: e.target.value })}
         />
       </label>
+      {creation.error && <p role="alert">{creation.error}</p>}
       <button
         className="primary"
-        disabled={!draft.title.trim() || !draft.description.trim()}
-        onClick={() => {
-          onMission(draft.title, draft.description);
-          onClose();
-        }}
+        disabled={creation.pending || !draft.title.trim() || !draft.description.trim()}
+        onClick={() => creation.submit(draft.title, draft.description, onClose)}
       >
         Créer la session de diagnostic
       </button>

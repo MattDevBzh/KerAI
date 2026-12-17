@@ -216,6 +216,37 @@ describe('user project catalog and dedicated window', () => {
 });
 
 describe('explicit multi-project execution', () => {
+  it('C04 checks the same contract against two independently committed revisions', async () => {
+    const f = await inputFixture();
+    const host = new MultiProjectTools(
+      f.input,
+      { onEvent() {}, onSession() {} },
+      new AbortController().signal,
+    );
+    const tools = await host.createTools();
+    const heads: string[] = [];
+    for (const project of f.projects) {
+      const params = { projectId: project.id, path: 'same.txt' };
+      expect((await invoke(tools, 'studio_read_file', params)).resultType).toBe('success');
+      const value =
+        project.name === 'api' ? { totalCents: 1250 } : { field: 'totalCents', divisor: 100 };
+      expect(
+        (
+          await invoke(tools, 'studio_write_file', {
+            ...params,
+            content: JSON.stringify(value) + '\n',
+          })
+        ).resultType,
+      ).toBe('success');
+      await git(project.path, 'commit', '-am', 'fixture');
+      heads.push(await git(project.path, 'rev-parse', 'HEAD'));
+    }
+    const [api, ui] = await Promise.all(
+      f.projects.map(async (p, i) => JSON.parse(await git(p.path, 'show', heads[i] + ':same.txt'))),
+    );
+    expect(new Set(heads).size).toBe(2);
+    expect(api[ui.field] / ui.divisor).toBe(12.5);
+  });
   it('routes same-named files and writes to the selected project, denies escapes and ambiguous calls', async () => {
     const f = await inputFixture(),
       [a, b] = f.projects;

@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { AgentAdapter, RunCallbacks, RunInput, RunResult } from '../src/shared/types';
+import { responseContract } from '../src/host/SdkCapabilities';
 import { StudioService } from '../src/host/StudioService';
 import { Store } from '../src/core/store';
 import { runProcess } from '../src/host/process';
@@ -144,6 +145,35 @@ const launch = {
   initialContext: 'CONTEXTE CONFIRMÉ',
   pair: defaultPairPreferences,
 };
+it('passes the current planning turn to the reviewer without an early verdict or writable host tools', async () => {
+  const f = await fixture();
+  await f.service.checkRuntime();
+  const feature = await f.service.createFeature({
+    title: 'Contrôle',
+    description: 'Relecture',
+    workflowId: 'single',
+    agentId: 'fs-review',
+  });
+  const step = feature.steps[0];
+  feature.budget!.maxNanoAiu = 1e9;
+  const preview = await f.service.previewRun(feature.id, step.id, '', false, launch);
+  expect(preview.budgetWarning).toMatch(/après consommation/);
+  await f.service.runStep(feature.id, step.id, '', false, launch, preview.fingerprint);
+  const input = f.inputs[0];
+  expect(input.nativeReadOnly).toBe(true);
+  expect(input.pairTurn).toBe('planning');
+  expect(responseContract(input, true)).toBeUndefined();
+  expect(responseContract({ ...input, pairTurn: 'work' }, true)).toMatchObject({
+    requiresReview: true,
+  });
+  const tools = await f.service.getTools(
+    input,
+    { onEvent() {}, onSession() {} },
+    new AbortController().signal,
+  );
+  expect(tools.map((t) => t.name)).toContain('studio_git_diff');
+  expect(tools.map((t) => t.name)).not.toContain('studio_run_test');
+});
 async function legacyFixture(phase: 'planning' | 'paused' | 'working' | 'review' = 'paused') {
   const f = await fixture();
   await f.service.checkRuntime();

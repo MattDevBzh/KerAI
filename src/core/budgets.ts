@@ -51,6 +51,28 @@ export function executionCallCount(feature: Feature): number {
       0,
     );
 }
+// The caller holds the workspace lease for the whole turn. A child borrows
+// the available balance, then only measured usage remains on the tree.
+export function remainingBudget(path: Feature[], fallback = defaultBudget) {
+  const remaining: { runs?: number; tokens?: number; nanoAiu?: number } = {};
+  const tighten = (key: keyof typeof remaining, value: number) => {
+    remaining[key] = Math.max(0, Math.min(remaining[key] ?? Infinity, value));
+  };
+  for (const feature of path) {
+    const budget = feature.budget ?? fallback;
+    if (budget.maxRuns > 0) tighten('runs', budget.maxRuns - executionCallCount(feature));
+    if (budget.maxTokens === undefined && budget.maxNanoAiu === undefined) continue;
+    const totals = usageTotals(feature);
+    if (budget.maxTokens !== undefined)
+      tighten(
+        'tokens',
+        totals.unknownTokenRuns ? 0 : budget.maxTokens - totals.inputTokens - totals.outputTokens,
+      );
+    if (budget.maxNanoAiu !== undefined)
+      tighten('nanoAiu', totals.unknownCostRuns ? 0 : budget.maxNanoAiu - totals.nanoAiu);
+  }
+  return remaining;
+}
 /** Guard for a new call, never a conversion to a monetary cost guarantee. */
 export function budgetBlockReason(feature: Feature): string | undefined {
   const budget = feature.budget ?? defaultBudget,

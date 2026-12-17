@@ -648,8 +648,41 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
     return result;
   }
 
-  async load(): Promise<PersistedStudio> {
-    await queues.get(this.path)?.catch(() => undefined);
+  // Read the same immutable fragments as startup, without touching live caches or
+  // interpreting an active run as a crash. Queue the read so cleanup cannot unlink
+  // a fragment between the index read and its verification.
+  inspectFeatures(): Promise<Feature[]> {
+    return this.enqueue(async () => {
+      try {
+        await lstat(this.path);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+        throw error;
+      }
+      const index = indexSchema.parse(JSON.parse(await readPrivate(this.rootPath, 'state.json')));
+      const features = await this.readFeatures(index.entries, 17);
+      validateFeatureTree(features);
+      return features;
+    });
+  }
+
+  private async readFeatures(
+    entries: { id: string; hash: string }[],
+    version: number,
+    deleted?: Set<string>,
+  ) {
+    const removed =
+      deleted ?? new Set((await pendingDeletions(this.rootPath)).map((d) => d.featureId));
+    const active = entries.filter((entry) => !removed.has(entry.id));
+    return mapConcurrent(active, 8, (entry) => this.readFragment(entry, version));
+  }
+
+  load(): Promise<PersistedStudio> {
+    return this.enqueue(() => this.recover());
+  }
+
+  /** Startup only, under the cockpit lease and the per-index queue. */
+  private async recover(): Promise<PersistedStudio> {
     this.versions.clear();
     this.verified.clear();
     this.committed.clear();
@@ -695,10 +728,7 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
     if (version >= 5) {
       const index = indexSchema.parse({ ...(raw as object), schemaVersion: 17 });
       const deleted = new Set((await pendingDeletions(this.rootPath)).map((d) => d.featureId));
-      const active = index.entries.filter((entry) => !deleted.has(entry.id));
-      // readFragment already checks the hash, schema and identity for every tree.
-      // Keep the index order without making fast reads wait for a whole batch.
-      const features = await mapConcurrent(active, 8, (entry) => this.readFragment(entry, version));
+      const features = await this.readFeatures(index.entries, version, deleted);
       state = {
         schemaVersion: 17,
         features,
@@ -784,7 +814,8 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
         engine.refreshFeatureStatus(item.id);
         recovered = true;
       }
-    if (migration || recovered) await this.save(state.features, state.settings, state.memory);
+    if (migration || recovered)
+      await this.prepareSave(state.features, state.settings, state.memory)();
     return state;
   }
   save(
@@ -793,6 +824,15 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
     memory: MemoryEntry[] = [],
     changedFeatureIds?: ReadonlySet<string>,
   ): Promise<void> {
+    return this.enqueue(this.prepareSave(features, settings, memory, changedFeatureIds));
+  }
+
+  private prepareSave(
+    features: Feature[],
+    settings: StudioSettings,
+    memory: MemoryEntry[],
+    changedFeatureIds?: ReadonlySet<string>,
+  ) {
     validateFeatureTree(features);
     if (new Set(features.map((item) => item.id)).size !== features.length)
       throw new Error('Sessions dupliquées.');
@@ -812,77 +852,79 @@ ${latest?.artifact?.content ?? latest?.error ?? 'Aucun livrable enregistré.'}`;
     };
     // Capture before asynchronous IO; each queued save owns these immutable strings.
     this.versions = new Map(versions.map((version) => [version.id, version]));
-    const previous = queues.get(this.path) ?? Promise.resolve();
-    const work = previous
-      .catch(() => undefined)
-      .then(async () => {
-        const entries = versions.map(({ id, hash }) => ({ id, hash }));
-        const pending = [...versions];
-        if (versions.length) await privateFile(this.rootPath, 'sessions/placeholder', true);
-        // Check metadata for cached immutable versions, rehash any changed file. Loading
-        // always verifies every hash. Bounded workers keep large archives off the UI loop.
-        const writes = await Promise.allSettled(
-          Array.from({ length: Math.min(16, pending.length) }, async () => {
-            for (let version; (version = pending.shift()); ) {
-              const { id, hash, encoded } = version;
-              const fragment = `${sessionDirectory(id)}/state-${hash}.json`;
-              const verified = this.verified.get(fragment);
-              try {
-                if (verified) {
-                  const [file, directory] = await Promise.all([
-                    lstat(verified.path),
-                    lstat(dirname(verified.path)),
-                  ]);
-                  if (directory.isSymbolicLink() || !directory.isDirectory())
-                    throw new Error('Dossier privé invalide.');
-                  if (fileSignature(file) === verified.signature) continue;
-                }
-                if (digest(await readPrivate(this.rootPath, fragment)) !== hash)
-                  throw new Error('État de session altéré.');
-              } catch (error) {
-                if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-                await writePrivate(this.rootPath, fragment, encoded);
+    return async () => {
+      const entries = versions.map(({ id, hash }) => ({ id, hash }));
+      const pending = [...versions];
+      if (versions.length) await privateFile(this.rootPath, 'sessions/placeholder', true);
+      // Check metadata for cached immutable versions, rehash any changed file. Loading
+      // always verifies every hash. Bounded workers keep large archives off the UI loop.
+      const writes = await Promise.allSettled(
+        Array.from({ length: Math.min(16, pending.length) }, async () => {
+          for (let version; (version = pending.shift()); ) {
+            const { id, hash, encoded } = version;
+            const fragment = `${sessionDirectory(id)}/state-${hash}.json`;
+            const verified = this.verified.get(fragment);
+            try {
+              if (verified) {
+                const [file, directory] = await Promise.all([
+                  lstat(verified.path),
+                  lstat(dirname(verified.path)),
+                ]);
+                if (directory.isSymbolicLink() || !directory.isDirectory())
+                  throw new Error('Dossier privé invalide.');
+                if (fileSignature(file) === verified.signature) continue;
               }
-              const path = await privateFile(this.rootPath, fragment);
-              this.verified.set(fragment, { path, signature: fileSignature(await lstat(path)) });
+              if (digest(await readPrivate(this.rootPath, fragment)) !== hash)
+                throw new Error('État de session altéré.');
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+              await writePrivate(this.rootPath, fragment, encoded);
             }
-          }),
-        );
-        const failed = writes.find((result) => result.status === 'rejected');
-        if (failed?.status === 'rejected') throw failed.reason;
-        // Commit the index only after every immutable session version is durable.
-        await writePrivate(
+            const path = await privateFile(this.rootPath, fragment);
+            this.verified.set(fragment, { path, signature: fileSignature(await lstat(path)) });
+          }
+        }),
+      );
+      const failed = writes.find((result) => result.status === 'rejected');
+      if (failed?.status === 'rejected') throw failed.reason;
+      // Commit the index only after every immutable session version is durable.
+      await writePrivate(
+        this.rootPath,
+        'state.json',
+        JSON.stringify({
+          schemaVersion: 17,
+          entries,
+          settings: snapshot.settings,
+          memory: snapshot.memory,
+        }) + '\n',
+      );
+      for (const entry of entries) {
+        if (this.committed.get(entry.id) === entry.hash) continue;
+        const directory = await privateFile(
           this.rootPath,
-          'state.json',
-          JSON.stringify({
-            schemaVersion: 17,
-            entries,
-            settings: snapshot.settings,
-            memory: snapshot.memory,
-          }) + '\n',
+          `${sessionDirectory(entry.id)}/placeholder`,
         );
-        for (const entry of entries) {
-          if (this.committed.get(entry.id) === entry.hash) continue;
-          const directory = await privateFile(
-            this.rootPath,
-            `${sessionDirectory(entry.id)}/placeholder`,
-          );
-          for (const name of await readdir(join(directory, '..'))) {
-            if (/^state-[a-f0-9]{64}\.json$/.test(name) && name !== `state-${entry.hash}.json`) {
-              this.verified.delete(`${sessionDirectory(entry.id)}/${name}`);
-              await removePrivate(this.rootPath, `${sessionDirectory(entry.id)}/${name}`).catch(
-                () => undefined,
-              );
-            }
+        for (const name of await readdir(join(directory, '..'))) {
+          if (/^state-[a-f0-9]{64}\.json$/.test(name) && name !== `state-${entry.hash}.json`) {
+            this.verified.delete(`${sessionDirectory(entry.id)}/${name}`);
+            await removePrivate(this.rootPath, `${sessionDirectory(entry.id)}/${name}`).catch(
+              () => undefined,
+            );
           }
         }
-        this.committed = new Map(entries.map(({ id, hash }) => [id, hash]));
-        const currentFiles = new Set(
-          entries.map(({ id, hash }) => `${sessionDirectory(id)}/state-${hash}.json`),
-        );
-        for (const fragment of this.verified.keys())
-          if (!currentFiles.has(fragment)) this.verified.delete(fragment);
-      });
+      }
+      this.committed = new Map(entries.map(({ id, hash }) => [id, hash]));
+      const currentFiles = new Set(
+        entries.map(({ id, hash }) => `${sessionDirectory(id)}/state-${hash}.json`),
+      );
+      for (const fragment of this.verified.keys())
+        if (!currentFiles.has(fragment)) this.verified.delete(fragment);
+    };
+  }
+
+  private enqueue<T>(action: () => Promise<T>): Promise<T> {
+    const previous = queues.get(this.path) ?? Promise.resolve();
+    const work = previous.catch(() => undefined).then(action);
     queues.set(this.path, work);
     void work
       .finally(() => {

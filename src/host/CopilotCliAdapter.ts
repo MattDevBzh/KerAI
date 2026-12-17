@@ -1,3 +1,5 @@
+import { reviewReaders } from './ReviewTools';
+import { isReviewStep } from '../shared/reviews';
 import { presentationSystem, writePresentation } from './CopilotPresentation';
 import { presentationInputSchema } from '../core/presentationSchemas';
 import type { PresentationInput } from '../shared/presentation';
@@ -733,14 +735,17 @@ export class CopilotCliAdapter implements AgentAdapter {
     const skillTools = native && callableSkills.length ? ['skill'] : [];
     const navigationEnabled =
       Boolean(input.navigation) && !input.observation && input.mode !== 'discussion';
+    const reviewOnly = isReviewStep(input.feature, input.step, input.automation?.reviewStepId);
     const readOnlyTools =
-      Boolean(input.feature.reviewTarget) ||
+      reviewOnly ||
       input.nativeReadOnly ||
       input.agent.tools.includes('documentation') ||
       (navigationEnabled && input.step.policy === 'read-only');
-    const webTools = native && input.agent.tools.includes('web') ? ['web_fetch'] : [];
+    const webTools =
+      native && !reviewOnly && input.agent.tools.includes('web') ? ['web_fetch'] : [];
     const canvasEnabled =
       native &&
+      !reviewOnly &&
       !input.observation &&
       !input.nativeReadOnly &&
       Boolean(callbacks.onCanvas && callbacks.getCanvases);
@@ -826,8 +831,20 @@ export class CopilotCliAdapter implements AgentAdapter {
         message: redactMcp(message, secrets),
       });
     try {
-      if (budget.remainingNanoAiu === 0 || budget.remainingTokens === 0)
+      if (
+        budget.remainingRuns === 0 ||
+        budget.remainingNanoAiu === 0 ||
+        budget.remainingTokens === 0
+      )
         throw new Error('Budget déjà atteint. Ajuste le budget avant de reprendre cette étape.');
+      if (
+        budget.remainingTokens !== undefined ||
+        (budget.remainingNanoAiu !== undefined && !budget.limits)
+      )
+        emit(
+          'info',
+          'Budget surveillé sur les reçus de consommation. Le dernier appel peut dépasser le solde avant la coupure.',
+        );
       connecting('Préparation des connexions Copilot et MCP');
       const mcp = await withSignal(
         resolveMcpPlan(
@@ -858,8 +875,7 @@ export class CopilotCliAdapter implements AgentAdapter {
           'Copilot CLI n’est pas connecté dans l’environnement Feature Studio. Lance le diagnostic de connexion.',
         );
       const tools = [
-        ...(input.mode === 'discussion' ||
-        (readOnlyTools && !navigationEnabled && !input.feature.reviewTarget)
+        ...(input.mode === 'discussion' || (readOnlyTools && !navigationEnabled && !reviewOnly)
           ? []
           : await withSignal(
               this.options.getTools(
@@ -879,20 +895,11 @@ export class CopilotCliAdapter implements AgentAdapter {
               controller.signal,
             )),
       ];
-      if (native) {
+      if (reviewOnly) {
+        tools.splice(0, tools.length, ...tools.filter((tool) => reviewReaders.has(tool.name)));
+      } else if (native) {
         const business = tools.filter(
           (tool) =>
-            (Boolean(input.feature.reviewTarget) &&
-              [
-                'studio_review_pr',
-                'studio_git_branches',
-                'studio_git_changes',
-                'studio_git_diff',
-                'studio_git_read',
-                'studio_read_file',
-                'studio_list_files',
-                'studio_search',
-              ].includes(tool.name)) ||
             tool.name.startsWith('studio_navigation_') ||
             tool.name.startsWith('studio_browser_') ||
             tool.name === 'studio_run_test' ||
@@ -904,7 +911,7 @@ export class CopilotCliAdapter implements AgentAdapter {
             ].includes(tool.name),
         );
         const scoped =
-          navigationEnabled && readOnlyTools && !input.feature.reviewTarget
+          navigationEnabled && readOnlyTools
             ? business.filter(
                 (tool) =>
                   (tool.name.startsWith('studio_navigation_') ||
@@ -1063,17 +1070,19 @@ export class CopilotCliAdapter implements AgentAdapter {
         ...(native ? nativeGates : {}),
         systemMessage: {
           mode: 'append',
-          content: input.observation
-            ? 'Tu analyses une seule session Feature Studio en lecture seule. Toutes les données sont dans le prompt. Aucun accès au projet ni intervention humaine. Réponds avec le JSON demandé.'
-            : input.mode === 'discussion'
-              ? 'Tu participes à une conversation Feature Studio. Réponds naturellement à la dernière intervention humaine en tenant compte de l’historique et du profil fourni. Tu ne disposes d’aucun outil ni d’accès au projet. Pose tes questions directement dans ta réponse.'
-              : input.feature.reviewTarget
-                ? 'Tu effectues la relecture demandée avec les outils de lecture dédiés. Termine avec un compte rendu Markdown et un récapitulatif des constats, preuves et limites. Aucun outil d’écriture, terminal, test ou publication. Le contexte supplémentaire est facultatif.'
-                : input.nativeReadOnly
-                  ? 'Tu échanges avec l’utilisateur sur cette étape Feature Studio. Tu peux lire le code et observer l’application sélectionnée avec les outils hôtes de lecture pour comprendre et expliquer ; les outils d’écriture, le terminal et les MCP sont indisponibles. Une question ne modifie pas le livrable. Propose le travail restant pour une correction et attends sa validation.'
-                  : native
-                    ? 'Tu exécutes une étape Feature Studio avec les outils natifs Copilot et les permissions décidées par l’humain. Utilise ask_user pour les questions humaines. Termine avec le livrable Markdown. Arrête les processus de travail avant de terminer ; ne détache aucun service en arrière-plan sans demande humaine explicite.'
-                    : 'Tu exécutes une seule étape Feature Studio. Les restrictions sont appliquées par les outils hôtes. Termine avec le livrable Markdown et les questions structurées nécessaires.',
+          content: input.prResponse
+            ? 'Prépare uniquement une proposition de PR à partir des données fournies. Aucun outil, aucun accès au dépôt, aucune publication. Réponds avec le JSON demandé. Pour les interventions, donne null pour le titre ou la description non proposés.'
+            : input.observation
+              ? 'Tu analyses une seule session Feature Studio en lecture seule. Toutes les données sont dans le prompt. Aucun accès au projet ni intervention humaine. Réponds avec le JSON demandé.'
+              : input.mode === 'discussion'
+                ? 'Tu participes à une conversation Feature Studio. Réponds naturellement à la dernière intervention humaine en tenant compte de l’historique et du profil fourni. Tu ne disposes d’aucun outil ni d’accès au projet. Pose tes questions directement dans ta réponse.'
+                : reviewOnly
+                  ? 'Tu effectues la relecture demandée avec les outils de lecture dédiés. Termine avec un compte rendu Markdown et un récapitulatif des constats, preuves et limites. Aucun outil d’écriture, terminal, test ou publication. Le contexte supplémentaire est facultatif.'
+                  : input.nativeReadOnly
+                    ? 'Tu échanges avec l’utilisateur sur cette étape Feature Studio. Tu peux lire le code et observer l’application sélectionnée avec les outils hôtes de lecture pour comprendre et expliquer ; les outils d’écriture, le terminal et les MCP sont indisponibles. Une question ne modifie pas le livrable. Propose le travail restant pour une correction et attends sa validation.'
+                    : native
+                      ? 'Tu exécutes une étape Feature Studio avec les outils natifs Copilot et les permissions décidées par l’humain. Utilise ask_user pour les questions humaines. Termine avec le livrable Markdown. Arrête les processus de travail avant de terminer ; ne détache aucun service en arrière-plan sans demande humaine explicite.'
+                      : 'Tu exécutes une seule étape Feature Studio. Les restrictions sont appliquées par les outils hôtes. Termine avec le livrable Markdown et les questions structurées nécessaires.',
         },
         inference: {
           enableCitations: true,
@@ -1283,37 +1292,39 @@ export class CopilotCliAdapter implements AgentAdapter {
         },
         permissions: {
           onRequest: (request) =>
-            controller.signal.aborted
-              ? { kind: 'reject', feedback: 'Tentative annulée ou terminée.' }
-              : humanWait(() =>
-                  withSignal(
-                    native
-                      ? decideNativePermission(
-                          request,
-                          (session && this.nativeSessions.get(session.sessionId)?.mode) ||
-                            permissionMode,
-                          async (prompt) => {
-                            if (!callbacks.onNativePermission) return false;
-                            if (prompt.details.length > 30000)
-                              throw new Error(
-                                'Demande de permission trop longue pour être présentée intégralement. Réduis la taille de l’action.',
+            reviewOnly && request.kind !== 'read'
+              ? { kind: 'reject', feedback: 'Relecture en lecture seule.' }
+              : controller.signal.aborted
+                ? { kind: 'reject', feedback: 'Tentative annulée ou terminée.' }
+                : humanWait(() =>
+                    withSignal(
+                      native
+                        ? decideNativePermission(
+                            request,
+                            (session && this.nativeSessions.get(session.sessionId)?.mode) ||
+                              permissionMode,
+                            async (prompt) => {
+                              if (!callbacks.onNativePermission) return false;
+                              if (prompt.details.length > 30000)
+                                throw new Error(
+                                  'Demande de permission trop longue pour être présentée intégralement. Réduis la taille de l’action.',
+                                );
+                              const allowed = await callbacks.onNativePermission({
+                                ...prompt,
+                                details: redactMcp(prompt.details, secrets),
+                              });
+                              emit(
+                                'info',
+                                `Permission Copilot ${request.kind} : ${allowed === 'remembered' ? 'accord de session appliqué' : allowed ? 'accordée par l’utilisateur' : 'refusée'}.`,
                               );
-                            const allowed = await callbacks.onNativePermission({
-                              ...prompt,
-                              details: redactMcp(prompt.details, secrets),
-                            });
-                            emit(
-                              'info',
-                              `Permission Copilot ${request.kind} : ${allowed === 'remembered' ? 'accord de session appliqué' : allowed ? 'accordée par l’utilisateur' : 'refusée'}.`,
-                            );
-                            return allowed;
-                          },
-                          input.workspacePath,
-                        )
-                      : decideMcpPermission(mcp, request, input.step.policy, callbacks),
-                    controller.signal,
+                              return allowed;
+                            },
+                            input.workspacePath,
+                          )
+                        : decideMcpPermission(mcp, request, input.step.policy, callbacks),
+                      controller.signal,
+                    ),
                   ),
-                ),
         },
       };
       if (contract?.kind === 'deliverable' && config.systemMessage?.mode === 'append')
@@ -1485,7 +1496,13 @@ export class CopilotCliAdapter implements AgentAdapter {
       let actualModel: string | undefined;
       let usage: Usage | undefined;
       const seen = new Set<string>(input.previousEventIds);
-      const usageIds = new Set<string>();
+      const usageIds = new Set<string>(
+        input.resumeSessionId
+          ? input.feature.steps.flatMap((step) =>
+              step.attempts.flatMap((attempt) => attempt.usage?.receiptHashes ?? []),
+            )
+          : [],
+      );
       const stream = new McpStreamRedactor(secrets);
       const messageStreams = new Map<string, { stream: McpStreamRedactor; content: string }>();
       let resolveIdle!: () => void;
@@ -1560,10 +1577,12 @@ export class CopilotCliAdapter implements AgentAdapter {
           const usageId = data.accounting?.usageId
             ? `${data.accounting.sourceSessionId}:${data.accounting.usageId}`
             : (data.apiCallId ?? event.id);
-          if (usageIds.has(usageId)) return;
-          usageIds.add(usageId);
+          const receipt = createHash('sha256').update(usageId).digest('hex');
+          if (usageIds.has(receipt)) return;
+          usageIds.add(receipt);
           if (!event.agentId && data.model && data.model !== 'auto') actualModel = data.model;
           usage ??= { source: 'measured' };
+          (usage.receiptHashes ??= []).push(receipt);
           recordUsage(usage, data);
           usage.model = actualModel;
           usage.waitingForHumanMs = waitingForHumanMs;
@@ -1575,14 +1594,20 @@ export class CopilotCliAdapter implements AgentAdapter {
             controller.abort(failure);
             return;
           }
+          const missing =
+            (budget.remainingNanoAiu !== undefined && usage.incompleteCost) ||
+            (budget.remainingTokens !== undefined && usage.incompleteTokens);
           if (
+            missing ||
             (budget.remainingNanoAiu !== undefined &&
               (usage.cost ?? 0) >= budget.remainingNanoAiu) ||
             (budget.remainingTokens !== undefined &&
               (usage.inputTokens ?? 0) + (usage.outputTokens ?? 0) >= budget.remainingTokens)
           ) {
             const failure = new Error(
-              'Budget atteint pendant cet appel. La consommation mesurée est conservée ; ajuste le budget avant de reprendre.',
+              missing
+                ? 'Budget suspendu, consommation inconnue ou incomplète.'
+                : 'Budget atteint pendant cet appel. La consommation mesurée est conservée ; ajuste le budget avant de reprendre.',
             );
             rejectIdle(failure);
             controller.abort(failure);

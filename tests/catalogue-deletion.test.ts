@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { Store, defaultSettings } from '../src/core/store';
 import { AgentRegistry } from '../src/core/registry';
 import { WorkflowEngine } from '../src/core/workflow';
 import { CatalogueDeletionService } from '../src/host/CatalogueDeletionService';
@@ -51,6 +52,23 @@ async function fixture() {
   return { root, registry, other, features, service, session };
 }
 describe('suppression définitive dans l’atelier', () => {
+  it('keeps a run in A intact while inspecting an agent from B', async () => {
+    const f = await fixture();
+    const store = new Store(join(f.root, 'storeA'));
+    const item = f.session();
+    const engine = new WorkflowEngine([item]);
+    engine.beginRun(item.id, item.steps[0].id);
+    await store.save([item], defaultSettings);
+    const before = await readFile(store.path);
+    const service = new CatalogueDeletionService(f.other, async () => ({
+      registries: [f.registry, f.other],
+      features: await store.inspectFeatures(),
+    }));
+    expect((await service.preview({ kind: 'agent', id: 'personal' })).canDelete).toBe(false);
+    expect(await readFile(store.path)).toEqual(before);
+    expect((await store.inspectFeatures())[0].steps[0].status).toBe('running');
+    expect(item.steps[0].status).toBe('running');
+  });
   it('deletes an agent whose valid identifier exceeds the kit identifier limit', async () => {
     const f = await fixture(),
       id = `agent-${'a'.repeat(100)}`;

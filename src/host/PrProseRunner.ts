@@ -9,6 +9,7 @@ export async function runPrProse(input: {
   settings: StudioSettings;
   workspacePath: string;
   prompt: string;
+  prResponse: NonNullable<import('../shared/types').RunInput['prResponse']>;
   signal: AbortSignal;
 }) {
   const feature = new WorkflowEngine().createFeature(
@@ -48,7 +49,7 @@ export async function runPrProse(input: {
   const result = await input.adapter.run(
     {
       mode: 'discussion',
-      observation: true,
+      prResponse: input.prResponse,
       feature,
       step: feature.steps[0],
       attempt,

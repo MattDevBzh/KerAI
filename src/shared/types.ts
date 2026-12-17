@@ -91,6 +91,7 @@ export interface RunEvent {
   message: string;
 }
 export interface Usage {
+  receiptHashes?: string[];
   context?: import('./sdk').RuntimeContextUsage;
   waitingForHumanMs?: number;
   cacheReadTokens?: number;
@@ -338,6 +339,7 @@ export interface StudioState {
     path: string;
     trusted: boolean;
     branch: string;
+    head?: string;
     canIsolate?: boolean;
     isolationReason?: string;
   };
@@ -416,6 +418,11 @@ export type ClientMessage =
   | import('./workshop').WorkshopClientMessage
   | import('./catalogueDeletion').CatalogueDeleteMessage
   | DevOpsClientMessage
+  | {
+      type: 'projectDevOps';
+      target: import('./operationTarget').DeliveryTarget;
+      command: DevOpsClientMessage;
+    }
   | import('./workstation').WorkstationMessage
   | import('./diagnostic').DiagnosticMessage
   | {
@@ -452,6 +459,7 @@ export type ClientMessage =
     }
   | {
       type: 'createFeature';
+      missionTarget?: import('./operationTarget').MissionTarget;
       smallChange?: boolean;
       gitChoice?: import('./gitPreparation').SessionGitChoice;
       start?: { pair: boolean; progression: import('./sessionProgression').SessionProgression };
@@ -818,11 +826,16 @@ export type HostMessage =
       stepId?: string;
     };
 export interface RunInput {
+  /** The current pair turn is resolved after the detached attempt snapshot. */
+  pairTurn?: import('./pair').PairTurn['kind'];
+  /** Exclusive workspace lease, computed before counting the admitted call. */
+  remainingBudget?: { runs?: number; tokens?: number; nanoAiu?: number };
   navigation?: import('./navigation').NavigationContextSnapshot;
   images?: import('./images').ImageAttachment[];
   nativeReadOnly?: boolean;
   previousEventIds?: string[];
   observation?: boolean;
+  prResponse?: 'pr-draft' | 'pr-administration';
   /** Host-owned conversation mode: no repository, MCP, human-question or native tools. */
   mode?: 'discussion';
   projects?: import('./projects').RunProject[];

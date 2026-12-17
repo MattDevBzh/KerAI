@@ -155,6 +155,35 @@ async function fixture(mode: 'pair' | 'automatic' = 'pair', nested = false) {
     },
   };
 }
+it('reserves the parent balance for one child and returns unspent credits after the turn', async () => {
+  const f = await fixture();
+  f.feature.budget = { ...f.feature.budget!, maxRuns: 10, maxNanoAiu: 40e9, maxTokens: 100 };
+  await f.start();
+  f.step.attempts[0].usage!.cost = 39e9;
+  let release!: () => void;
+  f.hold(
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  const pending = f.act('approve-plan');
+  try {
+    await vi.waitFor(() => expect(f.inputs).toHaveLength(2), { timeout: 10000 });
+    expect(f.inputs[1].remainingBudget).toMatchObject({ runs: 9, nanoAiu: 1e9, tokens: 90 });
+    const sibling = f.step.subplanState!.iterations[1].feature;
+    await expect(f.service.runStep(sibling.id, sibling.steps[0].id)).rejects.toThrow(
+      /opération|pilote|exécution/,
+    );
+    expect(f.inputs).toHaveLength(2);
+  } finally {
+    release();
+    await pending;
+  }
+  const [first] = f.step.subplanState!.iterations;
+  await f.finish(first.feature);
+  expect(f.inputs[2].remainingBudget?.nanoAiu).toBe(1e9 - 1);
+  expect(f.inputs[3].remainingBudget?.nanoAiu).toBe(1e9 - 2);
+});
 it('runs whole child teams sequentially, with human code approval before tests and durable independent histories', async () => {
   const f = await fixture();
   await f.start();

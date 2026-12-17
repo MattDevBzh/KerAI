@@ -28,7 +28,7 @@ export async function writePullRequest(input: {
       committedDiff: input.diff,
     }),
   ].join('\n\n');
-  const result = await runPrProse({ ...input, prompt });
+  const result = await runPrProse({ ...input, prompt, prResponse: 'pr-draft' });
   const parsed = parsePrJson(result.content);
   const text = prGeneratedTextSchema.safeParse(parsed);
   if (!text.success)

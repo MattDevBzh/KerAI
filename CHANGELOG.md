@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.1 — Relectures, brouillons et récupération des onglets
+
+- Retrouve les deux assistants de PR et conserve ta saisie quand un agent demande une réponse.
+- Vérifie la cible de création et de livraison, le solde partagé des sous-équipes et le verdict du relecteur en lecture seule.
+- Consulte le catalogue sans perturber les sessions actives et récupère les onglets sains si une vue est illisible.
+- Rejoue les [six contrôles locaux](docs/STABILISATION-2X.md) sans solliciter Copilot. [Installation et limites](docs/releases/v2.11.1.md).
+
 ## 2.11.0 — PowerPoint fidèle au modèle
 
 - Choisis et répète les pages de ton exemple ou laisse Copilot sélectionner les dispositions d’origine. Les textes rejoignent directement leurs zones et les tableaux restent modifiables.

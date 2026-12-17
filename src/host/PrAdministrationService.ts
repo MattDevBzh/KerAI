@@ -21,6 +21,7 @@ import {
 } from '../shared/prAdministration';
 import type { DeliverySession } from '../shared/pullRequestPreparation';
 export interface PrAdministrationOptions {
+  assertTarget?: () => void;
   scope: () => { key: string; session: DeliverySession } | undefined;
   api: (signal?: AbortSignal) => PrAdministrationApi;
   delivery: () => DeliveryService;
@@ -403,6 +404,7 @@ export class PrAdministrationService {
       if (action.kind === 'comment')
         await this.publishComment(api, current, action, preview.threadStatus, actorId);
       else {
+        this.options.assertTarget?.();
         try {
           await api.updateField(current, action.kind, action.content);
         } catch (error) {
@@ -470,6 +472,7 @@ export class PrAdministrationService {
         throw new Error(
           'Le compte Azure a changé. Les annotations de l’autre compte sont conservées.',
         );
+      this.options.assertTarget?.();
       try {
         await api.updateComment(snapshot, receipt.threadId, receipt.commentId!, desired);
       } catch (error) {
@@ -503,6 +506,14 @@ export class PrAdministrationService {
       await this.options.save(); // Durable intent must exist before the external write.
     } catch (error) {
       receipts.splice(receipts.indexOf(receipt), 1);
+      throw error;
+    }
+    try {
+      this.options.assertTarget?.();
+    } catch (error) {
+      // A stale local target is a known cancellation, not an ambiguous remote write.
+      receipts.splice(receipts.indexOf(receipt), 1);
+      await this.options.save();
       throw error;
     }
     try {

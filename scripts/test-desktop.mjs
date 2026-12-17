@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -795,6 +795,41 @@ try {
   progress('restore multiple tabs after a full restart');
   await checkRestoredTabs(application, tabSession);
   await quit();
+
+  progress('recover an intact tab next to a torn view, then a torn index');
+  const indexFile = path.join(userData, 'tabs.json');
+  const index = JSON.parse(await readFile(indexFile, 'utf8'));
+  const intact = index.windows[0].tabs[0];
+  const torn = randomUUID();
+  await writeFile(
+    path.join(userData, 'tab-views', intact.id + '.json'),
+    JSON.stringify({ view: 'sessions', navigationVersion: 3, smokeMarker: intact.id }),
+  );
+  await writeFile(path.join(userData, 'tab-views', torn + '.json'), '{broken');
+  index.windows = [
+    { ...index.windows[0], activeId: torn, tabs: [{ ...intact, id: torn }, intact] },
+  ];
+  await writeFile(indexFile, JSON.stringify(index));
+  application = await launch();
+  const recovered = await windowAt('/');
+  await expect
+    .poll(() => recovered.evaluate(() => window.keraiDesktop.getState()?.smokeMarker))
+    .toBe(intact.id);
+  await quit();
+  const recovery = path.join(userData, 'tab-recovery');
+  const [backup] = await readdir(recovery);
+  assert.equal(await readFile(path.join(recovery, backup, torn + '.json'), 'utf8'), '{broken');
+  assert.equal(JSON.parse(await readFile(indexFile, 'utf8')).windows[0].tabs.length, 1);
+  await writeFile(indexFile, '{torn-index');
+  application = await launch();
+  await windowAt('/');
+  await quit();
+  const indexBackup = (await readdir(recovery)).find((name) => name !== backup);
+  assert.equal(
+    await readFile(path.join(recovery, indexBackup, 'tabs.json'), 'utf8'),
+    '{torn-index',
+  );
+  assert.ok(JSON.parse(await readFile(indexFile, 'utf8')).windows.length);
   console.log('Desktop smoke passed (' + (executablePath ? 'packaged' : 'staged') + ').');
 } catch (error) {
   console.error('Desktop smoke failed during ' + stage, error);

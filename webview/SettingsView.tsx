@@ -25,19 +25,61 @@ import { ZoomSettings } from './ZoomControls';
 import { Badge, Empty, ModelSelect } from './SessionPrimitives';
 import { hostName, isDesktop } from './environment';
 
-export function SettingsView({
-  settings,
-  state,
-  automation,
-  dispatch,
-  onDirtyChange,
-}: {
+interface SettingsProps {
   onDirtyChange: (dirty: boolean) => void;
   settings: StudioSettings;
   state: StudioState;
   automation: boolean;
   dispatch: (m: ClientMessage) => void;
-}) {
+}
+
+// An activation from a second tab must not rebind the form's values or its save
+// action to a different project. Keep the editor mounted without persisting secrets.
+export function SettingsView(props: SettingsProps) {
+  const [owner, setOwner] = useState<StudioState>();
+  const scope = (state: StudioState) =>
+    JSON.stringify([state.projectCatalog?.activeProjectId, state.workspace.path]);
+  const away = owner && scope(owner) !== scope(props.state);
+  const state = away ? owner : props.state;
+  const projectId = owner?.projectCatalog?.activeProjectId;
+  return (
+    <>
+      {away && (
+        <section className="notice" role="alert">
+          <span>
+            Brouillon conservé pour {owner.workspace.name}. Le projet actif a changé dans un autre
+            onglet.
+          </span>
+          {projectId && (
+            <button
+              className="button"
+              onClick={() => props.dispatch({ type: 'activateProject', projectId })}
+            >
+              Revenir au projet
+            </button>
+          )}
+          <button className="button secondary" onClick={() => setOwner(undefined)}>
+            Abandonner ce brouillon
+          </button>
+        </section>
+      )}
+      <div hidden={Boolean(away)}>
+        <SettingsEditor
+          {...props}
+          key={scope(state)}
+          state={state}
+          settings={state.settings}
+          onDirtyChange={(dirty) => {
+            setOwner(dirty ? state : undefined);
+            props.onDirtyChange(dirty);
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function SettingsEditor({ settings, state, automation, dispatch, onDirtyChange }: SettingsProps) {
   const [draft, setDraft] = useState(structuredClone(settings));
   const dirty = JSON.stringify(draft) !== JSON.stringify(settings);
   const dirtyCallback = useRef(onDirtyChange);

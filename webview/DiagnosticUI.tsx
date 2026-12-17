@@ -1,3 +1,4 @@
+import { useMission, type MissionChannel } from './useMission';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -81,7 +82,7 @@ export function DiagnosticUI({
   view: Screen;
   dispatch: (message: ClientMessage) => void;
   onNavigate: (view: Screen) => void;
-  onMission: (title: string, description: string) => void;
+  onMission: MissionChannel;
   projectName: string;
   pendingImport?: { path: string; name: string; id: string };
 }) {
@@ -117,7 +118,17 @@ export function DiagnosticUI({
   }, [pendingImport?.id]);
   const [detail, setDetail] = useState<DiagnosticResult['detail']>();
   const [analysis, setAnalysis] = useState(initial?.analysis ?? ''),
-    [analysisTitle, setAnalysisTitle] = useState('Diagnostic des journaux');
+    [analysisTitle, setAnalysisTitle] = useState(
+      initial?.analysisTitle ?? 'Diagnostic des journaux',
+    );
+  const creation = useMission(onMission, initial?.mission);
+  const preparation = useRef(0);
+  useEffect(
+    () => () => {
+      preparation.current++;
+    },
+    [],
+  );
   const [operation, setOperation] = useState<{
     id: string;
     label: string;
@@ -134,8 +145,8 @@ export function DiagnosticUI({
   const latest = useRef(''),
     queryRef = useRef(applied);
   queryRef.current = applied;
-  const analysisRef = useRef(analysis);
-  analysisRef.current = analysis;
+  const analysisRef = useRef({ analysis, analysisTitle, mission: creation.draft });
+  analysisRef.current = { analysis, analysisTitle, mission: creation.draft };
   useEffect(() => {
     const stop = subscribe((message) => {
       if (message.type !== 'diagnosticResult') return;
@@ -187,7 +198,13 @@ export function DiagnosticUI({
         setResult(response.search);
         setApplied(query);
         queryRef.current = query;
-        persistView({ diagnostic: { query, columns, analysis: analysisRef.current } });
+        persistView({
+          diagnostic: {
+            query,
+            columns,
+            ...analysisRef.current,
+          },
+        });
       } catch (e) {
         if (latest.current === key) setError((e as Error).message);
       } finally {
@@ -224,14 +241,24 @@ export function DiagnosticUI({
   const prepareAnalysis = async (events: LogEvent[]) => {
     setError('');
     try {
+      const sequence = ++preparation.current;
+      const source = onMission.target;
       const full: LogEvent[] = [];
       for (const event of events.slice(0, 20)) {
         const response = await call({ action: 'detail', eventId: event.id });
+        if (sequence !== preparation.current) return;
+        if (!creation.matches(source))
+          throw new Error(
+            'Le projet a changé pendant la préparation. Vérifie la destination avant de recommencer.',
+          );
         if (response.detail) full.push(response.detail.event);
       }
       const text = logAnalysisDraft(full);
       setAnalysis(text);
-      persistView({ diagnostic: { query: applied, columns, analysis: text } });
+      const mission = creation.begin();
+      persistView({
+        diagnostic: { query: applied, columns, analysis: text, analysisTitle, mission },
+      });
       setDetail(undefined);
       onNavigate('diagnostic-analyses');
     } catch (e) {
@@ -485,7 +512,10 @@ export function DiagnosticUI({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                onMission(analysisTitle, analysis);
+                creation.submit(analysisTitle, analysis, () => {
+                  setAnalysis('');
+                  persistView({ diagnostic: { query: applied, columns, analysis: '' } });
+                });
               }}
             >
               <label>
@@ -494,7 +524,19 @@ export function DiagnosticUI({
                   value={analysisTitle}
                   required
                   maxLength={150}
-                  onChange={(e) => setAnalysisTitle(e.target.value)}
+                  disabled={creation.pending}
+                  onChange={(e) => {
+                    setAnalysisTitle(e.target.value);
+                    persistView({
+                      diagnostic: {
+                        query: applied,
+                        columns,
+                        analysis,
+                        analysisTitle: e.target.value,
+                        mission: creation.draft,
+                      },
+                    });
+                  }}
                 />
               </label>
               <p className="diagnostic-hint">
@@ -507,21 +549,32 @@ export function DiagnosticUI({
                 <textarea
                   rows={20}
                   maxLength={100000}
+                  disabled={creation.pending}
                   value={analysis}
                   onChange={(e) => {
                     setAnalysis(e.target.value);
                     persistView({
-                      diagnostic: { query: applied, columns, analysis: e.target.value },
+                      diagnostic: {
+                        query: applied,
+                        columns,
+                        analysisTitle,
+                        mission: creation.draft,
+                        analysis: e.target.value,
+                      },
                     });
                   }}
                 />
               </label>
               <div className="diagnostic-actions">
-                <button className="button primary">Créer la session d’analyse</button>
+                {creation.error && <p role="alert">{creation.error}</p>}
+                <button disabled={creation.pending} className="button primary">
+                  Créer la session d’analyse
+                </button>
                 <button
                   type="button"
                   className="button"
                   onClick={() => {
+                    if (creation.pending) return;
                     setAnalysis('');
                     persistView({ diagnostic: { query: applied, columns, analysis: '' } });
                   }}
@@ -978,7 +1031,13 @@ export function DiagnosticUI({
                               const next = toggle(columns, column);
                               setColumns(next);
                               persistView({
-                                diagnostic: { query: applied, columns: next, analysis },
+                                diagnostic: {
+                                  query: applied,
+                                  columns: next,
+                                  analysisTitle,
+                                  mission: creation.draft,
+                                  analysis,
+                                },
                               });
                             }}
                           />

@@ -178,7 +178,23 @@ async function hosted(
         }),
       });
     },
-    { devops, state: structuredClone(demoState), view },
+    {
+      devops,
+      state: {
+        ...structuredClone(demoState),
+        projectCatalog: {
+          activeProjectId: 'B',
+          selectedProjectIds: ['A'],
+          dedicated: true,
+          windows: false,
+          projects: [
+            { id: 'A', name: 'A', path: '/demo/a' },
+            { id: 'B', name: 'B', path: demoState.workspace.path },
+          ],
+        },
+      },
+      view,
+    },
   );
   await page.goto('/');
   await expect(page.locator('.app-shell')).toBeVisible();
@@ -358,11 +374,32 @@ test('PR : URL directe validée et réponse envoyée avec le commit consulté', 
     .click();
   await page.getByText('Rédiger une réponse', { exact: true }).click();
   await page.getByLabel('Réponse à publier').fill('Réponse relue et vérifiée.');
-  await page.getByRole('button', { name: 'Publier cette réponse', exact: true }).click();
+  const publish = page.getByRole('button', { name: 'Publier cette réponse', exact: true });
+  await update(page, { workspacePath: '/demo/another-repository' });
+  await publish.click();
+  await expect(page.getByText(/Le dépôt affiché ne correspond plus/)).toBeAttached();
+  expect(
+    (await messages(page)).some(
+      (m) =>
+        m.type === 'devopsReplyPr' ||
+        (m.type === 'projectDevOps' && m.command.type === 'devopsReplyPr'),
+    ),
+  ).toBe(false);
+  await update(page, { workspacePath: demoState.workspace.path });
+  await publish.click();
   expect(await messages(page)).toContainEqual({
-    type: 'devopsReplyPr',
-    id: 7,
-    head: 'a'.repeat(40),
-    text: 'Réponse relue et vérifiée.',
+    type: 'projectDevOps',
+    target: expect.objectContaining({
+      projectId: 'B',
+      path: demoState.workspace.path,
+      worktree: demoState.workspace.path,
+      repository: 'org/studio/cockpit',
+    }),
+    command: {
+      type: 'devopsReplyPr',
+      id: 7,
+      head: 'a'.repeat(40),
+      text: 'Réponse relue et vérifiée.',
+    },
   });
 });

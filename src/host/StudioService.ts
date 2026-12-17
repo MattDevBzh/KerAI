@@ -11,7 +11,7 @@ import {
 import { PullRequestReview } from './PullRequestReview';
 import { parsePullRequestUrl } from '../shared/reviews';
 import { reviewTargetSchema } from '../core/reviewSchemas';
-import { reviewTargetLabel, reviewWorkflow } from '../shared/reviews';
+import { isReviewStep, reviewTargetLabel, reviewWorkflow } from '../shared/reviews';
 
 import { publishedJourneys, navigationOutputs, navigationPlan } from '../shared/navigationRecipes';
 import { defaultNavigationSelection, isNavigator } from '../shared/navigationSelection';
@@ -39,7 +39,7 @@ import {
   observeCorrectionStep,
 } from '../core/correctionLoop';
 import type { ScopedCorrectionCommand } from '../shared/correctionLoop';
-import { budgetBlockReason, defaultBudget } from '../core/budgets';
+import { budgetBlockReason, defaultBudget, remainingBudget } from '../core/budgets';
 import { emptyLaunch, previewContext, promptSections, selectMemory } from '../core/context';
 import { discussionFeaturePlanSchema } from '../core/discussionSchemas';
 import {
@@ -165,7 +165,9 @@ import {
 import { sessionDirectory } from './SessionFiles';
 import { observationSource, prepareObservation, runObservation } from './SessionObserver';
 import { checkedProofClaim, inspectProofDossier, verifyProofFiles } from './SessionProofs';
-import { gitInfo, gitBranch, ToolHost } from './ToolHost';
+import { reviewReaders } from './ReviewTools';
+import { runtimeBudget } from './SdkCapabilities';
+import { gitInfo, gitBranch, gitHead, ToolHost } from './ToolHost';
 import { WorkspaceLease } from './WorkspaceLease';
 
 export class StudioService extends EventEmitter {
@@ -391,13 +393,23 @@ export class StudioService extends EventEmitter {
           () => this.workspaces.inspectIdentity(),
           this.workspacePath,
         )
-        .then(({ branch }) => ({ branch, canIsolate: true, isolationReason: undefined }))
+        .then(({ branch, head }) => ({
+          branch,
+          head,
+          canIsolate: true,
+          isolationReason: undefined,
+        }))
         .catch(async (error: Error) => {
           // Subdirectories and repositories without a commit still have a branch.
           const { branch } = await startupDiagnostics
             .measure('project.git-branch', () => gitBranch(this.workspacePath), this.workspacePath)
             .catch(() => ({ branch: 'sans Git' }));
-          return { branch, canIsolate: false, isolationReason: error.message };
+          return {
+            branch,
+            head: await gitHead(this.workspacePath).catch(() => undefined),
+            canIsolate: false,
+            isolationReason: error.message,
+          };
         }),
     ]);
     this.engine = new WorkflowEngine(persisted.features);
@@ -439,10 +451,12 @@ export class StudioService extends EventEmitter {
   }
   private async refreshIsolationSupport(): Promise<void> {
     try {
-      await this.workspaces.inspectIdentity();
+      const { branch, head } = await this.workspaces.inspectIdentity();
+      Object.assign(this.state.workspace, { branch, head });
       this.state.workspace.canIsolate = true;
       this.state.workspace.isolationReason = undefined;
     } catch (error) {
+      this.state.workspace.head = await gitHead(this.workspacePath).catch(() => undefined);
       this.state.workspace.canIsolate = false;
       this.state.workspace.isolationReason = (error as Error).message;
     }
@@ -737,6 +751,8 @@ export class StudioService extends EventEmitter {
     ticketSource?: import('../shared/devopsTickets').TicketSourceSnapshot;
     worktreeChoice?: { baseRef: string; baseCommit: string; branchName: string };
     expectedCurrentBranch?: string;
+    missionTarget?: import('../shared/operationTarget').MissionTarget;
+    assertMission?: () => void;
     title: string;
     description: string;
     workflowId?: string;
@@ -897,6 +913,23 @@ export class StudioService extends EventEmitter {
         feature.branch = input.gitChoice.branchName;
         if (feature.projects?.[0]) feature.projects[0].branch = feature.branch;
         this.state.workspace.branch = feature.branch;
+      }
+      if (input.missionTarget) {
+        const { branch, head, path } = input.missionTarget;
+        const actual = await gitBranch(this.workspacePath);
+        const revision = await gitHead(this.workspacePath);
+        Object.assign(this.state.workspace, { branch: actual.branch, head: revision });
+        input.assertMission?.();
+        if (
+          path !== this.workspacePath ||
+          branch !== actual.branch ||
+          head !== revision ||
+          feature.branch !== actual.branch ||
+          feature.projects?.[0]?.branch !== actual.branch
+        )
+          throw new Error(
+            'La branche ou la révision du projet a changé. Prépare à nouveau la demande.',
+          );
       }
       this.engine.features.push(feature);
       await this.persist();
@@ -1406,7 +1439,9 @@ export class StudioService extends EventEmitter {
       );
     }
     const browserTools = navigationTools(this.navigation, input, callbacks, signal);
-    if (input.navigation?.application.ownerNavigatorId === input.agent.id) return browserTools;
+    const review = isReviewStep(input.feature, input.step, input.automation?.reviewStepId);
+    if (input.navigation?.application.ownerNavigatorId === input.agent.id)
+      return review ? browserTools.filter((tool) => reviewReaders.has(tool.name)) : browserTools;
     const host =
       (input.projects?.length ?? 0) > 1
         ? new MultiProjectTools(input, callbacks, signal, this.projectInspector)
@@ -1420,6 +1455,10 @@ export class StudioService extends EventEmitter {
       signal,
     );
     const codeTools = await host.createTools();
+    if (review)
+      return [...codeTools, ...personal.createTools(), ...browserTools].filter((tool) =>
+        reviewReaders.has(tool.name),
+      );
     if (input.navigation && input.step.policy === 'read-only')
       return [
         ...codeTools.filter((tool) =>
@@ -1511,7 +1550,8 @@ export class StudioService extends EventEmitter {
     const agent = this.state.agents.find((item) => item.id === step.agentId);
     if (!agent) throw new Error('Agent introuvable.');
     Object.assign(step, resolveAgentProfile(step, agent));
-    if (feature.reviewTarget) step.policy = 'read-only';
+    const review = isReviewStep(feature, step);
+    if (review) step.policy = 'read-only';
     const skillIds = step.skills;
     const selected = launchSchema.parse(
       launch ?? {
@@ -1687,7 +1727,7 @@ export class StudioService extends EventEmitter {
       launch: selected,
     };
     return {
-      nativeReadOnly: Boolean(feature.reviewTarget),
+      nativeReadOnly: review,
       devopsProjectKey: this.devopsProjectKey?.(),
       navigation,
       feature,
@@ -1716,6 +1756,7 @@ export class StudioService extends EventEmitter {
       settings: structuredClone(this.state.settings),
       // A resumed transcript could reintroduce blocks removed from the new prompt.
       resumeSessionId:
+        !review &&
         resume &&
         !selected.contextSummary &&
         previous?.navigation?.digest === navigation?.digest &&
@@ -1728,7 +1769,7 @@ export class StudioService extends EventEmitter {
           : undefined,
       launch: selected,
       memory: structuredClone(selectedMemory),
-      mcpServers,
+      mcpServers: review ? [] : mcpServers,
       automation: feature.autopilot
         ? {
             reviewStepId: feature.autopilot.reviewStepId,
@@ -1761,7 +1802,17 @@ export class StudioService extends EventEmitter {
       else if (!capability.permissionModes.includes(input.launch?.permissionMode ?? 'manual'))
         errors.push('Le mode de permission choisi est indisponible dans ce runtime.');
     }
-    return { ...previewContext(input, errors), existingChanges };
+    input.remainingBudget = remainingBudget(
+      treePath(this.engine.features, featureId),
+      input.settings.budgetDefaults,
+    );
+    const budget = runtimeBudget(input);
+    const budgetWarning =
+      budget.remainingTokens !== undefined ||
+      (budget.remainingNanoAiu !== undefined && !budget.limits)
+        ? 'Le plafond de jetons, les crédits sous le minimum du SDK et les reprises sont contrôlés après consommation. Le dernier appel peut dépasser le solde.'
+        : undefined;
+    return { ...previewContext(input, errors), existingChanges, budgetWarning };
   }
   async prepareContextCompaction(
     featureId: string,
@@ -1899,6 +1950,13 @@ export class StudioService extends EventEmitter {
       .map((f) => budgetBlockReason(f))
       .find(Boolean);
     if (blocked) throw new Error(blocked);
+    // Both runStep and a pair continuation own workspaceAction's exclusive reservation.
+    input.remainingBudget = remainingBudget(
+      treePath(this.engine.features, featureId),
+      input.settings.budgetDefaults,
+    );
+    if (Object.values(input.remainingBudget).includes(0))
+      throw new Error('Budget épuisé ou consommation inconnue.');
     if (
       !continued &&
       step.subplanState?.iterations.some((i) => !i.cancelled && i.feature.status !== 'completed')
@@ -2011,6 +2069,7 @@ export class StudioService extends EventEmitter {
       pair.busy = true;
       pair.pauseRequested = false;
       pair.turn = turn;
+      input.pairTurn = turn.kind;
       pair.error = undefined;
       if (!pair.nativeConversation && turn.kind !== 'work') pair.pendingMessages = [];
       if (isWorkTurn(turn)) pair.phase = 'working';
@@ -2021,7 +2080,7 @@ export class StudioService extends EventEmitter {
       input.previousEventIds = pair.nativeConversation ? pair.nativeEventIds : undefined;
       input.mode = isWorkTurn(turn) || pair.nativeConversation ? undefined : 'discussion';
       input.nativeReadOnly =
-        Boolean(feature.reviewTarget) || (pair.nativeConversation && !isWorkTurn(turn));
+        isReviewStep(feature, input.step) || (pair.nativeConversation && !isWorkTurn(turn));
     }
     let complete!: () => void;
     const done = new Promise<void>((resolve) => {
@@ -2888,6 +2947,14 @@ export class StudioService extends EventEmitter {
     )
       throw new Error('Le profil de navigation a changé. Prépare une nouvelle tentative.');
     const { prompt: _prompt, ...snapshot } = structuredClone(pair.snapshot);
+    if (isReviewStep(feature, step)) {
+      if (pair.nativeConversation && pair.sessionIds.length && !snapshot.reviewReadOnly)
+        throw new Error(
+          'Cette conversation de relecture précède le contrôle des outils. Lance une nouvelle tentative indépendante.',
+        );
+      snapshot.step.policy = 'read-only';
+      snapshot.mcpServers = [];
+    }
     return {
       ...snapshot,
       feature: {

@@ -98,6 +98,7 @@ export function createPairStateSchema(settings: z.ZodType<StudioSettings>) {
       snapshot: z
         .object({
           prompt: z.string().max(5000000),
+          reviewReadOnly: z.literal(true).optional(),
           agent: discussionAgentSchema,
           step: workflowSchema.shape.steps.element,
           settings,

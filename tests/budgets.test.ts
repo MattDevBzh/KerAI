@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { WorkflowEngine } from '../src/core/workflow';
-import { budgetBlockReason, defaultBudget, usageTotals } from '../src/core/budgets';
+import {
+  budgetBlockReason,
+  defaultBudget,
+  remainingBudget,
+  usageTotals,
+} from '../src/core/budgets';
 import type { Usage } from '../src/shared/types';
 function fixture(usages: (Usage | undefined)[]) {
   const engine = new WorkflowEngine(),
@@ -35,6 +40,20 @@ function fixture(usages: (Usage | undefined)[]) {
   return feature;
 }
 describe('measured feature consumption', () => {
+  it('applies each tightest ancestor including unknowns and calls in a pair', () => {
+    const parent = fixture([
+      { source: 'measured', cost: 39e9, unit: 'nano-AIU', inputTokens: 20, outputTokens: 10 },
+    ]);
+    parent.steps[0].attempts[0].pair = { calls: 3 } as NonNullable<
+      (typeof parent.steps)[0]['attempts'][0]['pair']
+    >;
+    parent.budget = { ...defaultBudget, maxRuns: 4, maxNanoAiu: 40e9, maxTokens: 100 };
+    const child = fixture([]);
+    child.budget = { ...parent.budget, maxTokens: 40 };
+    expect(remainingBudget([parent, child])).toEqual({ runs: 1, tokens: 40, nanoAiu: 1e9 });
+    parent.steps[0].attempts[0].usage!.incompleteCost = true;
+    expect(remainingBudget([parent, child]).nanoAiu).toBe(0);
+  });
   it('counts failed and cancelled attempts, preserves unknowns, and sums only nano-AIU units', () => {
     const feature = fixture([
       { source: 'measured', inputTokens: 10, outputTokens: 5, cost: 100, unit: 'nano-AIU' },

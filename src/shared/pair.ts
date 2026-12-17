@@ -41,6 +41,7 @@ export interface PairMessage {
 }
 export type PairTurn = { kind: 'planning' | 'chat' | 'work' | 'solo'; blockId?: string };
 export interface PairSnapshot {
+  reviewReadOnly?: boolean;
   navigation?: import('./navigation').NavigationContextSnapshot;
   prompt: string;
   agent: AgentProfile;

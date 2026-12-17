@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { readdir, rm } from 'node:fs/promises';
+import { readdir, rm, mkdir, rename, copyFile } from 'node:fs/promises';
 import { readJson, writeJson } from './persistence';
 import type { ViewState } from './bridge';
 
@@ -47,9 +47,69 @@ export class TabSession {
     this.file = path.join(root, 'tabs.json');
     this.states = path.join(root, 'tab-views');
   }
+  recovery?: { directory: string; index: boolean; lost: number; readOnly: boolean };
+
+  private async preserve(index: boolean, file?: string) {
+    const recovery = (this.recovery ??= {
+      directory: path.join(path.dirname(this.file), 'tab-recovery', randomUUID()),
+      index,
+      lost: 0,
+      readOnly: false,
+    });
+    if (!index) recovery.lost++;
+    if (recovery.readOnly) return;
+    try {
+      await mkdir(recovery.directory, { recursive: true, mode: 0o700 });
+      // Keep the mapping between view IDs and windows, even for an unreadable index.
+      await copyFile(this.file, path.join(recovery.directory, 'tabs.json')).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+        },
+      );
+      const source = index ? this.states : file;
+      if (source)
+        await rename(source, path.join(recovery.directory, path.basename(source))).catch(
+          (error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT') throw error;
+          },
+        );
+    } catch (error) {
+      // Never let a failed backup be followed by cleanup of the user's originals.
+      recovery.readOnly = true;
+      this.report(error);
+    }
+  }
+
   async load() {
-    const data = await readJson(this.file);
-    if (![1, 2].includes(data.version as number) || !Array.isArray(data.windows)) return;
+    let data: Record<string, unknown>;
+    try {
+      data = await readJson(this.file, true);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        const views = await readdir(this.states).catch((e: NodeJS.ErrnoException) =>
+          e.code === 'ENOENT' ? [] : ['?'],
+        );
+        if (!views.length) return;
+      }
+      await this.preserve(true);
+      return;
+    }
+    if (
+      ![1, 2].includes(data.version as number) ||
+      !Array.isArray(data.windows) ||
+      data.windows.some(
+        (w) =>
+          !w ||
+          !Array.isArray(w.tabs) ||
+          w.tabs.some(
+            (item: SavedTab) =>
+              !item || typeof item.id !== 'string' || !/^[\w-]{1,80}$/.test(item.id),
+          ),
+      )
+    ) {
+      await this.preserve(true);
+      return;
+    }
     const seen = new Set<string>();
     for (const raw of data.windows.slice(0, 8)) {
       if (!raw || typeof raw !== 'object' || !Array.isArray(raw.tabs)) continue;
@@ -58,12 +118,17 @@ export class TabSession {
         if (seen.size >= tabLimit || !item || typeof item !== 'object') break;
         if (typeof item.id !== 'string' || !/^[\w-]{1,80}$/.test(item.id) || seen.has(item.id))
           continue;
-        const state = validViewState(
-          data.version === 2
-            ? await readJson(path.join(this.states, item.id + '.json'))
-            : item.state,
-        );
-        if (!state) continue;
+        const file = data.version === 2 ? path.join(this.states, item.id + '.json') : undefined;
+        let state: ViewState | undefined;
+        try {
+          state = validViewState(file ? await readJson(file, true) : item.state);
+        } catch {
+          /* Missing or torn view. Preserve it and continue with the other tabs. */
+        }
+        if (!state) {
+          await this.preserve(false, file);
+          continue;
+        }
         if (data.version === 2) this.written.set(item.id, state);
         seen.add(item.id);
         tabs.push({
@@ -100,6 +165,7 @@ export class TabSession {
   }
   private save() {
     clearTimeout(this.timer);
+    if (this.recovery?.readOnly) return;
     this.timer = undefined;
     // Store large attachment drafts independently: several legal view states can exceed
     // the JSON file limit when combined. State objects are replaced, never mutated by IPC.

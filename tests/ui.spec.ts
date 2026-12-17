@@ -821,6 +821,66 @@ test('lancement manuel : US, MCP explicite et mémoire opt-in passent par un ape
     },
   });
 });
+test('la recherche de session respecte le brouillon de réglages', async ({ page }) => {
+  const state = fresh();
+  await hosted(page, state);
+  await navigate(page, 'Réglages');
+  const draft = page.getByLabel('Durée maximale d’une tentative');
+  await draft.fill('31');
+  await page.getByRole('searchbox', { name: 'Rechercher un écran' }).fill(state.features[0].title);
+  await page.getByRole('region', { name: 'Sessions trouvées' }).getByRole('button').first().click();
+  await expect(draft).toHaveValue('31');
+  await expect(page.getByText(/Terminez ou annulez/)).toBeVisible();
+});
+test('un brouillon de réglages survit au bandeau, à la notification et à une activation externe', async ({
+  page,
+}) => {
+  const state = fresh();
+  state.projectCatalog = {
+    activeProjectId: 'a',
+    selectedProjectIds: ['a'],
+    projects: [
+      { id: 'a', name: 'A', path: state.workspace.path },
+      { id: 'b', name: 'B', path: '/demo/b' },
+    ],
+    dedicated: true,
+    windows: false,
+  };
+  state.humanRequests = [
+    {
+      id: 'permission',
+      featureId: 'command-palette',
+      stepId: 'design',
+      kind: 'mcp-permission',
+      question: 'Autoriser la lecture ?',
+      allowFreeform: false,
+    },
+  ];
+  await hosted(page, state);
+  await page.getByRole('button', { name: 'Réduire au chat' }).click();
+  await navigate(page, 'Réglages');
+  const draft = page.getByLabel('Durée maximale d’une tentative');
+  await draft.fill('31');
+  await page.getByRole('button', { name: 'Ouvrir la demande' }).click();
+  await expect(page.getByRole('dialog', { name: 'Votre réponse est attendue' })).toBeVisible();
+  await page.getByRole('button', { name: 'Réduire au chat' }).click();
+  await page.evaluate(() =>
+    window.postMessage({ type: 'navigate', view: 'dashboard', featureId: 'command-palette' }, '*'),
+  );
+  await expect(page.getByText(/Terminez ou annulez/)).toBeVisible();
+  await expect(draft).toHaveValue('31');
+  await navigate(page, 'Sessions');
+  await expect(draft).toHaveValue('31');
+  const other = structuredClone(state);
+  other.projectCatalog!.activeProjectId = 'b';
+  other.workspace.path = '/demo/b';
+  await page.evaluate((next) => window.postMessage({ type: 'state', state: next }, '*'), other);
+  await expect(page.getByText(/Brouillon conservé pour/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Enregistrer les réglages' })).toHaveCount(0);
+  await page.evaluate((next) => window.postMessage({ type: 'state', state: next }, '*'), state);
+  await expect(draft).toHaveValue('31');
+  expect((await messages(page)).some((m) => m.type === 'saveSettings')).toBe(false);
+});
 test('MCP : serveur off par défaut, preset explicite, secret password et permissions humaines', async ({
   page,
 }) => {

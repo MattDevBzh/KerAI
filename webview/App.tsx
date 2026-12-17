@@ -1,3 +1,5 @@
+import { missionTarget, deliveryTarget } from '../src/shared/operationTarget';
+import type { MissionChannel } from './useMission';
 import { installTabNavigation, useDesktopTabMetadata } from './DesktopNavigation';
 import { WorkstationUI } from './WorkstationUI';
 import './session-experience.css';
@@ -48,7 +50,7 @@ import { CatalogSearch, searchText } from './Ergonomics';
 import './evolution.css';
 import { attentionCount, hasActiveRun } from '../src/shared/sessionAttention';
 import { deferred } from './DeferredScreen';
-import { HumanRequestProvider } from './HumanRequests';
+import { HumanRequestProvider, OpenRequestButton } from './HumanRequests';
 import { StudioNavigation, navigationGroup, navigationScreens, type View } from './Navigation';
 import { InsightsNavigation } from './InsightsNavigation';
 import { ProjectSwitcher } from './ProjectUI';
@@ -307,6 +309,14 @@ export default function App() {
     text: string;
     error?: boolean;
   } | null>(null);
+  const canLeaveDraft = () => {
+    if (!draftDirtyRef.current) return true;
+    setNotice({
+      text: 'Terminez ou annulez les modifications en cours avant de changer de page.',
+      error: true,
+    });
+    return false;
+  };
   const [confirm, setConfirm] = useState<{
     title: string;
     description: string;
@@ -363,13 +373,7 @@ export default function App() {
           });
         }
       } else if (message.type === 'navigate') {
-        if (draftDirtyRef.current) {
-          setNotice({
-            text: 'Terminez ou annulez les modifications en cours avant de changer de page.',
-            error: true,
-          });
-          return;
-        }
+        if (!canLeaveDraft()) return;
         setHqFeatureId(undefined);
         setView(
           message.view === 'devops-prs' ||
@@ -494,6 +498,7 @@ export default function App() {
         return;
       }
       if (message.type === 'dashboardOpen') {
+        if (!canLeaveDraft()) return;
         setView(message.page ?? 'sessions');
         setFeatureId(message.featureId ?? '');
         setStepId(message.stepId ?? '');
@@ -588,6 +593,26 @@ export default function App() {
       });
       return;
     }
+    if (
+      state?.projectCatalog &&
+      devops.workspacePath &&
+      (message.type.startsWith('delivery') || message.type.startsWith('devops'))
+    ) {
+      const projectId = state.projectCatalog.activeProjectId;
+      if (!projectId || state.workspace.path !== devops.workspacePath) {
+        setNotice({
+          text: 'Le dépôt affiché ne correspond plus au projet actif. Actualise la livraison.',
+          error: true,
+        });
+        return;
+      }
+      send({
+        type: 'projectDevOps',
+        target: deliveryTarget(projectId, devops),
+        command: message as import('../src/shared/devops').DevOpsClientMessage,
+      });
+      return;
+    }
     send(message);
   };
   const selected = useMemo(
@@ -638,19 +663,14 @@ export default function App() {
     setCreate(true);
   };
   const chooseView = (id: View) => {
-    if (draftDirty) {
-      setNotice({
-        text: 'Terminez ou annulez les modifications en cours avant de changer de page.',
-        error: true,
-      });
-      return;
-    }
+    if (!canLeaveDraft()) return false;
     if (navigationOpen) navigationFocus.current = 'content';
     setOperationsTarget({});
     setView(id);
     setFeatureId('');
     setNavigationOpen(false);
     setNavQuery('');
+    return true;
   };
   const agents =
     view !== 'agents'
@@ -716,6 +736,24 @@ export default function App() {
         )}
       </div>
     );
+  const missionChannel = (operations: boolean): MissionChannel => ({
+    target: missionTarget(state, operations ? devops : undefined),
+    blocked: isDemo
+      ? 'Création indisponible en démonstration.'
+      : state.workspaceOperation
+        ? 'Attends la fin de l’opération en cours.'
+        : !state.projectCatalog?.activeProjectId ||
+            (operations && devops.workspacePath && state.workspace.path !== devops.workspacePath)
+          ? 'Vérifie le projet actif et le dépôt affiché.'
+          : undefined,
+    dispatch,
+    open: (id, review) => {
+      if (chooseView(review ? 'reviews' : 'sessions')) {
+        setStepId('');
+        setFeatureId(id);
+      }
+    },
+  });
   return (
     <HumanRequestProvider
       className="app-shell"
@@ -880,8 +918,7 @@ export default function App() {
                 features={state.features}
                 links={devops.links}
                 open={(target, stepId, attemptId) => {
-                  chooseView(target.reviewTarget ? 'reviews' : 'sessions');
-                  if (draftDirtyRef.current) return;
+                  if (!chooseView(target.reviewTarget ? 'reviews' : 'sessions')) return;
                   setPairOpen(false);
                   setFeatureId(target.id);
                   setStepId(stepId ?? target.activeStepId);
@@ -1055,17 +1092,19 @@ export default function App() {
                 {state.humanRequests!.length > 1 ? 's' : ''} humaine
                 {state.humanRequests!.length > 1 ? 's' : ''} en attente
               </span>
-              <button
-                className="text-button"
-                onClick={() => {
-                  const r = state.humanRequests![0];
-                  setView('sessions');
-                  setFeatureId(r.featureId);
-                  setStepId(r.stepId);
-                }}
-              >
-                Ouvrir la demande <ArrowRight size={13} />
-              </button>
+              <OpenRequestButton
+                requestId={state.humanRequests![0].id}
+                openSession={
+                  draftDirty || presentationDirty || view === 'discussion'
+                    ? undefined
+                    : () => {
+                        const r = state.humanRequests![0];
+                        if (!chooseView('sessions')) return;
+                        setFeatureId(r.featureId);
+                        setStepId(r.stepId);
+                      }
+                }
+              />
             </div>
           )}
           {projectScopedViews.has(view) && !create && (
@@ -1199,14 +1238,7 @@ export default function App() {
                 dispatch={dispatch}
                 onNavigate={chooseView}
                 projectName={state.workspace.name}
-                onMission={(title, description) =>
-                  dispatch({
-                    type: 'createFeature',
-                    requestId: crypto.randomUUID(),
-                    title,
-                    description,
-                  })
-                }
+                onMission={missionChannel(false)}
               />
             </div>
           )}
@@ -1237,14 +1269,7 @@ export default function App() {
                   }
                   dispatch={dispatch}
                   onConfigure={() => chooseView('devops')}
-                  onMission={(title, description) =>
-                    dispatch({
-                      type: 'createFeature',
-                      requestId: crypto.randomUUID(),
-                      title,
-                      description,
-                    })
-                  }
+                  onMission={missionChannel(true)}
                   onBuild={(id) => {
                     chooseView('devops-pipelines');
                     setOperationsTarget({ buildId: id, scope: deliveryScope(devops) });
@@ -1276,17 +1301,7 @@ export default function App() {
                   features={state.features}
                   dispatch={dispatch}
                   onConfigure={() => chooseView('devops')}
-                  onMission={(title, description, reviewUrl) =>
-                    dispatch({
-                      type: 'createFeature',
-                      requestId: crypto.randomUUID(),
-                      title,
-                      description,
-                      ...(reviewUrl
-                        ? { reviewTarget: { kind: 'pull-request', url: reviewUrl } }
-                        : {}),
-                    })
-                  }
+                  onMission={missionChannel(true)}
                   onOpenFeature={(id) => {
                     setView('sessions');
                     setFeatureId(id);
@@ -1585,7 +1600,7 @@ export default function App() {
           )}
           {(view === 'settings' || view === 'automations') && (
             <SettingsView
-              key={`${view}-${state.projectCatalog?.activeProjectId ?? 'default'}`}
+              key={view}
               onDirtyChange={updateDraftDirty}
               settings={state.settings}
               state={state}

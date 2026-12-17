@@ -1,3 +1,6 @@
+import { writePrAdministration } from '../src/host/PrAdministrationWriter';
+import { writePullRequest } from '../src/host/PullRequestWriter';
+import { defaultPrAdministrationSettings } from '../src/shared/prAdministration';
 import { screenshot } from './image-fixture';
 import { updateTaskBoard } from '../src/core/taskBoard';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -375,6 +378,43 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
       }),
     );
   });
+  it.each(['bugfix', 'quick-change', 'feature', 'code-audit', 'custom'])(
+    'confines %s reviewers in solo and paired work, including resumed catalogs',
+    async (workflowId) => {
+      const run = nativeTransport();
+      run.feature.workflowId = workflowId;
+      run.step.id = workflowId === 'custom' ? 'control' : 'review';
+      if (workflowId === 'custom') run.automation = { reviewStepId: 'control' };
+      run.step.policy = 'workspace-write';
+      run.agent.tools = ['web', 'read'];
+      for (const kind of ['solo', 'work']) {
+        run.attempt.pair = { turn: { kind } } as typeof run.attempt.pair;
+        const result = await adapter.run(run, callbacks, new AbortController().signal);
+        expect(result.review?.verdict).toBe('pass');
+        expect(fake.config?.tools?.availableTools).toContain('studio_read_file');
+        for (const tool of [
+          'bash',
+          'powershell',
+          'web_fetch',
+          'edit',
+          'task',
+          'apply_patch',
+          'studio_run_test',
+          'studio_write_file',
+          'studio_write_review_report',
+        ])
+          expect(fake.config?.tools?.availableTools).not.toContain(tool);
+        run.resumeSessionId = 'persistent-session';
+      }
+      fake.session.rpc.tools.getCurrentMetadata.mockResolvedValue({
+        tools: [{ name: 'bash', description: 'unexpected' }],
+      });
+      await expect(adapter.run(run, callbacks, new AbortController().signal)).rejects.toThrow(
+        /confinement|catalogue/i,
+      );
+      expect(fake.session.send).toHaveBeenCalledTimes(2);
+    },
+  );
   it('keeps dedicated review readers in the native catalog and returns a report without write tools', async () => {
     const run = nativeTransport();
     run.feature.reviewTarget = { kind: 'working-tree' };
@@ -608,6 +648,88 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     await rm(storage, { recursive: true, force: true });
   });
 
+  it('runs both PR writers through the SDK with their own contracts and no tools', async () => {
+    fake.session.rpc.tools.getCurrentMetadata.mockResolvedValue({ tools: [] });
+    const { agent, settings, feature } = input();
+    const base = {
+      adapter,
+      agent,
+      feature,
+      settings,
+      workspacePath: storage,
+      signal: new AbortController().signal,
+      devops: {
+        authenticated: true,
+        busy: false,
+        notices: [],
+        tickets: [],
+        pullRequests: [],
+        links: [],
+        history: [],
+      },
+    };
+    const draft = { title: 'Changement', description: 'Détails du diff' };
+    const proposal = {
+      summary: 'Bilan',
+      title: null,
+      description: null,
+      comments: [
+        { blockId: 'B1', rule: '', reference: '', explanation: 'Le cas vide est traité.' },
+      ],
+    };
+    const admin: Parameters<typeof writePrAdministration>[0] = {
+      ...base,
+      administration: defaultPrAdministrationSettings,
+      snapshot: {
+        id: 42,
+        url: 'https://example.test/42',
+        title: 'PR',
+        description: '',
+        sourceBranch: 'refs/heads/fix',
+        targetBranch: 'refs/heads/main',
+        sourceHead: 'a'.repeat(40),
+        targetHead: 'b'.repeat(40),
+        baseHead: 'b'.repeat(40),
+        iteration: 1,
+        status: 'active',
+      },
+      blocks: [
+        {
+          id: 'block-1',
+          stableKey: 'stable',
+          path: 'app.ts',
+          side: 'right',
+          startLine: 1,
+          endLine: 2,
+          changeTrackingId: 1,
+          code: '+ if (!value) return;',
+        },
+      ],
+    };
+    let reply: unknown = draft;
+    fake.session.send.mockImplementation(async (options) => {
+      const schema = options?.responseSchema as { parse: (body: unknown) => unknown };
+      expect(fake.config?.tools?.availableTools).toEqual([]);
+      expect(fake.config?.mcp?.servers ?? {}).toEqual({});
+      fake.emit('assistant.message', {
+        messageId: 'answer',
+        content: JSON.stringify(schema.parse(reply)),
+      });
+      fake.emit('session.idle', {});
+      return 'message';
+    });
+    await expect(
+      writePullRequest({ ...base, diff: 'diff', target: 'main', instructions: '' }),
+    ).resolves.toMatchObject(draft);
+    reply = proposal;
+    await expect(writePrAdministration(admin)).resolves.toMatchObject({
+      proposal: { summary: 'Bilan', comments: [{ blockId: 'block-1' }] },
+    });
+    expect(fake.session.send).toHaveBeenCalledTimes(2);
+    reply = { ...proposal, comments: [{ ...proposal.comments[0], blockId: 'B9' }] };
+    await expect(writePrAdministration(admin)).rejects.toThrow('bloc absent du diff');
+    expect(fake.session.send).toHaveBeenCalledTimes(4);
+  });
   it('polls account credits without sessions, prompts, credentials in output or repeated launches', async () => {
     const first = await adapter.getAccountCredits();
     const second = await adapter.getAccountCredits();
@@ -842,6 +964,42 @@ describe('Copilot adapter transport contract (no real prompts)', () => {
     expect(callbacks.onNativeMessage).toHaveBeenCalledWith(
       expect.objectContaining({ citations: result.citations }),
     );
+  });
+  it('charges only new receipts on resume and suspends an unknown cost under an inherited cap', async () => {
+    const run = input();
+    run.remainingBudget = { nanoAiu: 1e9 };
+    const usage = {
+      apiCallId: 'first',
+      inputTokens: 1,
+      outputTokens: 1,
+      copilotUsage: { totalNanoAiu: 5 },
+    };
+    fake.setOnSend(() => {
+      fake.emit('assistant.usage', usage);
+      fake.emit('assistant.message', { messageId: 'answer', content: 'Done' });
+      fake.emit('session.idle', {});
+    });
+    const first = await adapter.run(run, callbacks, new AbortController().signal);
+    run.feature.steps = [{ ...run.step, attempts: [{ ...run.attempt, usage: first.usage }] }];
+    run.resumeSessionId = 'persistent-session';
+    callbacks.onUsage = vi.fn();
+    fake.setOnSend(() => {
+      fake.emit('assistant.usage', usage);
+      fake.emit('assistant.usage', {
+        apiCallId: 'second',
+        inputTokens: 1,
+        outputTokens: 1,
+        aiCreditsStatus: 'unavailable',
+      });
+    });
+    await expect(adapter.run(run, callbacks, new AbortController().signal)).rejects.toThrow(
+      /consommation inconnue/,
+    );
+    expect(callbacks.onUsage).toHaveBeenCalledTimes(1);
+    expect(callbacks.onUsage).toHaveBeenCalledWith(
+      expect.objectContaining({ incompleteCost: true }),
+    );
+    expect(fake.config?.execution?.limits).toBeUndefined();
   });
   it('stops during a run when the measured credit budget is reached', async () => {
     const run = input();

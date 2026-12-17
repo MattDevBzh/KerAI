@@ -41,6 +41,18 @@ const branches = (review: GitReview, args: unknown = {}) =>
   review.branches(gitPageSchema.parse(args));
 
 describe('branch review tools', () => {
+  it('C01 shows only the intended label in the local diff', async () => {
+    const { root, review, git } = await fixture();
+    await writeFile(join(root, 'code.ts'), "export const label = 'Valider';\n");
+    await git('commit', '-am', 'label');
+    await writeFile(join(root, 'code.ts'), "export const label = 'Enregistrer';\n");
+    const result = await diff(review);
+    expect(result.diff.split('\n').filter((line) => /^[+-][^+-]/.test(line))).toEqual([
+      "-export const label = 'Valider';",
+      "+export const label = 'Enregistrer';",
+    ]);
+    expect((await changes(review)).files).toEqual([{ path: 'code.ts', status: 'M' }]);
+  });
   it('compares diverged local and origin branches from the merge base, or directly by explicit choice', async () => {
     const { root, git, baseSha, review } = await fixture();
     await writeFile(join(root, 'code.ts'), 'feature commit\n');

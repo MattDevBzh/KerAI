@@ -1,9 +1,12 @@
+import { isReviewStep } from '../shared/reviews';
 import { z } from 'zod';
 import type { RunInput } from '../shared/types';
 import type { NativeCitation } from '../shared/sdk';
 import type { SessionEvent } from '@microsoft/copilot-sdk';
+import { prGeneratedTextSchema } from '../core/pullRequestSchemas';
+import { prAdminProposalSchema } from '../core/prAdministrationSchemas';
 import { analysisSchema } from '../core/observationSchemas';
-import { usageTotals } from '../core/budgets';
+import { remainingBudget } from '../core/budgets';
 import { toCredits } from '../shared/credits';
 
 const finding = z
@@ -31,22 +34,22 @@ export const structuredDeliverable = z
 
 /** Conversational turns retain natural text and native ask_user. Only final machine contracts use JSON. */
 export function responseContract(input: RunInput, native: boolean) {
+  if (input.prResponse === 'pr-draft')
+    return { kind: input.prResponse, schema: prGeneratedTextSchema };
+  if (input.prResponse === 'pr-administration')
+    return {
+      kind: input.prResponse,
+      schema: prAdminProposalSchema.extend({
+        title: prAdminProposalSchema.shape.title.unwrap().nullable(),
+        description: prAdminProposalSchema.shape.description.unwrap().nullable(),
+      }),
+    };
   if (input.observation) return { schema: analysisSchema, kind: 'observation' as const };
-  const pairTurn = input.attempt.pair?.turn?.kind;
+  const pairTurn = input.pairTurn ?? input.attempt.pair?.turn?.kind;
   const conversationalReview = Boolean(pairTurn && !['work', 'solo'].includes(pairTurn));
-  if (
-    input.mode === 'discussion' ||
-    (input.nativeReadOnly && (!input.feature.reviewTarget || conversationalReview))
-  )
+  const needsReview = isReviewStep(input.feature, input.step, input.automation?.reviewStepId);
+  if (input.mode === 'discussion' || conversationalReview || (input.nativeReadOnly && !needsReview))
     return undefined;
-  const needsReview =
-    Boolean(input.feature.reviewTarget) ||
-    input.automation?.reviewStepId === input.step.id ||
-    input.feature.workflowId === 'code-review' ||
-    (['feature', 'quality-feature', 'devops'].includes(input.feature.workflowId) &&
-      input.step.id === 'review') ||
-    ['fs-devops-review', 'fs-devops-validate'].includes(input.step.agentId) ||
-    input.step.requiredDevOpsEvidence;
   if (needsReview || (!native && !input.attempt.pair))
     return {
       schema: needsReview ? structuredDeliverable.extend({ review }) : structuredDeliverable,
@@ -59,9 +62,11 @@ export function responseContract(input: RunInput, native: boolean) {
 /** Normalize to the existing host contracts so historical reports remain readable. */
 export function decodeStructuredResponse(
   content: string,
-  kind: 'observation' | 'deliverable',
+  kind: 'observation' | 'deliverable' | NonNullable<RunInput['prResponse']>,
   requiresReview = false,
 ): string {
+  // Keep the writers' own validation, including redaction, diff resolution and bounded repair.
+  if (kind === 'pr-draft' || kind === 'pr-administration') return content;
   let value: unknown;
   try {
     value = JSON.parse(content);
@@ -102,13 +107,26 @@ export function decodeStructuredResponse(
 
 export function runtimeBudget(input: RunInput) {
   const budget = input.feature.budget ?? input.settings.budgetDefaults;
-  const totals = usageTotals(input.feature);
-  const remainingNanoAiu =
-    budget?.maxNanoAiu === undefined ? undefined : Math.max(0, budget.maxNanoAiu - totals.nanoAiu);
-  const remainingTokens =
-    budget?.maxTokens === undefined
-      ? undefined
-      : Math.max(0, budget.maxTokens - totals.inputTokens - totals.outputTokens);
+  const {
+    runs: remainingRuns,
+    nanoAiu: remainingNanoAiu,
+    tokens: remainingTokens,
+  } = input.remainingBudget ??
+  remainingBudget(
+    [
+      {
+        ...input.feature,
+        steps: input.feature.steps.map((step) => ({
+          ...step,
+          attempts: step.attempts.filter(
+            (attempt) =>
+              attempt.id !== input.attempt.id || attempt.status !== 'running' || attempt.usage,
+          ),
+        })),
+      },
+    ],
+    budget,
+  );
   const credits = remainingNanoAiu === undefined ? undefined : toCredits(remainingNanoAiu);
   return {
     maxToolTurns: Math.min(1000, Math.max(1, Math.floor(budget?.maxToolTurns ?? 60))),
@@ -119,6 +137,7 @@ export function runtimeBudget(input: RunInput) {
         ? { maxAiCredits: credits }
         : undefined,
     remainingNanoAiu,
+    remainingRuns,
     remainingTokens,
   };
 }

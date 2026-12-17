@@ -291,7 +291,7 @@ async function startDesktop() {
 
   windows.tabs.configure({
     session: tabs,
-    legacy: views.get('cockpit').state,
+    legacy: tabs.recovery ? { view: 'sessions', navigationVersion: 3 } : views.get('cockpit').state,
     mount: async (panel) => {
       runtime ??= createStudioRuntime(host, {
         dedicated: true,
@@ -912,4 +912,28 @@ async function startDesktop() {
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
   await openPrimary();
+  const recovery = tabs.recovery;
+  if (recovery) {
+    const message = recovery.index
+      ? 'Index des onglets illisible. KerAI a ouvert une session de secours.'
+      : recovery.lost + ' onglet(s) indisponible(s). Les autres onglets ont été restaurés.';
+    const detail = recovery.readOnly
+      ? 'Sauvegarde de secours impossible. Les originaux sont protégés, la sauvegarde des onglets est suspendue. Copie tes brouillons avant de fermer.'
+      : 'Les fichiers récupérables sont conservés dans le dossier de secours. Tu peux y retrouver les brouillons dans les fichiers de vue. Aucun agent n’a été relancé.';
+    report(message + ' ' + detail);
+    if (!isolatedTest)
+      void dialog
+        .showMessageBox({
+          type: 'warning',
+          message,
+          detail,
+          buttons: ['Continuer', 'Ouvrir le dossier'],
+          cancelId: 0,
+        })
+        .then(async ({ response }) => {
+          if (response === 1)
+            await shell.openPath(recovery.readOnly ? userData : recovery.directory);
+        })
+        .catch(report);
+  }
 }

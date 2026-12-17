@@ -12,7 +12,8 @@ import { devOpsPlainText } from '../src/shared/devopsText';
 import { SelectionActions } from './SelectionActions';
 import { deliveryScope } from '../src/shared/deliveryDraft';
 import './devops-workspace.css';
-export type DevOpsMission = (title: string, description: string, reviewUrl?: string) => void;
+import { useMission, type MissionChannel } from './useMission';
+export type DevOpsMission = MissionChannel;
 export function PrDesk({
   state,
   features,
@@ -39,6 +40,7 @@ export function PrDesk({
   const [selected, setSelected] = useState<DevOpsPullRequest>();
   const [comments, setComments] = useState<string[]>([]);
   const [reply, setReply] = useState('');
+  const creation = useMission(onMission);
   const [mission, setMission] = useState<{ title: string; description: string; url?: string }>();
   const key = deliveryScope(state),
     ready = !!state.config && state.authenticated;
@@ -75,6 +77,7 @@ export function PrDesk({
   const prepare = (kind: 'review' | 'correction' | 'ci') => {
     if (!selected) return;
     const context = `PR : ${selected.url}\nBranche : ${selected.sourceBranch}\nCommit consulté : ${detail?.head ?? 'à relever avant intervention'}\n`;
+    creation.begin();
     setMission({
       title: `${kind === 'review' ? 'Relecture' : kind === 'correction' ? 'Corriger les remarques' : 'Diagnostic CI'} · PR #${selected.id}`,
       url: kind === 'review' ? selected.url : undefined,
@@ -115,6 +118,7 @@ export function PrDesk({
             try {
               const target = parsePullRequestUrl(url);
               setUrlError('');
+              creation.begin();
               setMission({
                 title: `Relecture · PR #${target.number}`,
                 url: url.trim(),
@@ -453,7 +457,9 @@ export function PrDesk({
           className="devops-mission"
           title="Préparer la session"
           subtitle="Relis la demande. Tu choisiras les agents et lanceras le travail depuis la session."
-          onClose={() => setMission(undefined)}
+          onClose={() => {
+            if (!creation.pending) setMission(undefined);
+          }}
         >
           <label>
             Titre
@@ -474,13 +480,20 @@ export function PrDesk({
               onChange={(e) => setMission({ ...mission, description: e.target.value })}
             />
           </label>
+          {creation.error && <p role="alert">{creation.error}</p>}
           <button
-            disabled={!mission.title.trim() || !mission.description.trim()}
-            onClick={() => {
-              onMission?.(mission.title, mission.description, mission.url);
-              setMission(undefined);
-              setSelected(undefined);
-            }}
+            disabled={creation.pending || !mission.title.trim() || !mission.description.trim()}
+            onClick={() =>
+              creation.submit(
+                mission.title,
+                mission.description,
+                () => {
+                  setMission(undefined);
+                  setSelected(undefined);
+                },
+                mission.url,
+              )
+            }
           >
             Créer la session préparée
           </button>

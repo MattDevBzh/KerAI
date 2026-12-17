@@ -9,6 +9,8 @@ interface PersistedView extends Record<string, unknown> {
     query: import('../src/shared/diagnostic').LogQuery;
     columns: string[];
     analysis?: string;
+    mission?: import('./useMission').MissionDraft;
+    analysisTitle?: string;
   };
   sessionGitDefaults?: Record<string, { remote?: string; baseRef?: string }>;
   sessionViews?: Record<string, { tab?: string; scroll?: number; follow?: boolean }>;

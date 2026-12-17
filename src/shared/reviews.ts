@@ -1,4 +1,18 @@
-import type { Feature, Workflow } from './types';
+import type { Feature, FeatureStep, Workflow } from './types';
+import { needsDevOpsEvidence } from './devopsKit';
+
+/** One contract for the prompt, runtime capabilities, output and approval. */
+export function isReviewStep(feature: Feature, step: FeatureStep, configuredId?: string): boolean {
+  return (
+    Boolean(feature.reviewTarget) ||
+    feature.workflowId === 'code-review' ||
+    configuredId === step.id ||
+    feature.autopilot?.reviewStepId === step.id ||
+    ['fs-review', 'fs-devops-review'].includes(step.agentId) ||
+    needsDevOpsEvidence(step) ||
+    (step.id === 'review' && !['documentation', 'presentation'].includes(feature.workflowId))
+  );
+}
 
 export type ReviewTarget =
   | { kind: 'working-tree' }

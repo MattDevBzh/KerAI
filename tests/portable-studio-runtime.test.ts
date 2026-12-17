@@ -1,3 +1,4 @@
+import { missionTarget, deliveryTarget } from '../src/shared/operationTarget';
 import { mkdtemp, mkdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -179,6 +180,75 @@ describe('portable application runtime', () => {
     expect(runtime.getState()!.projectCatalog!.projects.map((p) => p.id)).toEqual(ids);
   });
 
+  it('pins missions to the active root despite a different selection and only acknowledges the requesting tab', async () => {
+    const { runtime, surfaces, trusted } = await fixture(true);
+    const [a, b] = runtime.getState()!.projectCatalog!.projects;
+    trusted.add(a.path);
+    trusted.add(b.path);
+    await runtime.dispatch({
+      type: 'selectProjects',
+      projectIds: [a.id, b.id],
+      requestId: crypto.randomUUID(),
+    });
+    const old = missionTarget(runtime.getState()!);
+    const oldDelivery = deliveryTarget(a.id, runtime.getDevOpsState()!);
+    await runtime.dispatch({ type: 'activateProject', projectId: b.id });
+    const second = panel();
+    await runtime.mount(second, 'cockpit');
+    const requestId = crypto.randomUUID();
+    const command = {
+      type: 'createFeature',
+      projectIds: [b.id],
+      missionTarget: missionTarget(runtime.getState()!),
+      requestId,
+      title: 'Diagnostic',
+      description: 'Données masquées',
+    };
+    second.inbound.emit({ ...command, missionTarget: old, projectIds: [a.id] });
+    await vi.waitFor(() =>
+      expect(second.messages).toContainEqual(
+        expect.objectContaining({
+          type: 'featureCreateResult',
+          requestId,
+          error: expect.stringMatching(/cible/),
+        }),
+      ),
+    );
+    expect(runtime.getState()!.features).toHaveLength(0);
+    await expect(
+      runtime.dispatch({
+        type: 'projectDevOps',
+        target: oldDelivery,
+        command: { type: 'deliveryExecute', kind: 'push', fingerprint: 'a'.repeat(64) },
+      }),
+    ).rejects.toThrow(/cible/);
+    second.inbound.emit({
+      ...command,
+      missionTarget: { ...command.missionTarget, head: 'a'.repeat(40) },
+    });
+    await vi.waitFor(() =>
+      expect(second.messages).toContainEqual(
+        expect.objectContaining({
+          type: 'featureCreateResult',
+          requestId,
+          error: expect.stringMatching(/révision/),
+        }),
+      ),
+    );
+    expect(runtime.getState()!.features).toHaveLength(0);
+    second.inbound.emit(command);
+    second.inbound.emit(command);
+    const results = () =>
+      second.messages.filter(
+        (m) => m.type === 'featureCreateResult' && m.requestId === requestId && m.featureId,
+      );
+    await vi.waitFor(() => expect(results()).toHaveLength(2));
+    second.inbound.emit(command);
+    await vi.waitFor(() => expect(results()).toHaveLength(3));
+    expect(runtime.getState()!.features.map((f) => f.projects?.map((p) => p.id))).toEqual([[b.id]]);
+    expect(runtime.getState()!.projectCatalog!.selectedProjectIds).toEqual([a.id, b.id]);
+    expect(surfaces.cockpit!.messages.some((m) => m.type === 'featureCreateResult')).toBe(false);
+  });
   it('keeps presentation requests, invalid inputs and trust errors scoped to the requesting tab', async () => {
     const { runtime, surfaces } = await fixture(true);
     const origin = surfaces.cockpit!;

@@ -149,6 +149,17 @@ describe('diagnostic parsing', () => {
     ).toMatchObject({ level: 'critical', server: 'custom', message: 'arrêt' });
     expect(normalizeLogLevel(30)).toBe('unknown');
   });
+  it('C03 keeps the .NET stack location and removes the credential before handoff', () => {
+    const event = parseLogEvent(
+      '2026-12-01T10:00:00Z ERROR System.FormatException: total=12,50 token=synthetic-secret\n at Cart.Parse(String total) in Cart.cs:line 42',
+      { sourceId: 's', file: '/api.log', line: 2, endLine: 3, mapping: {}, offsetMinutes: 0 },
+    );
+    const draft = logAnalysisDraft([event]);
+    expect(draft).toContain('System.FormatException');
+    expect(draft).toContain('Cart.cs:line 42');
+    expect(draft).toContain('[MASQUÉ]');
+    expect(draft).not.toContain('synthetic-secret');
+  });
   it('redacts known credentials in the editable analysis while keeping source evidence and explicit uncertainty', () => {
     expect(
       redactLogExcerpt('Authorization: Bearer abc.xyz token="secret" password=hunter2'),

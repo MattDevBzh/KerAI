@@ -53,6 +53,7 @@ export function createPair(input: RunInput): PairState {
     preferences: structuredClone(input.launch?.pair ?? defaultPairPreferences),
     snapshot: structuredClone({
       prompt: input.preparedPrompt!,
+      reviewReadOnly: input.nativeReadOnly === true || undefined,
       agent: discussionAgentSchema.parse(input.agent),
       step,
       settings: input.settings,
@@ -236,6 +237,10 @@ export function addPairUsage(
   const result: Usage = {
     source: 'measured',
     model: turn.model ?? before.model,
+    receiptHashes:
+      before.receiptHashes || turn.receiptHashes
+        ? [...new Set([...(before.receiptHashes ?? []), ...(turn.receiptHashes ?? [])])]
+        : undefined,
     inputTokens: sum(before.inputTokens, turn.inputTokens),
     cacheReadTokens: sum(before.cacheReadTokens, turn.cacheReadTokens),
     cacheWriteTokens: sum(before.cacheWriteTokens, turn.cacheWriteTokens),

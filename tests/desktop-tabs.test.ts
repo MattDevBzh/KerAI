@@ -122,3 +122,57 @@ it('keeps large attachment drafts in separate atomic files and removes only clos
     JSON.parse(await readFile(path.join(root, 'tab-views', small.id + '.json'), 'utf8')).view,
   ).toBe('sessions');
 });
+
+it('recovers 23 drafts from 24 with one torn view, preserving the original after a second start', async () => {
+  const { root, session } = await fixture();
+  const tabs = Array.from({ length: 24 }, (_, i) =>
+    savedTab({ view: 'discussion', draft: String(i) }),
+  );
+  session.windows = [{ id: 'one', tabs, activeId: tabs[8].id }];
+  await session.freeze();
+  const broken = tabs[8].id + '.json';
+  await writeFile(path.join(root, 'tab-views', broken), '{"draft":');
+  const restored = new TabSession(root, vi.fn());
+  await restored.load();
+  const healthy = tabs.filter((_, i) => i !== 8).map((t) => t.state);
+  expect(restored.windows[0].tabs.map((t) => t.state)).toEqual(healthy);
+  expect(restored.windows[0].activeId).toBe(tabs[0].id);
+  expect(restored.recovery).toMatchObject({ index: false, lost: 1, readOnly: false });
+  await restored.freeze();
+  const second = new TabSession(root, vi.fn());
+  await second.load();
+  expect(second.windows[0].tabs.map((t) => t.state)).toEqual(healthy);
+  expect(second.recovery).toBeUndefined();
+  expect(await readFile(path.join(restored.recovery!.directory, broken), 'utf8')).toBe('{"draft":');
+});
+it('keeps every view outside cleanup when the index is torn, even after saving a fresh tab', async () => {
+  const { root, session } = await fixture();
+  const tab = savedTab({ draft: 'précieux' });
+  session.windows = [{ id: 'main', tabs: [tab], activeId: tab.id }];
+  await session.freeze();
+  await writeFile(path.join(root, 'tabs.json'), '{');
+  const restored = new TabSession(root, vi.fn());
+  await restored.load();
+  expect(restored.windows).toEqual([]);
+  expect(restored.recovery?.index).toBe(true);
+  const other = savedTab();
+  restored.windows = [{ id: 'new', tabs: [other], activeId: other.id }];
+  await restored.freeze();
+  const dir = restored.recovery!.directory;
+  expect(await readFile(path.join(dir, 'tabs.json'), 'utf8')).toBe('{');
+  expect(JSON.parse(await readFile(path.join(dir, 'tab-views', tab.id + '.json'), 'utf8'))).toEqual(
+    tab.state,
+  );
+  const second = new TabSession(root, vi.fn());
+  await second.load();
+  expect(second.windows[0].tabs[0].id).toBe(other.id);
+});
+it('suspends cleanup if the recovery directory cannot be created', async () => {
+  const { root, session } = await fixture();
+  await writeFile(path.join(root, 'tab-recovery'), 'occupied');
+  await writeFile(path.join(root, 'tabs.json'), '{');
+  await session.load();
+  expect(session.recovery?.readOnly).toBe(true);
+  await session.freeze();
+  expect(await readFile(path.join(root, 'tabs.json'), 'utf8')).toBe('{');
+});

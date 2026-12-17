@@ -566,6 +566,27 @@ describe('controller safety and persistence', () => {
     );
     expect(controller.getState().preview).toBeUndefined();
   });
+  it('does not commit when another tab switches project during confirmation', async () => {
+    const { controller, options, delivery } = await fixture();
+    let active = true;
+    options.confirm = vi.fn(async () => {
+      active = false;
+      return true;
+    });
+    await controller.handle(
+      {
+        type: 'deliveryCommit',
+        paths: ['a.ts'],
+        title: 'fix: titre',
+        fingerprint: snapshot.fingerprint,
+      },
+      () => {
+        if (!active) throw new Error('La cible a changé.');
+      },
+    );
+    expect(delivery.commit).not.toHaveBeenCalled();
+    expect(controller.getState().error).toMatch(/cible/);
+  });
   it('direct commit rejects changed repositories and respects cancellation', async () => {
     const { controller, options, delivery } = await fixture();
     await controller.handle({

@@ -1,3 +1,4 @@
+import { isReviewStep } from '../shared/reviews';
 import { requiresEditorialApproval } from '../shared/documentation';
 import { proofDossier } from '../shared/proofs';
 import { stepResolved } from '../shared/optionalSteps';
@@ -141,21 +142,7 @@ export function approvalBlockers(
       attempt.review?.findings.some((f) => f.severity === 'blocking'))
   )
     blockers.push('La relecture demande des corrections.');
-  const requiresReview =
-    feature.autopilot?.reviewStepId === step.id ||
-    ([
-      'feature',
-      'quality-feature',
-      'bugfix',
-      'quick-change',
-      'interface',
-      'devops',
-      'code-audit',
-    ].includes(feature.workflowId) &&
-      step.id === 'review') ||
-    ['fs-devops-review', 'fs-devops-validate'].includes(step.agentId) ||
-    needsDevOpsEvidence(step) ||
-    feature.workflowId === 'code-review';
+  const requiresReview = isReviewStep(feature, step);
   if (
     (actor === 'autopilot' || needsDevOpsEvidence(step) || step.agentId === 'fs-devops-review') &&
     requiresReview &&

@@ -273,7 +273,23 @@ async function hosted(page: Page, view: string, patch: Partial<DevOpsState> = {}
         }),
       });
     },
-    { devops: { ...structuredClone(data), ...patch }, state: structuredClone(demoState), view },
+    {
+      devops: { ...structuredClone(data), ...patch },
+      state: {
+        ...structuredClone(demoState),
+        projectCatalog: {
+          activeProjectId: 'B',
+          selectedProjectIds: ['A'],
+          dedicated: true,
+          windows: false,
+          projects: [
+            { id: 'A', name: 'A', path: '/demo/a' },
+            { id: 'B', name: 'B', path: demoState.workspace.path },
+          ],
+        },
+      },
+      view,
+    },
   );
   await page.goto('/');
   await expect(page.locator('.app-shell')).toBeVisible();
@@ -297,9 +313,30 @@ test('pipelines : détails, journaux et diagnostic éditable sans lancement auto
   await dialog.getByRole('button', { name: 'Créer la session de diagnostic' }).click();
   expect((await messages(page)).find((m) => m.type === 'createFeature')).toMatchObject({
     title: 'Corriger le formulaire',
+    projectIds: ['B'],
+    missionTarget: expect.objectContaining({ projectId: 'B', path: demoState.workspace.path }),
     description: expect.stringContaining(head),
   });
   expect((await messages(page)).some((m) => String(m.type).startsWith('run'))).toBe(false);
+  await expect(dialog).toBeVisible();
+  const id = (await messages(page)).find((m) => m.type === 'createFeature')!.requestId;
+  await page.evaluate(
+    (requestId) =>
+      window.postMessage({ type: 'featureCreateResult', requestId, error: 'Dépôt modifié' }, '*'),
+    id,
+  );
+  await expect(dialog.getByRole('alert')).toContainText('Dépôt modifié');
+  await expect(dialog.getByLabel('Titre', { exact: true })).toHaveValue('Corriger le formulaire');
+  await dialog.getByRole('button', { name: 'Créer la session de diagnostic' }).click();
+  expect(
+    (await messages(page)).filter((m) => m.type === 'createFeature').map((m) => m.requestId),
+  ).toEqual([id, id]);
+  await page.evaluate(
+    (requestId) =>
+      window.postMessage({ type: 'featureCreateResult', requestId, featureId: 'created' }, '*'),
+    id,
+  );
+  await expect(dialog).toBeHidden();
 });
 test('pipelines : recherche locale et filtre des échecs', async ({ page }) => {
   await hosted(page, 'devops-pipelines');

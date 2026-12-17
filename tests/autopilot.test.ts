@@ -187,7 +187,10 @@ describe('pure bounded autopilot decisions', () => {
       reason: expect.stringMatching(/structurée/),
     });
     f.feature.workflowId = 'custom';
-    expect(nextAutopilotAction(f.feature)).toEqual({ kind: 'approve', stepId: 'review' });
+    expect(nextAutopilotAction(f.feature)).toMatchObject({
+      kind: 'pause',
+      reason: expect.stringMatching(/structurée/),
+    });
   });
   it('checks run limits and confirmation before new calls, while allowing approvals without spending', () => {
     const f = fixture();

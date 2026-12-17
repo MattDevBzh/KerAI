@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { runtimeContextUsageSchema } from './sdkSchemas';
 export const usageSchema = z.object({
+  receiptHashes: z.array(z.string().regex(/^[a-f0-9]{64}$/)).optional(),
   context: runtimeContextUsageSchema.optional(),
   waitingForHumanMs: z.number().finite().nonnegative().optional(),
   cacheReadTokens: z.number().finite().nonnegative().optional(),

@@ -1,3 +1,4 @@
+import { isReviewStep } from '../shared/reviews';
 import { reviewInstructions } from '../shared/reviews';
 import { subplanContract } from '../shared/subplans';
 import {
@@ -35,21 +36,7 @@ export const MAX_MEMORY_CHARACTERS = 4000;
 
 /** Reviewers need the whole dossier; implementation/test steps follow their dependency graph. */
 function artifactContext(input: RunInput): { ids: Set<string>; review: boolean } {
-  const review =
-    input.automation?.reviewStepId === input.step.id ||
-    input.feature.workflowId === 'code-review' ||
-    ([
-      'feature',
-      'quality-feature',
-      'bugfix',
-      'quick-change',
-      'interface',
-      'devops',
-      'code-audit',
-    ].includes(input.feature.workflowId) &&
-      input.step.id === 'review') ||
-    ['fs-devops-review', 'fs-devops-validate'].includes(input.step.agentId) ||
-    needsDevOpsEvidence(input.step);
+  const review = isReviewStep(input.feature, input.step, input.automation?.reviewStepId);
   const ids = new Set<string>();
   const steps = new Map(input.feature.steps.map((step) => [step.id, step]));
   const pending = review ? input.feature.steps.map((step) => step.id) : [...input.step.dependsOn];
@@ -147,13 +134,19 @@ export function promptSections(input: RunInput): PromptSection[] {
     'step',
     'Mission de cette étape',
     'system',
-    `Étape : ${input.step.name}\n${input.step.description}\n${input.feature.reviewTarget ? 'Relecture en lecture seule, sans édition, terminal, publication ni exécution de tests.' : input.navigation && input.step.policy === 'read-only' ? 'Code en lecture seule, aucun terminal ni écriture. Outils navigateur limités au contexte et aux interactions autorisées dans KerAI.' : input.agent.tools.includes('documentation') ? `Documentation en lecture seule, sans terminal ni écriture. ${input.agent.tools.includes('web') ? 'Recherche et consultation web disponibles avec les permissions Copilot.' : 'Aucun outil web disponible pour ce rôle.'}` : native ? `Outils natifs Copilot. Permissions : ${permissionLabels[input.launch?.permissionMode ?? input.feature.execution!.permissionMode]}. Les profils techniques Studio ne limitent pas ces outils. Préserve les modifications humaines existantes.` : `Profil technique : ${input.step.policy}`}`,
+    `Étape : ${input.step.name}\n${input.step.description}\n${isReviewStep(input.feature, input.step, input.automation?.reviewStepId) ? 'Relecture en lecture seule, sans édition, terminal, publication ni exécution de tests.' : input.navigation && input.step.policy === 'read-only' ? 'Code en lecture seule, aucun terminal ni écriture. Outils navigateur limités au contexte et aux interactions autorisées dans KerAI.' : input.agent.tools.includes('documentation') ? `Documentation en lecture seule, sans terminal ni écriture. ${input.agent.tools.includes('web') ? 'Recherche et consultation web disponibles avec les permissions Copilot.' : 'Aucun outil web disponible pour ce rôle.'}` : native ? `Outils natifs Copilot. Permissions : ${permissionLabels[input.launch?.permissionMode ?? input.feature.execution!.permissionMode]}. Les profils techniques Studio ne limitent pas ces outils. Préserve les modifications humaines existantes.` : `Profil technique : ${input.step.policy}`}`,
   );
   if (input.navigation)
     add('navigation', 'Parcours et état applicatif', 'system', input.navigation.contextText);
   if (!input.observation && input.mode !== 'discussion')
     add('task-board', 'Tableau de suivi de l’agent', 'system', taskBoardInstructions);
-  if (native && !input.observation && !input.nativeReadOnly && input.mode !== 'discussion')
+  if (
+    native &&
+    !isReviewStep(input.feature, input.step, input.automation?.reviewStepId) &&
+    !input.observation &&
+    !input.nativeReadOnly &&
+    input.mode !== 'discussion'
+  )
     add(
       'canvas',
       'Canvas de la session',
@@ -405,22 +398,7 @@ export function promptSections(input: RunInput): PromptSection[] {
           })),
         ),
     );
-  if (
-    input.automation?.reviewStepId === input.step.id ||
-    input.feature.workflowId === 'code-review' ||
-    ([
-      'feature',
-      'quality-feature',
-      'bugfix',
-      'quick-change',
-      'interface',
-      'devops',
-      'code-audit',
-    ].includes(input.feature.workflowId) &&
-      input.step.id === 'review') ||
-    ['fs-devops-review', 'fs-devops-validate'].includes(input.step.agentId) ||
-    needsDevOpsEvidence(input.step)
-  )
+  if (isReviewStep(input.feature, input.step, input.automation?.reviewStepId))
     add(
       'review-result',
       'Verdict de relecture structuré',

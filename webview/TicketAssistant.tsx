@@ -3,6 +3,7 @@ import type { DevOpsTicket, DevOpsState } from '../src/shared/devops';
 import { ticketContext, ticketProjectKey } from '../src/shared/devopsTickets';
 import { devOpsPlainText } from '../src/shared/devopsText';
 import type { DevOpsUIProps } from './DevOpsUI';
+import { useMission } from './useMission';
 import type { DevOpsMission } from './PrDesk';
 
 export function TicketAssistant({
@@ -18,6 +19,7 @@ export function TicketAssistant({
   onMission?: DevOpsMission;
   onCreated: () => void;
 }) {
+  const creation = useMission(onMission);
   const [title, setTitle] = useState(ticket.title);
   const [description, setDescription] = useState(devOpsPlainText(ticket.description));
   const [criteria, setCriteria] = useState(devOpsPlainText(ticket.acceptanceCriteria));
@@ -46,14 +48,15 @@ export function TicketAssistant({
             onChange={(e) => setBrief(e.target.value)}
           />
         </label>
+        {creation.error && <p role="alert">{creation.error}</p>}
         <button
-          disabled={state.busy || !onMission || !brief.trim()}
+          disabled={creation.pending || state.busy || !onMission || !brief.trim()}
           onClick={() => {
-            onMission?.(
+            creation.submit(
               `Cadrer le ticket #${ticket.id} · ${ticket.title}`.slice(0, 200),
               ticketContext(ticket, [], brief),
+              onCreated,
             );
-            onCreated();
           }}
         >
           Préparer une session de cadrage

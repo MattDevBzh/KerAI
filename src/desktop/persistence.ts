@@ -11,14 +11,14 @@ const isRecord = (value: unknown): value is Data =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const record = (value: unknown): Data => (isRecord(value) ? value : {});
 
-export async function readJson(file: string): Promise<Data> {
+export async function readJson(file: string, required = false): Promise<Data> {
   try {
     if ((await stat(file)).size > jsonLimit) throw new Error('Données locales trop volumineuses.');
     const data: unknown = JSON.parse(await readFile(file, 'utf8'));
     if (!isRecord(data)) throw new Error('Données locales invalides.');
     return data;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    if (!required && (error as NodeJS.ErrnoException).code === 'ENOENT') return {};
     throw error;
   }
 }

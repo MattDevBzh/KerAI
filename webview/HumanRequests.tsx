@@ -209,6 +209,24 @@ function PromptDialog({
   );
 }
 
+export function OpenRequestButton({
+  requestId,
+  openSession,
+}: {
+  requestId: string;
+  openSession?: () => void;
+}) {
+  const queue = useContext(RequestContext);
+  return (
+    <button
+      className="text-button"
+      onClick={() => (openSession ? openSession() : queue?.highlight(requestId))}
+    >
+      Ouvrir la demande <ArrowUpRight size={13} />
+    </button>
+  );
+}
+
 export function PendingRequestLauncher() {
   const queue = useContext(RequestContext);
   if (!queue?.requests.length) return null;

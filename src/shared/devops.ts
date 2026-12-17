@@ -131,6 +131,7 @@ export interface PrInspection {
   warnings: string[];
 }
 export interface DevOpsState {
+  workspacePath?: string;
   backlog?: import('./devopsBacklog').BacklogState;
   operations?: import('./devopsOperations').DevOpsOperationsState;
   prInspection?: PrInspection;

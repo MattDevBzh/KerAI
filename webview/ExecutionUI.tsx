@@ -573,6 +573,7 @@ export function LaunchDialog({
                   estimés
                 </span>
               </div>
+              {preview.budgetWarning && <p role="status">{preview.budgetWarning}</p>}
               {preview.errors.map((e, i) => (
                 <div className="inline-error" key={i}>
                   <TriangleAlert size={14} />

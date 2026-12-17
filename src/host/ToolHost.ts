@@ -20,6 +20,13 @@ import { needsDevOpsEvidence } from '../shared/devopsKit';
 import type { DevOpsInspector } from './DevOpsInspector';
 import { readHeadFile } from './GitFileContent';
 
+export async function gitHead(root: string): Promise<string | undefined> {
+  const head = await gitRead(root, ['rev-parse', '--verify', 'HEAD'], {
+    timeoutMs: 5000,
+    rawOutput: true,
+  });
+  return head.code === 0 && !head.truncated ? head.stdout.trim() : undefined;
+}
 export async function gitBranch(root: string): Promise<{ branch: string }> {
   const branch = await gitRead(root, ['symbolic-ref', '--short', 'HEAD'], {
     timeoutMs: 5000,

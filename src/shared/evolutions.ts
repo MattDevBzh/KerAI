@@ -49,6 +49,7 @@ export interface PromptSection {
   selectionReason?: string;
 }
 export interface RunPreview {
+  budgetWarning?: string;
   compaction?: { characters: number; calls: number };
   featureId: string;
   stepId: string;
