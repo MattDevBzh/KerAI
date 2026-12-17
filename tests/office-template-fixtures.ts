@@ -24,7 +24,7 @@ const navy = '122642',
   blue = '285CA2',
   cream = 'F0F6F9',
   white = 'FFFFFF';
-export async function brandDeck() {
+export async function brandDeck(tables = false) {
   const deck = new pptxgen();
   deck.layout = 'LAYOUT_WIDE';
   deck.author = 'CONFIDENTIEL';
@@ -129,6 +129,35 @@ export async function brandDeck() {
   const story = page();
   box(story, 0.74, 2.5, 0.1, 3.5, mint);
   label(story, 1.31, 2.35, 10.48, 3.8, 26, navy, false);
+  if (tables) {
+    // Identical coordinates on two real pages must remain separately selectable.
+    for (const text of ['INTERNE', 'PROVISOIRE']) {
+      const slide = page();
+      const rows = Array.from({ length: 3 }, (_, i) =>
+        Array.from({ length: 3 }, (_, j) => ({
+          text: text + ' ' + i + j,
+          options: {
+            bold: !i || !j,
+            color: !i ? white : navy,
+            fill: { color: !i ? navy : i === 1 ? cream : 'D4EFEA' },
+          },
+        })),
+      );
+      slide.addTable(rows, {
+        x: 0.72,
+        y: 2.35,
+        w: 11.9,
+        h: 3.85,
+        rowH: 1.28,
+        colW: [4.1, 4, 3.8],
+        fontFace: 'Arial',
+        fontSize: 21,
+        margin: 0.22,
+        border: { type: 'solid', pt: 1.5, color: white },
+        valign: 'middle',
+      });
+    }
+  }
   return Buffer.from((await deck.write({ outputType: 'nodebuffer', compression: true })) as Buffer);
 }
 export function brandWord() {

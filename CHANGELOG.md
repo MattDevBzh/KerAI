@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.11.0 — PowerPoint fidèle au modèle
+
+- Choisis et répète les pages de ton exemple ou laisse Copilot sélectionner les dispositions d’origine. Les textes rejoignent directement leurs zones et les tableaux restent modifiables.
+- Compare une diapositive à son modèle, corrige une valeur sans relancer Copilot et contrôle les chiffres, les lignes de tableau et les risques de débordement avant export.
+- Vérifie le modèle signalé par Copilot dans le brouillon. Si le catalogue est vide, tu peux saisir un identifiant accepté par le CLI.
+
 ## 2.10.0 — Modèles d’entreprise Word et PowerPoint
 
 - Prépare des diapositives à intégrer ou une présentation complète avec les masques, dispositions, décors et zones modifiables de ton PowerPoint. Ajuste chaque disposition dans l’aperçu.

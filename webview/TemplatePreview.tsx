@@ -1,3 +1,5 @@
+import { fields, nativeDesigns } from '../src/shared/powerPointFrames';
+import { pageLabel, ZoneEditor } from './SlideControls';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { ArrowLeft, ArrowRight, Layers } from 'lucide-react';
 import {
@@ -80,7 +82,8 @@ function Sheet({
           </span>
         );
       })}
-      {[design.title, ...design.zones].map((s, k) => {
+      {fields(design).map((s, k) => {
+        if (s.cell && !draft.slides && !values.has(s.index)) return null;
         const font = k ? 'font' : 'headingFont',
           size = k ? 'bodySize' : 'titleSize',
           color = k ? 'ink' : 'accent';
@@ -90,12 +93,19 @@ function Sheet({
             key={'slot' + s.index}
             style={{
               ...bounds(s),
+              boxSizing: 'border-box',
+              backgroundColor: s.fill ? '#' + s.fill : undefined,
+              boxShadow: s.cell ? 'inset 0 0 0 0.06cqw #8795a660' : undefined,
+              justifyContent: s.align,
+              padding: s.inset?.map((v) => (v * 100) / book.width + 'cqw').join(' '),
               color: '#' + (changes.includes(color) ? look[color] : (s.color ?? '192E42')),
               fontWeight: s.bold ? 700 : 400,
               fontFamily: changes.includes(font) ? look[font] : (s.face ?? look[font]),
               textAlign: (!k && changes.includes('centered') ? look.centered : s.center)
                 ? 'center'
-                : 'left',
+                : s.right
+                  ? 'right'
+                  : 'left',
               fontSize: (pt * 1270000) / book.width + 'cqw',
             }}
           >
@@ -111,7 +121,11 @@ export function TemplateSlides({
   draft,
   disabled,
   select,
+  browse,
+  edit,
 }: {
+  browse?: number[];
+  edit?: (patch: Partial<PresentationDraft>) => void;
   arrangement: Arrangement;
   draft: PresentationDraft;
   disabled: boolean;
@@ -121,11 +135,24 @@ export function TemplateSlides({
   const office = sample!.office!;
   const book = office.book!;
   const [page, setPage] = useState(0);
-  const slides = useMemo(
-    () => planSlides(draft, scope, book, choices),
-    [draft, scope, book, choices],
-  );
-  if (slides.length > 200)
+  const [compare, setCompare] = useState(false);
+  const slides = useMemo<PlannedSlide[]>(() => {
+    if (!browse) return planSlides(draft, scope, book, choices);
+    return (browse.length ? browse : nativeDesigns(book, scope)).map((index) => {
+      const design = book.designs[index];
+      const values = design.fromLayout
+        ? new Map(fields(design).map((s, k) => [s.index, k ? 'Texte' : 'Titre']))
+        : office.originals![index];
+      return {
+        index,
+        design,
+        cover: design.kind === 'cover',
+        values,
+        title: pageLabel(design, index),
+      };
+    });
+  }, [draft, scope, book, choices, browse, office]);
+  if (!browse && slides.length > 200)
     return (
       <p role="alert" className="pres-error">
         Le brouillon dépasse 200 diapositives. Réduis le contenu avant de l’enregistrer.
@@ -141,7 +168,33 @@ export function TemplateSlides({
     <div className="pres-preview pres-native">
       <div className="pres-layout">
         <Layers size={17} aria-hidden="true" />
-        {select ? (
+        {browse ? (
+          <select
+            aria-label="Afficher une page du modèle"
+            value={index}
+            onChange={(event) => setPage(Number(event.target.value))}
+          >
+            {slides.map(({ design, index }, i) => (
+              <option key={i} value={i}>
+                {pageLabel(design, index)}
+              </option>
+            ))}
+          </select>
+        ) : draft.slides ? (
+          <>
+            <strong>{pageLabel(current.design, current.index)}</strong>
+            {!!current.design.source && (
+              <button
+                type="button"
+                className="text-button"
+                aria-pressed={compare}
+                onClick={() => setCompare(!compare)}
+              >
+                {compare ? 'Masquer l’original' : 'Comparer à l’original'}
+              </button>
+            )}
+          </>
+        ) : select ? (
           <select
             aria-label="Disposition de la diapositive"
             value={choices[index] ?? -1}
@@ -166,6 +219,18 @@ export function TemplateSlides({
           <strong>{label(current.design)}</strong>
         )}
       </div>
+      {draft.slides && compare && !!current.design.source && (
+        <>
+          <small>Modèle d’origine · aperçu local</small>
+          <Sheet
+            {...props}
+            changes={[]}
+            artwork={true}
+            page={{ ...current, values: office.originals![current.index] }}
+          />
+          <small>Brouillon</small>
+        </>
+      )}
       <Sheet {...props} page={current} />
       {current.warning && <small role="status">{current.warning}</small>}
       {slides.length > 1 && (
@@ -208,6 +273,16 @@ export function TemplateSlides({
           <ArrowRight size={16} />
         </button>
       </div>
+      {draft.slides && edit && (
+        <ZoneEditor
+          draft={draft}
+          book={book}
+          current={current}
+          disabled={disabled}
+          edit={edit}
+          changes={changes}
+        />
+      )}
     </div>
   );
 }
@@ -221,22 +296,36 @@ export function TemplateSummary({
   change: (v: boolean) => void;
 }) {
   const { book, word } = office;
+  const originals = book ? nativeDesigns(book, 'full').map((id) => book.designs[id]) : [];
   return (
     <div className="pres-analysis">
       {book && (
         <>
           <strong>
-            {book.designs.length} disposition{book.designs.length > 1 ? 's' : ''} · format d’origine
+            {originals.length} disposition{originals.length > 1 ? 's' : ''} d’origine ·{' '}
+            {originals[0]?.fromLayout ? 'masques' : 'diapositives'}
           </strong>
           <div>
-            {Array.from(new Set(book.designs.map((d) => designNames[d.kind]))).map((label) => (
+            {Array.from(
+              new Set(
+                originals.map((d) =>
+                  d.cells.length || d.title.cell ? 'Tableau' : designNames[d.kind],
+                ),
+              ),
+            ).map((label) => (
               <span key={label}>{label}</span>
             ))}
           </div>
+          {book.designs.some((d) => d.cells.length || d.title.cell) && (
+            <small>Tableaux modifiables en mode fidèle.</small>
+          )}
+          {!!book.skippedPages.length && (
+            <small>Pages sans zone exploitable · {book.skippedPages.join(', ')}</small>
+          )}
           {book.skipped > 0 && (
             <small>
-              Les tableaux, graphiques et SmartArt du modèle sont écartés. Vérifie les espaces
-              libres dans l’aperçu.
+              {book.skipped} objet(s) hors format, graphique ou SmartArt écarté(s). Vérifie les
+              espaces libres dans l’aperçu.
             </small>
           )}
         </>

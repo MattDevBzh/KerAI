@@ -1,3 +1,5 @@
+import { slidePlan } from '../src/shared/powerPointFrames';
+import { Sequence, SlideReview, type Brief } from './SlideControls';
 import { layoutHints } from '../src/shared/powerPointLayouts';
 import { TemplateSlides, TemplateSummary, type Arrangement } from './TemplatePreview';
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -42,10 +44,12 @@ const hints = {
   md: 'Guide ou documentation',
   pptx: 'Diapositives modifiables',
 };
-type Version = Arrangement & { draft: PresentationDraft; saved: boolean };
+type Version = Arrangement & { brief: Brief; draft: PresentationDraft; saved: boolean };
 type Project = {
   example?: StyleSample;
   scope?: OutputScope;
+  free?: boolean;
+  sequence?: number[];
   artwork?: boolean;
   mode?: 'text' | 'file';
   instructions?: string;
@@ -94,6 +98,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
   const [model, setModel] = useState('');
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [reviewed, setReviewed] = useState<Version>();
   const [editing, setEditing] = useState(false);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState<'generate' | 'save'>();
@@ -103,6 +108,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
         format: PresentationFormat;
         cancelled?: boolean;
         arrangement: Arrangement;
+        brief: Brief;
       }
     | undefined
   >(undefined);
@@ -115,6 +121,13 @@ export const PresentationAssistant = memo(function PresentationAssistant({
   const draft = version?.draft;
   const scope = project.scope ?? 'full',
     artwork = project.artwork ?? true;
+  const book = sample?.office?.book;
+  const faithful = book && !project.free;
+  const sequence = useMemo(() => project.sequence ?? [], [project.sequence]);
+  const plan = useMemo(
+    () => (book && faithful ? slidePlan(book, scope, sequence) : undefined),
+    [book, faithful, sequence, scope],
+  );
   const next: Arrangement = { sample, scope, artwork, changes: [], choices: [] };
   const arrangement = version ?? next;
   const slides = format === 'pptx';
@@ -137,8 +150,18 @@ export const PresentationAssistant = memo(function PresentationAssistant({
     setStatus('');
     update({
       ...(mode ? { mode } : { example: undefined }),
+      sequence: [],
       ...(version?.sample?.office
-        ? { version: { ...version, sample: undefined, changes: [], choices: [], saved: false } }
+        ? {
+            version: {
+              ...version,
+              draft: { ...version.draft, slides: undefined },
+              sample: undefined,
+              changes: [],
+              choices: [],
+              saved: false,
+            },
+          }
         : {}),
     });
   }
@@ -162,6 +185,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
         const { format, arrangement } = active;
         const result = message.draft;
         if (result) {
+          setReviewed(undefined);
           setProjects((old) => ({
             ...old,
             [format]: {
@@ -169,6 +193,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               previous: old[format]?.version,
               version: {
                 ...arrangement,
+                brief: active.brief,
                 draft: { ...result, look: { ...result.look, ...arrangement.sample?.look } },
                 saved: false,
               },
@@ -191,7 +216,12 @@ export const PresentationAssistant = memo(function PresentationAssistant({
   function request(command: Exclude<PresentationCommand, { action: 'cancel' }>) {
     if (disabled || pending.current) return;
     const id = crypto.randomUUID();
-    pending.current = { id, format, arrangement: next };
+    pending.current = {
+      id,
+      format,
+      arrangement: next,
+      brief: { prompt, source: source?.text ?? '', model },
+    };
     setError('');
     setStatus('');
     setBusy(command.action);
@@ -204,7 +234,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
     setError('');
     setStatus('');
     if (kind === 'source') setSource(undefined);
-    else update({ example: undefined });
+    else update({ example: undefined, sequence: [], free: false });
     try {
       if (kind === 'source') setSource({ name: file.name, text: await readSource(file) });
       else update({ example: await analyzeExample(file, format) });
@@ -261,8 +291,16 @@ export const PresentationAssistant = memo(function PresentationAssistant({
       </div>
     );
   }
-  const usableModel = models.some((m) => m.id === model) ? model : '';
-  const ok = trusted && isHosted && !!prompt.trim() && (!useFile || !!example) && !disabled;
+  const usableModel = model.trim();
+  const modelValid = !usableModel || /^[a-zA-Z0-9._:/-]{1,120}$/.test(usableModel);
+  const ok =
+    trusted &&
+    isHosted &&
+    !!prompt.trim() &&
+    (!useFile || !!example) &&
+    !disabled &&
+    (!faithful || !!plan) &&
+    modelValid;
   return (
     <section className="pres" aria-label="Assistant Présentation">
       <header className="pres-head">
@@ -318,6 +356,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                       if (scope === id) return;
                       update({
                         scope: id,
+                        sequence: [],
                         ...(version
                           ? { version: { ...version, scope: id, choices: [], saved: false } }
                           : {}),
@@ -338,7 +377,9 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               <small>
                 {insert
                   ? slides
-                    ? 'Le titre # et son court sous-titre sont omis avant les sections ##. Aucune pagination ajoutée. Copie les diapositives en conservant la mise en forme source.'
+                    ? faithful || draft?.slides
+                      ? 'Sans couverture supplémentaire ni pagination. Copie les pages en conservant la mise en forme source.'
+                      : 'Le titre # et son court sous-titre sont omis avant les sections ##. Aucune pagination ajoutée. Copie les diapositives en conservant la mise en forme source.'
                     : 'Sans titre principal, en-tête ou pied de page ajouté.'
                   : slides
                     ? 'Couverture et diapositives de contenu dans un PowerPoint modifiable.'
@@ -377,7 +418,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                   {format === 'md'
                     ? 'Seuls les types de blocs sont transmis. Le texte et les liens de l’exemple restent locaux.'
                     : slides
-                      ? 'PowerPoint .pptx ou .potx. Seuls les types de dispositions et le nombre de zones sont transmis à Copilot.'
+                      ? 'PowerPoint .pptx ou .potx. Les textes, les images et le fichier du modèle restent locaux. Copilot reçoit la structure de page et les contraintes des zones.'
                       : 'Word .docx ou .dotx. Le modèle est traité localement et ses textes sont écartés.'}
                 </small>
                 {sample && (
@@ -416,7 +457,45 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                     }}
                   />
                 )}
-                {sample && draft && format !== 'md' && (
+                {book && (
+                  <>
+                    <div className="pres-switch">
+                      <button
+                        type="button"
+                        aria-pressed={!!faithful}
+                        onClick={() => update({ free: false })}
+                      >
+                        Fidèle au modèle
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={!faithful}
+                        onClick={() => update({ free: true })}
+                      >
+                        Adaptation libre
+                      </button>
+                    </div>
+                    {faithful ? (
+                      <Sequence
+                        key={sample?.name + scope}
+                        book={book}
+                        sequence={sequence}
+                        scope={scope}
+                        valid={!!plan}
+                        change={(sequence) => update({ sequence })}
+                      />
+                    ) : (
+                      <small>
+                        Placement automatique du Markdown, avec dispositions supplémentaires. Les
+                        tableaux du modèle sont écartés.
+                      </small>
+                    )}
+                    {draft && (
+                      <small>Le mode et la sélection s’appliquent à la prochaine génération.</small>
+                    )}
+                  </>
+                )}
+                {sample && draft && format !== 'md' && !draft.slides && !faithful && (
                   <button
                     type="button"
                     className="button secondary"
@@ -467,19 +546,37 @@ export const PresentationAssistant = memo(function PresentationAssistant({
             ) : (
               <small>Facultatif. Tes notes brutes seront retravaillées selon ta demande.</small>
             )}
-            {models.length > 0 && (
-              <label>
-                Modèle Copilot
+            <label>
+              Modèle Copilot
+              {models.length > 0 ? (
                 <select value={usableModel} onChange={(e) => setModel(e.target.value)}>
                   <option value="">Par défaut dans Copilot</option>
+                  {usableModel && !models.some((m) => m.id === usableModel) && (
+                    <option value={usableModel}>{usableModel} · hors catalogue</option>
+                  )}
                   {models.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
                     </option>
                   ))}
                 </select>
-              </label>
-            )}
+              ) : (
+                <>
+                  <input
+                    className="pres-model"
+                    placeholder="Par défaut dans Copilot"
+                    value={model}
+                    maxLength={120}
+                    onChange={(e) => setModel(e.target.value)}
+                  />
+                  <small>
+                    Catalogue indisponible. Tu peux saisir l’identifiant exact du modèle Copilot ou
+                    laisser le champ vide.
+                  </small>
+                </>
+              )}
+              {!modelValid && <small role="alert">Identifiant Copilot invalide.</small>}
+            </label>
           </fieldset>
           <small>
             Copilot reçoit{' '}
@@ -532,9 +629,11 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                       : {
                           composition: {
                             scope,
-                            ...(sample?.office?.book
-                              ? { layouts: layoutHints(sample.office.book) }
-                              : {}),
+                            ...(plan
+                              ? { plan }
+                              : sample?.office?.book
+                                ? { layouts: layoutHints(sample.office.book) }
+                                : {}),
                           },
                         }),
                     ...(sample?.structure ? { structure: sample.structure } : {}),
@@ -557,7 +656,9 @@ export const PresentationAssistant = memo(function PresentationAssistant({
         </div>
         <div className="pres-output">
           <div className="pres-bar">
-            <h2>{draft ? 'Brouillon' : 'Exemple de mise en page'}</h2>
+            <h2>
+              {draft ? 'Brouillon' : faithful ? 'Pages du modèle' : 'Exemple de mise en page'}
+            </h2>
             {draft && (
               <>
                 <button
@@ -565,7 +666,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                   disabled={disabled}
                   onClick={() => setEditing((v) => !v)}
                 >
-                  {editing ? 'Aperçu' : 'Modifier le texte'}
+                  {editing ? 'Aperçu' : draft.slides ? 'Modifier les zones' : 'Modifier le texte'}
                 </button>
                 {format !== 'md' && (
                   <button
@@ -597,6 +698,17 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               }
             />
           )}
+          {version && draft && (
+            <small>
+              Copilot ·{' '}
+              {draft.actualModel
+                ? 'modèle utilisé ' + draft.actualModel
+                : 'modèle utilisé non communiqué'}
+              {version.brief.model && version.brief.model !== draft.actualModel
+                ? ' · demandé ' + version.brief.model
+                : ''}
+            </small>
+          )}
           {version?.sample?.office && (
             <small>
               Modèle appliqué · {version.sample.name}
@@ -611,7 +723,7 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                 Le contraste est faible. Utilise « Ajuster le style » pour changer les couleurs.
               </p>
             )}
-          {draft && editing ? (
+          {draft && editing && !draft.slides ? (
             <label>
               Contenu Markdown
               <textarea
@@ -642,7 +754,9 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               }
               arrangement={arrangement}
               disabled={disabled}
-              select={draft ? (choices) => revise({}, { choices }) : undefined}
+              browse={!draft && faithful ? sequence : undefined}
+              edit={draft?.slides && editing ? revise : undefined}
+              select={draft && !draft.slides ? (choices) => revise({}, { choices }) : undefined}
             />
           ) : (
             <Preview
@@ -655,8 +769,23 @@ export const PresentationAssistant = memo(function PresentationAssistant({
           )}
           {!draft && (
             <small>
-              Exemple local. Le contenu de ta présentation apparaîtra ici après génération.
+              {faithful
+                ? 'Aperçu local du modèle. Seules les données de ta demande et de ta source alimentent le brouillon.'
+                : 'Exemple local. Le contenu de ta présentation apparaîtra ici après génération.'}
             </small>
+          )}
+          {version && draft && slides && (
+            <SlideReview
+              book={version.sample?.office?.book}
+              choices={version.choices}
+              draft={draft}
+              scope={version.scope}
+              brief={version.brief}
+              changes={version.changes}
+              checked={version === reviewed}
+              confirm={(v) => setReviewed(v ? version : undefined)}
+              disabled={disabled}
+            />
           )}
           {draft && (
             <div className="pres-save">
@@ -669,6 +798,8 @@ export const PresentationAssistant = memo(function PresentationAssistant({
                       version: previous,
                       previous: version,
                       scope: previous.scope,
+                      sequence: [],
+                      free: !previous.draft.slides,
                       artwork: previous.artwork,
                       example: previous.sample,
                       mode: previous.sample ? 'file' : 'text',
@@ -682,7 +813,13 @@ export const PresentationAssistant = memo(function PresentationAssistant({
               )}
               <button
                 className="button primary"
-                disabled={disabled || !draft.content.trim()}
+                disabled={
+                  disabled ||
+                  !draft.content.trim() ||
+                  draft.content.length > presentationLimits.content ||
+                  (slides && version !== reviewed) ||
+                  draft.slides?.some((page) => !page.values.some((v) => v.trim()))
+                }
                 onClick={() =>
                   request({
                     action: 'save',

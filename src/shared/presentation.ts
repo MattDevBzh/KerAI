@@ -69,6 +69,21 @@ export type OfficeOutput = {
   scope: OutputScope;
   reference?: { data: string; artwork: boolean; choices: number[]; changes: StyleKey[] };
 };
+export const zoneRoles = ['title', 'text', 'value', 'label', 'heading', 'cell'] as const;
+export type SlideFrame = {
+  id: number;
+  page: number;
+  kind: LayoutKind;
+  slots: {
+    role: (typeof zoneRoles)[number];
+    box: number[];
+    capacity: number;
+    group?: number;
+    cell?: number[];
+  }[];
+};
+export type SlidePlan = { frames: SlideFrame[]; sequence: number[] };
+export type FilledSlide = { id: number; values: string[] };
 export type PresentationInput = {
   format: PresentationFormat;
   prompt: string;
@@ -77,11 +92,17 @@ export type PresentationInput = {
   structure?: MarkdownBlock[];
   composition?: {
     scope: OutputScope;
+    plan?: SlidePlan;
     layouts?: { kind: LayoutKind; zones: number }[];
   };
   model?: string;
 };
-export type PresentationDraft = { content: string; look: PresentationLook };
+export type PresentationDraft = {
+  content: string;
+  look: PresentationLook;
+  slides?: FilledSlide[];
+  actualModel?: string;
+};
 export type PresentationCommand =
   | { action: 'generate'; input: PresentationInput }
   | { action: 'cancel' }

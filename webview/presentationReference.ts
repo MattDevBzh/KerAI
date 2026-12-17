@@ -1,3 +1,4 @@
+import { cellNodes, fields } from '../src/shared/powerPointFrames';
 import {
   all as elements,
   attr,
@@ -24,6 +25,7 @@ export interface StyleSample {
   office?: {
     data: string;
     book?: PowerPointBook;
+    originals?: Map<number, string>[];
     word?: WordLayout;
     images: Record<string, string>;
   };
@@ -284,5 +286,27 @@ export async function analyzeExample(file: File, format: PresentationFormat): Pr
     font(attr(first(first(theme, 'majorFont'), 'latin'), 'typeface')) ?? look.font;
   look.accent ??= color(attr(first(first(theme, 'accent1'), 'srgbClr'), 'val'));
   const defined = Object.fromEntries(Object.entries(look).filter(([, v]) => v !== undefined));
-  return { name: file.name, look: defined, office: { data, book, images, word: info?.layout } };
+  // Local comparison only. Keep the example outside the plan and the output draft.
+  const originals = book?.designs.map((d) => {
+    const values = new Map<number, string>();
+    if (d.fromLayout || d.adapted) return values;
+    const xml = pack.xml(d.path);
+    const nodes = [...elements(xml, 'sp'), ...elements(xml, 'graphicFrame').flatMap(cellNodes)];
+    for (const slot of fields(d)) {
+      const sample = elements(nodes[slot.index], 'p')
+        .map((p) =>
+          elements(p, 't')
+            .map((t) => t.textContent)
+            .join(''),
+        )
+        .join('\n');
+      values.set(slot.index, sample.slice(0, 2000));
+    }
+    return values;
+  });
+  return {
+    name: file.name,
+    look: defined,
+    office: { data, book, originals, images, word: info?.layout },
+  };
 }

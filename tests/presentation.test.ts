@@ -215,7 +215,14 @@ describe('Presentation with Copilot', () => {
   });
   it('sends a structured request through the selected model with repository, custom instructions, tools and MCP disabled', async () => {
     const sendAndWait = vi.fn(async (_options: { prompt: string }) => ({ content: draft.content }));
-    const session = { sendAndWait, disconnect: vi.fn(async () => {}) };
+    const session = {
+      sendAndWait,
+      on: vi.fn((_type: string, notify: (e: unknown) => void) => {
+        notify({ data: { model: 'reported-1' } });
+        return vi.fn();
+      }),
+      disconnect: vi.fn(async () => {}),
+    };
     const client = {
       start: vi.fn(async () => {}),
       getAuthStatus: vi.fn(async () => ({ isAuthenticated: true })),
@@ -235,6 +242,7 @@ describe('Presentation with Copilot', () => {
     try {
       const result = await adapter.generatePresentation(input, new AbortController().signal);
       expect(result.content).toBe(draft.content);
+      expect(result.actualModel).toBe('reported-1');
       const config = client.createSession.mock.calls[0][0];
       expect(config).toMatchObject({
         model: input.model,

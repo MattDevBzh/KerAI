@@ -1,6 +1,6 @@
 # MCP, US et interaction humaine
 
-KerAI 2.10.0 utilise `@microsoft/copilot-sdk` **2.0.12**, le CLI **1.0.125** de référence et le protocole **4**. La matrice conserve aussi le CLI **1.0.122**. Les preuves plus anciennes ci-dessous restent historiques.
+KerAI 2.11.0 utilise `@microsoft/copilot-sdk` **2.0.12**, le CLI **1.0.125** de référence et le protocole **4**. La matrice conserve aussi le CLI **1.0.122**. Les preuves plus anciennes ci-dessous restent historiques.
 
 ## Premier lancement avec contexte manuel
 

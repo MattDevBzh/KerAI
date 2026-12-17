@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   markdownBlocks,
   layoutKinds,
+  zoneRoles,
   adjustable,
   presentationFonts,
   presentationFormats,
@@ -30,6 +31,37 @@ const cleanText = (limit: number) =>
     .string()
     .max(limit)
     .regex(/^[^\u0000-\u0008\u000B\u000C\u000E-\u001F]*$/);
+const id = z.number().int().min(0).max(500);
+const slot = z
+  .object({
+    role: z.enum(zoneRoles),
+    box: z.array(z.number().int().min(-800).max(800)).length(4),
+    capacity: z.number().int().min(1).max(6000),
+    group: id.optional(),
+    cell: z.array(id).length(3).optional(),
+  })
+  .strict();
+const plan = z
+  .object({
+    frames: z
+      .array(
+        z
+          .object({ id, page: id, kind: z.enum(layoutKinds), slots: z.array(slot).min(1).max(200) })
+          .strict(),
+      )
+      .min(1)
+      .max(40),
+    sequence: z.array(id).max(40),
+  })
+  .strict()
+  .refine(({ frames, sequence }) => {
+    const ids = new Set(frames.map((f) => f.id));
+    return (
+      ids.size === frames.length &&
+      sequence.every((i) => ids.has(i)) &&
+      frames.reduce((n, f) => n + f.slots.length, 0) <= 600
+    );
+  });
 export const presentationInputSchema = z
   .object({
     format,
@@ -39,6 +71,7 @@ export const presentationInputSchema = z
     composition: z
       .object({
         scope,
+        plan: plan.optional(),
         layouts: z
           .array(
             z
@@ -60,10 +93,28 @@ export const presentationInputSchema = z
   .refine((value) =>
     value.format === 'md'
       ? !value.composition
-      : !value.structure && (value.format === 'pptx' || !value.composition?.layouts),
+      : !value.structure &&
+        (value.format === 'pptx' || !(value.composition?.layouts || value.composition?.plan)),
   );
 export const presentationDraftSchema = z
-  .object({ content: cleanText(presentationLimits.content).refine((s) => !!s.trim()), look })
+  .object({
+    content: cleanText(presentationLimits.content).refine((s) => !!s.trim()),
+    look,
+    actualModel: z
+      .string()
+      .regex(/^[a-zA-Z0-9._:/-]{1,120}$/)
+      .optional(),
+    slides: z
+      .array(z.object({ id, values: z.array(cleanText(12000)).min(1).max(200) }).strict())
+      .min(1)
+      .max(200)
+      .refine(
+        (rows) =>
+          rows.reduce((n, r) => n + r.values.reduce((total, x) => total + x.length, 0), 0) <=
+          presentationLimits.content,
+      )
+      .optional(),
+  })
   .strict();
 export const presentationMessageSchema = z
   .object({
@@ -98,7 +149,14 @@ export const presentationMessageSchema = z
             .optional(),
         })
         .strict()
-        .refine((value) => !value.office || value.format !== 'md'),
+        .refine(
+          (value) =>
+            (!value.office || value.format !== 'md') &&
+            (!value.draft.slides ||
+              (value.format === 'pptx' &&
+                !!value.office?.reference &&
+                !value.office.reference.choices.length)),
+        ),
     ]),
   })
   .strict();

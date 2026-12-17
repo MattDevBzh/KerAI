@@ -92,9 +92,11 @@ export class PresentationService {
             reason,
           )
             ? redact(reason).slice(0, 350)
-            : /quota|rate limit|insufficient credits|429/i.test(reason)
-              ? 'Limite Copilot atteinte. Vérifie ton solde et le modèle choisi.'
-              : 'Copilot n’a pas pu générer le document. Vérifie la connexion et le modèle dans les réglages. Ton contenu est conservé.';
+            : /model .{1,160}(?:is not available|not found|unsupported)/i.test(reason)
+              ? 'Ce modèle est indisponible dans Copilot. Vérifie son identifiant ou choisis le modèle par défaut.'
+              : /quota|rate limit|insufficient credits|429/i.test(reason)
+                ? 'Limite Copilot atteinte. Vérifie ton solde et le modèle choisi.'
+                : 'Copilot n’a pas pu générer le document. Vérifie la connexion et le modèle dans les réglages. Ton contenu est conservé.';
         respond({ error: message });
       }
     } finally {

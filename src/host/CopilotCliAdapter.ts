@@ -513,7 +513,18 @@ export class CopilotCliAdapter implements AgentAdapter {
           },
         }),
       );
-      return await wait(writePresentation(session, request));
+      let actualModel: string | undefined;
+      const stop = session.on('assistant.usage', (event) => {
+        const model = event.data.model;
+        if (!event.agentId && model && model !== 'auto' && /^[a-zA-Z0-9._:/-]{1,120}$/.test(model))
+          actualModel = model;
+      });
+      try {
+        const draft = await wait(writePresentation(session, request));
+        return actualModel ? { ...draft, actualModel } : draft;
+      } finally {
+        stop();
+      }
     } finally {
       clearTimeout(timeout);
       signal.removeEventListener('abort', cancel);

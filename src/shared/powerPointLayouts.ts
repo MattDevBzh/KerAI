@@ -1,3 +1,4 @@
+import { boundPages, cellNodes, tableSlots, textPlacement } from './powerPointFrames';
 import {
   all,
   attr,
@@ -16,6 +17,13 @@ export type TextSlot = Rect & {
   index: number;
   size: number;
   center: boolean;
+  right?: boolean;
+  align?: 'center' | 'flex-start' | 'flex-end';
+  inset?: readonly number[];
+  fill?: string;
+  role?: 'text' | 'heading' | 'value' | 'label';
+  group?: number;
+  cell?: number[];
   bold: boolean;
   color?: string;
   face?: string;
@@ -31,6 +39,8 @@ export type SlideDesign = {
   title: TextSlot;
   adapted?: { body: TextSlot; tiles: Decor[] };
   zones: TextSlot[];
+  cells: TextSlot[];
+  omitted: number;
   art: Decor[];
   paper?: string;
 };
@@ -39,6 +49,7 @@ export type PowerPointBook = {
   height: number;
   designs: SlideDesign[];
   skipped: number;
+  skippedPages: number[];
   hasImages: boolean;
 };
 export const designNames: Record<LayoutKind, string> = {
@@ -52,7 +63,7 @@ export const designNames: Record<LayoutKind, string> = {
 const finite = (value: unknown, fallback: number) =>
   Number.isFinite(Number(value)) && value !== '' ? Number(value) : fallback;
 const geom = (el: Element | undefined) => {
-  const xf = child(child(el, 'spPr') ?? child(el, 'grpSpPr'), 'xfrm');
+  const xf = child(child(el, 'spPr') ?? child(el, 'grpSpPr'), 'xfrm') ?? child(el, 'xfrm');
   const off = child(xf, 'off'),
     ext = child(xf, 'ext');
   if (!xf || !off || !ext) return;
@@ -129,6 +140,7 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
   const ordered = children(first(doc, 'sldIdLst')).map((node) =>
     pack.related(main, 'slide', relId(node)),
   );
+  const skippedPages: number[] = [];
   const used = new Set<string>();
   const distinct = new Set<string>();
   let skipped = 0,
@@ -190,7 +202,7 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
         )
       )
         continue;
-      if (attr(first(shape, 'cNvPr'), 'hidden') === '1') continue;
+      if (['1', 'true'].includes(attr(first(shape, 'cNvPr'), 'hidden') ?? '')) continue;
       const type = role(shape) || role(l) || role(m);
       if (['dt', 'ftr', 'hdr', 'sldNum', 'pic', 'chart', 'tbl', 'dgm', 'media'].includes(type))
         continue;
@@ -219,6 +231,8 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
         index,
         size: size > 0 && size <= 200 ? size : isTitle(type) ? 32 : 18,
         center: align === 'ctr',
+        right: align === 'r',
+        ...textPlacement([shape, l, m]),
         bold: formats.some((f) => attr(f, 'b') === '1'),
         color: formats.map((f) => paint(first(f, 'solidFill'))).find(Boolean),
         face: formats
@@ -227,7 +241,26 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
       };
       candidates.push({ slot, role: type, numeric: /^[+−~€$]?\s*\d[\d\s,.%x×M€k]*$/i.test(text) });
     }
-    if (!candidates.length || candidates.length > 25) return;
+    const cells: TextSlot[] = [];
+    let omitted = 0;
+    if (!fromLayout) {
+      let offset = frames.length;
+      let tableNumber = 0;
+      for (const frame of all(slide, 'graphicFrame')) {
+        const slots = tableSlots(frame, rect(frame, width, height), tableNumber + 1, offset, paint);
+        offset += cellNodes(frame).length;
+        if (!slots.length) {
+          omitted++;
+          continue;
+        }
+        tableNumber++;
+        cells.push(...slots);
+      }
+      skipped += omitted;
+    }
+    if (!candidates.length && cells.length)
+      candidates.push({ slot: cells.shift()!, role: 'title', numeric: false });
+    if (!candidates.length || candidates.length + cells.length > 200) return;
     // Native placeholders win. In a hand-drawn deck prefer a wide heading near the top.
     const score = ({ slot: s, numeric }: (typeof candidates)[number]) =>
       s.w * 70 + Math.min(s.size, 54) * 0.8 - s.y * 100 + (s.bold ? 6 : 0) - (numeric ? 42 : 0);
@@ -241,27 +274,43 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
     const zones = rest.map((c) => c.slot).sort(order);
     const layoutType = attr(layoutDoc.documentElement, 'type');
     const cover =
-      heading.role === 'ctrTitle' ||
-      layoutType === 'title' ||
-      (source === 1 &&
-        zones.length <= 1 &&
-        !rest.some((c) => c.role === 'body') &&
-        (title.y > 0.16 || !zones.length || rest[0]?.role === 'subTitle'));
+      !cells.length &&
+      !title.cell &&
+      (heading.role === 'ctrTitle' ||
+        layoutType === 'title' ||
+        (source === 1 &&
+          zones.length <= 1 &&
+          !rest.some((c) => c.role === 'body') &&
+          (title.y > 0.16 || !zones.length || rest[0]?.role === 'subTitle')));
     const paired = pairedGroups(zones);
     const metrics =
       rest.filter((c) => c.numeric).length >= 2 ||
       paired.some((group) => group.length > 1 && group[0].size >= group[1].size * 1.35);
-    const kind: LayoutKind = cover
-      ? 'cover'
-      : zones.length === 0
-        ? 'statement'
-        : metrics
-          ? 'metrics'
-          : paired.length >= 3
-            ? 'steps'
-            : paired.length === 2
-              ? 'split'
-              : 'story';
+    paired.forEach((group, i) => {
+      const [top, bottom] = group;
+      if (bottom) {
+        top.role =
+          rest.some((c) => c.slot === top && c.numeric) || top.size >= bottom.size * 1.35
+            ? 'value'
+            : 'heading';
+        bottom.role = top.role === 'value' ? 'label' : 'text';
+        top.group = bottom.group = i + 1;
+      }
+    });
+    const kind: LayoutKind =
+      cells.length || title.cell
+        ? 'story'
+        : cover
+          ? 'cover'
+          : zones.length === 0
+            ? 'statement'
+            : metrics
+              ? 'metrics'
+              : paired.length >= 3
+                ? 'steps'
+                : paired.length === 2
+                  ? 'split'
+                  : 'story';
     const signature = JSON.stringify([
       layout,
       kind,
@@ -269,18 +318,32 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
       paper,
       art,
     ]);
-    if (distinct.has(signature)) return;
+    if (fromLayout && distinct.has(signature)) return;
     distinct.add(signature);
-    designs.push({ path, layout, master, source, kind, title, zones, art, paper, fromLayout });
+    designs.push({
+      path,
+      layout,
+      master,
+      source,
+      kind,
+      title,
+      zones,
+      cells,
+      omitted,
+      art,
+      paper,
+      fromLayout,
+    });
     if (zones.length) used.add(layout);
   }
   for (const [i, path] of ordered.entries()) {
-    if (!path || attr(pack.xml(path).documentElement, 'show') === '0') continue;
+    if (!path || ['0', 'false'].includes(attr(pack.xml(path).documentElement, 'show') ?? ''))
+      continue;
     const layout = pack.related(path, 'slideLayout'),
       master = layout && pack.related(layout, 'slideMaster');
-    if (!layout || !master) continue;
-    skipped += all(pack.xml(path), 'graphicFrame').length;
-    inspect(path, layout, master, i + 1);
+    const before = designs.length;
+    if (layout && master) inspect(path, layout, master, i + 1);
+    if (before === designs.length) skippedPages.push(i + 1);
   }
   for (const layout of pack.paths.filter((s) =>
     /^ppt\/slideLayouts\/slideLayout\d+\.xml$/.test(s),
@@ -289,7 +352,7 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
     const master = pack.related(layout, 'slideMaster');
     if (master) inspect(layout, layout, master, 0);
   }
-  if (!designs.some((d) => d.zones.length))
+  if (!designs.length)
     throw new TemplateError(
       'Aucune zone de texte modifiable détectée. Fournis une diapositive avec un titre et du contenu.',
     );
@@ -298,7 +361,11 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
   const base = designs
     .filter(
       (d) =>
-        d.kind === 'story' && d.zones.length === 1 && d.zones[0].w > 0.55 && d.zones[0].h > 0.32,
+        d.kind === 'story' &&
+        !d.cells.length &&
+        d.zones.length === 1 &&
+        d.zones[0].w > 0.55 &&
+        d.zones[0].h > 0.32,
     )
     .sort(
       (a, b) =>
@@ -320,7 +387,7 @@ export function readPowerPoint(pack: OfficeArchive): PowerPointBook {
       designs.push(adaptedColumns(base, accent, width, kind, count));
     }
   }
-  return { width, height, designs, skipped, hasImages };
+  return { width, height, designs, skipped, skippedPages, hasImages };
 }
 
 function adaptedColumns(
@@ -402,7 +469,7 @@ export function pairedGroups(zones: TextSlot[]) {
 export function layoutHints(book: PowerPointBook) {
   const values = new Map<string, { kind: LayoutKind; zones: number }>();
   for (const design of book.designs) {
-    const zones = pairedGroups(design.zones).length;
+    const zones = Math.min(24, pairedGroups(design.zones).length);
     values.set(design.kind + zones, { kind: design.kind, zones });
   }
   return [...values.values()].slice(0, 24);
@@ -414,6 +481,7 @@ export type PlannedSlide = {
   title: string;
   cover: boolean;
   warning?: string;
+  row?: number;
 };
 // Keep the full label together even when Copilot puts a noun on the value side
 // of the separator. Only a value with its actual unit belongs in the large slot.
@@ -435,6 +503,7 @@ export function planSlides(
   book: PowerPointBook,
   choices: number[] = [],
 ): PlannedSlide[] {
+  if (draft.slides) return boundPages(draft.slides, book, scope);
   const slides = presentationSlides(draft, scope, true);
   const options = book.designs.map((d) => ({
     slots: pairedGroups(d.zones),
@@ -467,6 +536,7 @@ export function planSlides(
     let best = -Infinity,
       selected = -1;
     book.designs.forEach((d, k) => {
+      if (d.cells.length || d.title.cell) return;
       if (!cover && d.kind === 'cover' && alternative) return;
       if (body && !d.zones.length) return;
       const count = options[k].slots.length;

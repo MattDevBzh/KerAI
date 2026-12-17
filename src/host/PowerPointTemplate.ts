@@ -1,3 +1,4 @@
+import { cellNodes, fields } from '../shared/powerPointFrames';
 import {
   all,
   attr,
@@ -40,19 +41,24 @@ function writeSlot(
   draft: PresentationDraft,
   reference: OfficeReference,
 ) {
-  const tx = child(shape, 'txBody') ?? make(shape, 'p', 'txBody');
+  const tx = child(shape, 'txBody') ?? make(shape, slot.cell ? 'a' : 'p', 'txBody');
   const paras = children(tx).filter((el) => el.localName === 'p');
   const source = paras.find((p) => first(p, 'rPr')) ?? paras[0];
-  const style = child(source, 'pPr');
-  const run = first(source, 'rPr') ?? first(source, 'defRPr') ?? first(source, 'endParaRPr');
+
   const props = child(tx, 'bodyPr') ?? make(tx, 'a', 'bodyPr');
   if (!child(tx, 'lstStyle')) make(tx, 'a', 'lstStyle');
   for (const p of paras) remove(p);
-  removeAll(props, 'spAutoFit', 'noAutofit', 'normAutofit');
-  props.setAttribute('wrap', 'square');
-  make(props, 'a', 'normAutofit');
+  if (!draft.slides && !slot.cell) {
+    removeAll(props, 'spAutoFit', 'noAutofit', 'normAutofit');
+    props.setAttribute('wrap', 'square');
+    make(props, 'a', 'normAutofit');
+  }
   const { look } = draft;
-  for (const line of value.split('\n')) {
+  for (const [index, line] of value.split('\n').entries()) {
+    const paragraph = draft.slides ? (paras[Math.min(index, paras.length - 1)] ?? source) : source;
+    const style = child(paragraph, 'pPr');
+    const run =
+      first(paragraph, 'rPr') ?? first(paragraph, 'defRPr') ?? first(paragraph, 'endParaRPr');
     const p = make(tx, 'a', 'p');
     const pp = style ? (style.cloneNode(true) as Element) : make(p, 'a', 'pPr');
     if (style) p.appendChild(pp);
@@ -60,7 +66,7 @@ function writeSlot(
     const bullet = first(pp, 'buChar') || first(pp, 'buAutoNum');
     if (title && reference.changes.includes('centered'))
       pp.setAttribute('algn', look.centered ? 'ctr' : 'l');
-    if (!bullet && !first(pp, 'buNone')) {
+    if (!draft.slides && !bullet && !first(pp, 'buNone')) {
       const none = make(pp, 'a', 'buNone');
       pp.insertBefore(none, child(pp, 'tabLst') ?? child(pp, 'defRPr') ?? null);
     }
@@ -75,7 +81,7 @@ function writeSlot(
     const faceKey = title ? 'headingFont' : 'font';
     const colorKey = title ? 'accent' : 'ink';
     if (reference.changes.includes(sizeKey)) rp.setAttribute('sz', String(look[sizeKey] * 100));
-    else if (!attr(rp, 'sz') && !first(shape, 'ph'))
+    else if (!draft.slides && !attr(rp, 'sz') && !first(shape, 'ph'))
       rp.setAttribute('sz', String(Math.round(slot.size * 100)));
     if (reference.changes.includes(faceKey)) {
       const latin = child(rp, 'latin') ?? make(rp, 'a', 'latin');
@@ -141,7 +147,7 @@ function addColumns(
   for (const tile of design.adapted.tiles) draw(tile, tile.fill);
   for (const slot of design.zones) {
     const shape = draw(slot);
-    const tx = make(shape, 'p', 'txBody');
+    const tx = make(shape, slot.cell ? 'a' : 'p', 'txBody');
     make(tx, 'a', 'bodyPr', { anchor: 'ctr', lIns: '0', rIns: '0', tIns: '0', bIns: '0' });
     make(tx, 'a', 'lstStyle');
     const run = make(make(make(tx, 'a', 'p'), 'a', 'r'), 'a', 'rPr', {
@@ -242,7 +248,16 @@ export function templatePowerPoint(
               .join(''),
           )),
     );
-    writer.clean(slide);
+    const tables = !!draft.slides && !!(design.cells.length || design.title.cell);
+    if (tables) {
+      let index = shapes.size;
+      for (const frame of all(slide, 'graphicFrame')) {
+        const cells = cellNodes(frame);
+        if (!cells.some((_, k) => values.has(index + k))) remove(frame);
+        for (const cell of cells) shapes.set(index++, cell);
+      }
+    }
+    writer.clean(slide, tables);
     addColumns(slide, design, book, shapes);
     if (ref.changes.includes('paper')) {
       const canvas = first(slide, 'cSld')!;
@@ -253,7 +268,7 @@ export function templatePowerPoint(
         val: draft.look.paper,
       });
     }
-    for (const slot of [design.title, ...design.zones]) {
+    for (const slot of tables ? fields(design) : [design.title, ...design.zones]) {
       const shape = shapes.get(slot.index);
       if (!shape) throw new TemplateError('Zone de texte du modèle introuvable.');
       writeSlot(shape, values.get(slot.index) ?? '', slot, slot === design.title, draft, ref);
@@ -272,6 +287,24 @@ export function templatePowerPoint(
     writer.links(path, rels);
     writer.part(path, 'presentationml.slide', slide);
   });
+  const styles = pack.related(main, 'tableStyles');
+  if (
+    draft.slides &&
+    styles === 'ppt/tableStyles.xml' &&
+    pages.some((p) => p.design.cells.length || p.design.title.cell)
+  ) {
+    const list = sourceRoot(pack, styles);
+    if (list.localName === 'tblStyleLst' && list.namespaceURI === NS.a) {
+      writer.clean(list);
+      removeUnknownRelations(list, []);
+      for (const style of children(list)) {
+        if (style.localName !== 'tblStyle') remove(style);
+        else style.setAttribute('styleName', 'Tableau');
+      }
+      mainLinks.push({ id: 'rKeraiTables', type: 'tableStyles', target: styles });
+      writer.part(styles, 'presentationml.tableStyles', list);
+    }
+  }
   writer.links(main, mainLinks);
   writer.part(main, 'presentationml.presentation.main', root);
   return writer.finish(main);

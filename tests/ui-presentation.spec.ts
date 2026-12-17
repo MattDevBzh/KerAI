@@ -12,7 +12,7 @@ import { navigate } from './ui-navigation-helpers';
 
 async function open(
   page: Page,
-  options: { hold?: boolean; trusted?: boolean; theme?: string } = {},
+  options: { hold?: boolean; trusted?: boolean; theme?: string; native?: boolean } = {},
 ) {
   const messages: PresentationRequest[] = [];
   await page.exposeFunction('sendPresentation', async (raw: PresentationRequest) => {
@@ -28,6 +28,29 @@ async function open(
               content:
                 '# Bilan du pilote\n\n## Retours\n\n- 9 avis\n- 3 actions\n\n## Suite\n\nLe 22 juin 2027.',
               look: defaultLook(command.input.format),
+              ...(options.native
+                ? {
+                    actualModel: 'test-model',
+                    slides: [
+                      { id: 0, values: ['Ports', 'Comité de pilotage'] },
+                      {
+                        id: 4,
+                        values: [
+                          'Budget',
+                          'Port',
+                          'Dépenses',
+                          'Écart',
+                          'Brest',
+                          '1 270 €',
+                          '−2,4 %',
+                          'Lorient',
+                          '930 €',
+                          '+4,1 %',
+                        ],
+                      },
+                    ],
+                  }
+                : {}),
             },
           }
         : command.action === 'save'
@@ -111,6 +134,7 @@ for (const [format, label] of [
       buffer: bytes,
     });
     await expect(page.locator('.pres-extract')).toBeVisible();
+    if (format === 'pptx') await choose(page, 'Adaptation libre');
     await source(page).setInputFiles({ ...sampleSource, name: 'source.md' });
     await expect(page.getByText('source.md', { exact: true })).toBeVisible();
     expect(messages).toEqual([]);
@@ -134,6 +158,8 @@ for (const [format, label] of [
       .getByLabel('Contenu du brouillon')
       .fill('# Version modifiée\n\n## Retours\n\n9 avis.');
     await choose(page, 'Aperçu');
+    if (format === 'pptx')
+      await page.getByLabel('J’ai vérifié le contenu et la mise en page').check();
     await choose(page, 'Enregistrer en .' + format);
     await expect(page.getByText('Fichier enregistré.', { exact: true })).toBeVisible();
     const saved = messages[1].command;
@@ -296,6 +322,7 @@ test('PowerPoint applique une disposition locale par diapositive, avec et sans i
     mimeType: 'application/octet-stream',
   });
   await expect(page.locator('.pres-analysis')).toContainText('Chiffres clés');
+  await choose(page, 'Adaptation libre');
   await expect(page.locator('.pres-native>.pres-sheet img')).toHaveCount(1);
   await prompt(page).fill('Deux pages pour le comité.');
   await generate(page).click();
@@ -329,6 +356,7 @@ test('PowerPoint applique une disposition locale par diapositive, avec et sans i
   expect(
     await page.locator('.pres').evaluate((el) => el.scrollWidth - el.clientWidth),
   ).toBeLessThanOrEqual(1);
+  await page.getByLabel('J’ai vérifié le contenu et la mise en page').check();
   await choose(page, 'Enregistrer en .pptx');
   await expect(page.getByText('Fichier enregistré.', { exact: true })).toBeVisible();
   expect(messages[1].command).toMatchObject({
@@ -369,4 +397,79 @@ test('Word conserve le modèle avec la bonne version et retire le papier à en-t
   expect(messages[3].command).toMatchObject({
     office: { scope: 'full', reference: { artwork: true, data: bytes.toString('base64') } },
   });
+});
+
+test('PowerPoint vérifie les cellules de la page choisie et redemande une validation après édition', async ({
+  page,
+}, info) => {
+  const messages = await open(page, { native: true });
+  await choose(page, 'PowerPoint');
+  await choose(page, 'Fichier exemple');
+  await refInput(page, 'pptx').setInputFiles({
+    name: 'Secret.pptx',
+    mimeType: 'application/octet-stream',
+    buffer: await brandDeck(true),
+  });
+  await expect(page.getByRole('button', { name: 'Fidèle au modèle' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByLabel('Afficher une page du modèle').selectOption('4');
+  await expect(page.locator('.pres-native>.pres-sheet')).toContainText('INTERNE 22');
+  await choose(page, 'Ajouter cette page');
+  await page.getByLabel('Page à reprendre').selectOption('4');
+  await choose(page, 'Ajouter cette page');
+  await choose(page, 'Ajouter cette page');
+  await choose(page, 'Retirer la page 3');
+  await source(page).setInputFiles({
+    ...sampleSource,
+    buffer: Buffer.from(
+      '|Port|Dépenses|Écart|\n|---|---|---|\n|Brest|1 270 €|−2,4 %|\n|Lorient|920 €|+4,1 %|',
+    ),
+  });
+  await prompt(page).fill('Reprends toutes les données du comité.');
+  await page.locator('.pres-model').fill('selected-model');
+  await generate(page).click();
+  await expect(page.getByText(/modèle utilisé test-model · demandé selected-model/)).toBeVisible();
+  expect(messages[0].command).toMatchObject({
+    input: {
+      model: 'selected-model',
+      composition: { plan: { sequence: [0, 4], frames: [{ page: 1 }, { page: 5 }] } },
+    },
+  });
+  expect(JSON.stringify(messages[0])).not.toMatch(/CONFIDENTIEL|Secret|INTERNE|122642|base64/);
+  const review = page.locator('.pres-review');
+  await expect(review).toContainText('920 €');
+  await expect(review).toContainText('930 €');
+  await expect(review).toContainText('Lignes à comparer (1)');
+  const save = page.getByRole('button', { name: 'Enregistrer en .pptx' });
+  await expect(save).toBeDisabled();
+  await choose(page, 'Diapositive suivante');
+  await choose(page, 'Comparer à l’original');
+  const sheets = page.locator('.pres-native>.pres-sheet');
+  await expect(sheets).toHaveCount(2);
+  await expect(sheets.first()).toContainText('INTERNE');
+  await expect(sheets.last()).toContainText('930 €');
+  await page.locator('.pres-output').screenshot({ path: info.outputPath('controle.png') });
+  await choose(page, 'Modifier les zones');
+  const verify = page.getByLabel('J’ai vérifié le contenu et la mise en page');
+  await verify.check();
+  await expect(save).toBeEnabled();
+  await page.getByLabel('Zone 9 · Tableau 1 · L3 C2').fill('920 €');
+  await expect(save).toBeDisabled();
+  await expect(review).toContainText('Aucun écart');
+  await choose(page, 'Diapositives à intégrer');
+  await expect(page.getByText('Diapositive 1 sur 1')).toBeVisible();
+  await verify.check();
+  await save.click();
+  await expect(page.getByText('Fichier enregistré.', { exact: true })).toBeVisible();
+  expect(messages[1].command).toMatchObject({
+    action: 'save',
+    office: { scope: 'insert' },
+    draft: { content: expect.stringContaining('920 €') },
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(
+    await page.locator('.pres').evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
 });

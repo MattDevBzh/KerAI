@@ -1,3 +1,4 @@
+import { nativeTable } from '../shared/powerPointFrames';
 import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
 import { strToU8, unzipSync, zipSync, type Unzipped } from 'fflate';
 import { posix } from 'node:path';
@@ -113,7 +114,9 @@ export class OfficeWriter {
     );
   }
   /** Keep the artwork and native geometry, never the source paragraphs. */
-  clean(root: Element) {
+  clean(root: Element, tables = false) {
+    for (const frame of all(root, 'graphicFrame'))
+      if (!tables || !nativeTable(frame)) remove(frame);
     removeAll(
       root,
       'hlinkClick',
@@ -126,7 +129,6 @@ export class OfficeWriter {
       'control',
       'controls',
       'contentPart',
-      'graphicFrame',
       'custDataLst',
       'transition',
       'timing',
@@ -185,8 +187,14 @@ export class OfficeWriter {
       'webVideoPr',
     );
     for (const node of [root, ...all(root, '*')]) {
+      const tableStyle =
+        tables && node.namespaceURI === NS.a && node.localName === 'tableStyleId'
+          ? node.textContent?.trim()
+          : undefined;
       for (const sub of Array.from(node.childNodes))
         if ([3, 4, 7, 8].includes(sub.nodeType)) remove(sub);
+      if (tableStyle && /^\{[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\}$/i.test(tableStyle))
+        node.appendChild(node.ownerDocument!.createTextNode(tableStyle));
       for (const key of [
         'descr',
         'title',
