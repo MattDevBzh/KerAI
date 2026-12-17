@@ -25,8 +25,10 @@ const cells = [
   '920 €',
   '+4,1 %',
 ];
-const session = (slides: FilledSlide[]) =>
-  ({ sendAndWait: async () => ({ slides }) }) as unknown as CopilotSession;
+const session = (slides: (FilledSlide & { pairs?: { lead: string; detail: string }[] })[]) =>
+  ({
+    sendAndWait: async () => ({ slides: slides.map((s) => ({ pairs: [], ...s })) }),
+  }) as unknown as CopilotSession;
 const path = 'ppt/slides/slide5.xml';
 async function setup() {
   const files = unzipSync(await brandDeck(true));
@@ -106,6 +108,85 @@ describe('PowerPoint faithful mode', () => {
     );
     expect(all(slide, 'tcPr')).toHaveLength(9);
     expect(strFromU8(result['ppt/slides/slide1.xml'])).toContain('D4EFEA');
+  });
+  it('binds a heading to its own explanation even when PowerPoint stores both headings first', async () => {
+    const { book, input, ref } = await setup();
+    input.composition!.plan = slidePlan(book, 'full', [2]);
+    const payload = JSON.parse(presentationPrompt(input).split('\n').at(-1)!);
+    const frame = payload.composition.plan.frames[0];
+    expect(frame.values).toHaveLength(1);
+    expect(frame.pairs).toMatchObject([
+      { lead: { role: 'heading', group: 1 }, detail: { role: 'text', group: 1 } },
+      { lead: { role: 'heading', group: 2 }, detail: { role: 'text', group: 2 } },
+    ]);
+    const pairs = [
+      { lead: 'Ouvrir', detail: 'Deux équipes supplémentaires' },
+      { lead: 'Former', detail: 'Un atelier par équipe' },
+    ];
+    const draft = await writePresentation(
+      session([{ id: 2, values: ['Décisions'], pairs }]),
+      input,
+    );
+    expect(draft.slides![0].values).toEqual([
+      'Décisions',
+      'Ouvrir',
+      'Former',
+      'Deux équipes supplémentaires',
+      'Un atelier par équipe',
+    ]);
+    const result = unzipSync(templatePowerPoint(draft, 'full', ref));
+    const slide = parseXml(strFromU8(result['ppt/slides/slide1.xml']));
+    const shapes = all(slide, 'sp').filter((s) => first(s, 't')?.textContent);
+    expect(shapes.map((s) => first(s, 't')!.textContent)).toEqual([
+      'Décisions',
+      'Ouvrir',
+      'Deux équipes supplémentaires',
+      'Former',
+      'Un atelier par équipe',
+    ]);
+    for (const [heading, body] of [
+      [1, 2],
+      [3, 4],
+    ])
+      expect(attr(first(shapes[heading], 'off'), 'x')).toEqual(
+        attr(first(shapes[body], 'off'), 'x'),
+      );
+    await expect(
+      writePresentation(
+        session([
+          {
+            id: 2,
+            values: [
+              'Décisions',
+              'Ouvrir',
+              'Deux équipes supplémentaires',
+              'Former',
+              'Un atelier par équipe',
+            ],
+          },
+        ]),
+        input,
+      ),
+    ).rejects.toThrow(/incompatibles/);
+  });
+  it('keeps units in metric boxes, removing only the caption repeated below', async () => {
+    const { book, input } = await setup();
+    input.composition!.plan = slidePlan(book, 'full', [1]);
+    const pairs = [
+      { lead: '16 équipes', detail: 'Équipes engagées' },
+      { lead: '−2,4 %', detail: 'Écart à la cible' },
+      { lead: '8 jours', detail: 'Jours de formation' },
+    ];
+    const draft = await writePresentation(session([{ id: 1, values: ['Pilote'], pairs }]), input);
+    expect(draft.slides![0].values).toEqual([
+      'Pilote',
+      '16',
+      '−2,4 %',
+      '8 jours',
+      'Équipes engagées',
+      'Écart à la cible',
+      'Jours de formation',
+    ]);
   });
   it('rejects unknown pages, mismatched counts, hidden substitutions and adapted frames', async () => {
     const { book, input, ref } = await setup();

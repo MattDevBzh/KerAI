@@ -1,3 +1,4 @@
+import { metricLead } from '../shared/powerPointLayouts';
 import type { CopilotSession } from '@microsoft/copilot-sdk';
 import { z } from 'zod';
 import { presentationDraftSchema } from '../core/presentationSchemas';
@@ -5,6 +6,7 @@ import {
   defaultLook,
   presentationFonts,
   type PresentationDraft,
+  type SlideFrame,
   type PresentationInput,
 } from '../shared/presentation';
 import { slideText } from '../shared/powerPointFrames';
@@ -28,7 +30,15 @@ const visualSchema = z
 const markdownSchema = z.object({ content: z.string() }).strict();
 const slidesSchema = z
   .object({
-    slides: z.array(z.object({ id: z.number(), values: z.array(z.string()) }).strict()),
+    slides: z.array(
+      z
+        .object({
+          id: z.number(),
+          values: z.array(z.string()),
+          pairs: z.array(z.object({ lead: z.string(), detail: z.string() }).strict()),
+        })
+        .strict(),
+    ),
   })
   .strict();
 const officeSchema = markdownSchema.extend({ look: visualSchema });
@@ -40,18 +50,43 @@ export const presentationSystem = [
   'Si la réponse demande des slides, remplis directement leurs zones en texte brut. Sinon, dans content, écris directement le Markdown final, sans préambule ni bloc de code englobant. Pas de HTML, d’image distante ou de lien inventé.',
 ].join('\n');
 
+// Shape order is often heading A, heading B, detail A, detail B. Ask for
+// explicit pairs so column order and reading order cannot be confused.
+function frameFields({ slots }: SlideFrame) {
+  const values: number[] = [];
+  const pairs: { lead: number; detail: number }[] = [];
+  slots.forEach((s, i) => {
+    if (!s.group) values.push(i);
+    else if (s.role === 'value' || s.role === 'heading') {
+      const detail = slots.findIndex(
+        (other) => other.group === s.group && (other.role === 'text' || other.role === 'label'),
+      );
+      if (detail >= 0) pairs.push({ lead: i, detail });
+    }
+  });
+  return { values, pairs };
+}
+function providerFrame(frame: SlideFrame) {
+  const { slots, ...meta } = frame;
+  const { values, pairs } = frameFields(frame);
+  return {
+    ...meta,
+    values: values.map((i) => slots[i]),
+    pairs: pairs.map(({ lead, detail }) => ({ lead: slots[lead], detail: slots[detail] })),
+  };
+}
 export function presentationPrompt(input: PresentationInput) {
   const guidance = input.composition?.plan
     ? [
-        'Compose des diapositives PowerPoint en remplissant les zones natives décrites par composition.plan. Ne produis que slides, chaque entrée contient id et values.',
+        'Compose des diapositives PowerPoint en remplissant les zones natives décrites par composition.plan. Ne produis que slides, chaque entrée contient id, values et pairs.',
         'Si sequence est renseignée, suis exactement les identifiants dans cet ordre, répétitions comprises, une page par entrée. Sinon sélectionne les frames les plus adaptées en respectant le nombre de diapositives demandé et les éventuels numéros de page source (page). Réutilise les dispositions autant que nécessaire pour reprendre toutes les données.',
         input.composition.scope === 'insert'
           ? 'Extrait à intégrer sans couverture, sommaire ni pagination.'
           : 'Présentation complète. Si disponible, commence par une couverture puis construis un fil logique.',
-        'Pour chaque slide, reprends son id de frame. Donne EXACTEMENT une chaîne de texte brut par slot dans le même ordre, y compris les chaînes vides. Aucun Markdown ni balisage. box indique x, y, largeur, hauteur en pourcentage. capacity est la cible en caractères, espaces inclus. Évite les débordements. Titres précis et courts.',
-        'Les zones de même group sont liées, même si non contiguës. value accueille un chiffre et son unité, label son libellé complet, heading un intertitre puis text le détail. cell indique numéro de tableau, ligne et colonne (à partir de 1). Renseigne les en-têtes et les cellules ligne par ligne sans permuter les associations.',
+        'Pour chaque slide, reprends son id de frame. Reproduis exactement ses deux listes values et pairs dans leur ordre, même vides. Dans values, remplace chaque zone indépendante par une chaîne. Dans pairs, renvoie un objet {lead, detail} par bloc, avec deux chaînes de texte brut. Ne répète jamais ces paires dans values. Aucun Markdown ni balisage. box indique x, y, largeur, hauteur en pourcentage. capacity est la cible en caractères, espaces inclus. Évite les débordements. Titres précis et courts.',
+        'Chaque paire forme une seule colonne. Si lead a le rôle value, mets le nombre seul avec son signe et son éventuelle unité de mesure dans lead. Exemple numérique, lead « 16 » et detail « Équipes engagées ». Garde % ou € avec leur nombre. Réserve tous les noms et qualificatifs à detail. Pour heading, écris un intertitre bref dans lead et son explication dans detail. Traite le même sujet dans les deux champs. cell indique numéro de tableau, ligne et colonne (à partir de 1). Renseigne les en-têtes et les cellules ligne par ligne sans permuter les associations.',
         'Sauf résumé explicitement demandé, reprends chaque point et chaque ligne de tableau des données. Garde les noms propres, réserves, signes, unités, chiffres, dates et échéances exacts. Respecte la distinction entre réel, prévision et décision à prendre. Pas de remplissage artificiel. Si le format est imposé et trop court, privilégie les faits sans tronquer une phrase.',
-      ].join('\\n')
+      ].join('\n')
     : input.format === 'md'
       ? 'Reproduis la hiérarchie et le rythme des blocs du modèle si fournis, en adaptant leur nombre au contenu. Utilise du Markdown lisible.'
       : [
@@ -79,7 +114,15 @@ export function presentationPrompt(input: PresentationInput) {
       prompt: input.prompt,
       consignesVisuelles: input.instructions,
       structure: input.structure,
-      composition: input.composition,
+      composition: input.composition?.plan
+        ? {
+            scope: input.composition.scope,
+            plan: {
+              sequence: input.composition.plan.sequence,
+              frames: input.composition.plan.frames.map(providerFrame),
+            },
+          }
+        : input.composition,
       source: input.source,
     }),
   ].join('\n');
@@ -92,21 +135,36 @@ export async function writePresentation(
   const plan = input.composition?.plan;
   if (plan) {
     const frames = new Map(plan.frames.map((f) => [f.id, f]));
-    const { slides } = await session.sendAndWait({ prompt }, slidesSchema, 150_000);
-    if (
-      !slides.length ||
-      (plan.sequence.length && slides.length !== plan.sequence.length) ||
-      slides.some(
-        ({ id, values }, i) =>
-          !frames.has(id) ||
-          (plan.sequence.length && plan.sequence[i] !== id) ||
-          values.length !== frames.get(id)?.slots.length ||
-          !values.some((v) => v.trim()),
-      )
-    )
-      throw new Error(
+    const response = await session.sendAndWait({ prompt }, slidesSchema, 150_000);
+    const incompatible = () =>
+      new Error(
         'Copilot a renvoyé des zones incompatibles avec les pages du modèle. Choisis une séquence plus courte ou relance la génération.',
       );
+    if (
+      !response.slides.length ||
+      (plan.sequence.length && response.slides.length !== plan.sequence.length)
+    )
+      throw incompatible();
+    const slides = response.slides.map(({ id, values, pairs }, i) => {
+      const frame = frames.get(id);
+      if (!frame || (plan.sequence.length && plan.sequence[i] !== id)) throw incompatible();
+      const fields = frameFields(frame);
+      if (values.length !== fields.values.length || pairs.length !== fields.pairs.length)
+        throw incompatible();
+      const filled = new Map<number, string>();
+      fields.values.forEach((index, k) => filled.set(index, values[k]));
+      fields.pairs.forEach(({ lead, detail }, k) => {
+        const value = pairs[k].lead;
+        filled.set(
+          lead,
+          frame.slots[lead].role === 'value' ? metricLead(value, pairs[k].detail) : value,
+        );
+        filled.set(detail, pairs[k].detail);
+      });
+      if (filled.size !== frame.slots.length || ![...filled.values()].some((v) => v.trim()))
+        throw incompatible();
+      return { id, values: frame.slots.map((_, k) => filled.get(k)!) };
+    });
     const result = presentationDraftSchema.safeParse({
       slides,
       content: slideText(slides, (id) => frames.get(id)?.kind === 'cover'),

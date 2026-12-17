@@ -497,6 +497,18 @@ function metricParts(text: string) {
     .replace(/\s+[:–—]\s+(?=\p{Ll})/u, ' ');
   return { value, label };
 }
+// Copilot may repeat the caption in the large number box. Only remove
+// literal repetitions, retaining the sign and measurement unit.
+export function metricLead(lead: string, detail: string) {
+  const parts = metricParts(lead.trim());
+  if (!parts?.label || !/^[\p{L}][\p{L} \-]+$/u.test(parts.label)) return lead;
+  const label = parts.label.toLowerCase(),
+    caption = detail.trim().toLowerCase();
+  return caption === label ||
+    (caption.startsWith(label) && /^[\s,.:;–—-]/.test(caption.slice(label.length)))
+    ? parts.value
+    : lead;
+}
 export function planSlides(
   draft: PresentationDraft,
   scope: OutputScope,
