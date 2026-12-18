@@ -96,3 +96,100 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  publish:
+    # Only the explicit release commit may publish these builds. Normal pushes, forks,
+    # pull requests and test dispatches retain their read-only validation behaviour.
+    if: >-
+      github.repository == 'MattDevBzh/KerAI' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: KerAI v2.12.0')
+    needs: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Match the release to the checked-out version
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git log -1 --format=%s)" = "release: KerAI v$version"
+          test -s "docs/releases/v$version.md"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kerai-desktop-*
+          path: ${{ runner.temp }}/native
+      - name: Assemble verified installers, update feeds and extension
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm run package
+          python3 scripts/verify-vsix.py --match-build
+          native="$RUNNER_TEMP/native"
+          output="$RUNNER_TEMP/kerai"
+          mkdir "$output"
+          for target in win-x64 mac-arm64 mac-x64; do
+            dir="$native/kerai-desktop-$target"
+            (cd "$dir" && sha256sum -c SHA256SUMS)
+            jq -e --arg v "$VERSION" --arg s "$GITHUB_SHA" '.version == $v and .sourceCommit == $s' "$dir/BUILD.json"
+            cp "$dir/KerAI-$VERSION-$target."* "$output/"
+          done
+          jq -s '.' "$native"/kerai-desktop-{win-x64,mac-arm64,mac-x64}/BUILD.json > "$output/BUILD.json"
+          cp "$native/kerai-desktop-win-x64/UPDATE-TEST.json" "$output/"
+          jq -e --arg v "$VERSION" --arg s "$GITHUB_SHA" '.version == $v and .sourceCommit == $s and .installed and .autoRelaunched and .alreadyCurrent and .restoredTabs == 2' "$output/UPDATE-TEST.json"
+          node scripts/merge-desktop-updates.mjs "$VERSION" "$output" "$native"/kerai-desktop-{win-x64,mac-arm64,mac-x64}
+          cp "releases/feature-studio-$VERSION.vsix" resources/feature-studio.ico "$output/"
+          for suffix in win-x64.exe win-x64.zip mac-arm64.dmg mac-arm64.zip mac-x64.dmg mac-x64.zip; do
+            test -s "$output/KerAI-$VERSION-$suffix"
+          done
+      - name: Require successful CI for this exact push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..150}; do
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0]')"
+            if [[ "$(jq -r '.status' <<<"$run")" == completed ]]; then
+              jq -e --arg s "$GITHUB_SHA" '.head_sha == $s and .conclusion == "success"' <<<"$run"
+              jq --arg desktop "$GITHUB_RUN_ID" '{sourceCommit:.head_sha,ci:.html_url,conclusion,desktopRun:$desktop}' <<<"$run" > "$RUNNER_TEMP/kerai/VALIDATION.json"
+              exit 0
+            fi
+            sleep 18
+          done
+          exit 1
+      - name: Verify the uploaded draft and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check_head() {
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          }
+          tag="v$VERSION"
+          output="$RUNNER_TEMP/kerai"
+          (cd "$output" && sha256sum -- * > SHA256SUMS)
+          check_head
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" |
+            jq -e --arg ref "refs/tags/$tag" --arg s "$GITHUB_SHA" 'all(.[] | select(.ref == $ref); .object.sha == $s)'
+          if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/release.json" 2>/dev/null; then
+            jq -e --arg s "$GITHUB_SHA" '.isDraft and .targetCommitish == $s' "$RUNNER_TEMP/release.json"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "KerAI $tag — Fil et Atelier" --notes-file "docs/releases/$tag.md"
+          fi
+          gh release upload "$tag" "$output"/* --clobber
+          mkdir -p "$RUNNER_TEMP/downloaded"
+          gh release download "$tag" --dir "$RUNNER_TEMP/downloaded"
+          cmp "$output/SHA256SUMS" "$RUNNER_TEMP/downloaded/SHA256SUMS"
+          (cd "$RUNNER_TEMP/downloaded" && sha256sum -c SHA256SUMS)
+          check_head
+          gh release edit "$tag" --draft=false --latest
