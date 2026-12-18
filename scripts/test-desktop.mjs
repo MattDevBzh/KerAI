@@ -620,6 +620,13 @@ try {
   });
   assert.equal(workstationStarted.error, undefined);
   assert.equal(workstationStarted.snapshot.services[0].status, 'running');
+  // A started process may not have flushed its first line yet. Wait for stdout
+  // before requesting the single, immutable diagnostic export.
+  await expect
+    .poll(async () => (await workstation({ action: 'logs', id: 'native-service' })).logs, {
+      timeout: 10_000,
+    })
+    .toContain('native workstation ready');
   const workstationLogs = await workstation({
     action: 'logs',
     id: 'native-service',

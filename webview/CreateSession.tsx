@@ -231,7 +231,7 @@ function CreateForm({
     imageDraft.loading;
   return (
     <Modal
-      title={fil && !origin ? 'Sur quoi veux-tu travailler ?' : 'Nouvelle session'}
+      title={fil && !origin ? 'Sur quoi veux-tu travailler\u202f?' : 'Nouvelle session'}
       subtitle={
         origin
           ? 'Relisez le besoin, les critères et l’équipe avant de créer la session.'

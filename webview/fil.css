@@ -511,6 +511,10 @@ html[data-interface='fil'] {
   & .modal:has(.fil-create) .modal-heading h2 {
     font-size: clamp(23px, 2.4vw, 30px);
     letter-spacing: -1px;
+    text-wrap: balance;
+    @media (max-width: 480px) {
+      font-size: clamp(20px, 5.3vw, 23px);
+    }
   }
   & .modal:has(.fil-create) .modal-heading .icon-button {
     position: absolute;

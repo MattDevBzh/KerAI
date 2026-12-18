@@ -149,6 +149,9 @@ describe('global workstation', () => {
     const started = await f.call({ action: 'service', id: 'api', operation: 'start' });
     expect(started.error).toBeUndefined();
     expect(started.snapshot?.services[0].status).toBe('running');
+    await expect
+      .poll(async () => (await f.call({ action: 'logs', id: 'api' })).logs, { timeout: 5000 })
+      .toContain('$(touch ');
     const logs = await f.call({ action: 'logs', id: 'api', diagnostic: true });
     expect(await readFile(logs.logPath!, 'utf8')).toContain('$(touch ');
     await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
