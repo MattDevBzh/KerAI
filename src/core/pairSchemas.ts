@@ -38,6 +38,13 @@ export const pairResultSchema = z
     decisions: z.array(z.string().trim().min(1).max(4000)).max(50).default([]),
   })
   .strict();
+export const chatAccessSchema = z
+  .object({
+    skillIds: z.array(id).max(512),
+    mcpServerIds: z.array(id).max(256),
+  })
+  .strict();
+
 export const pairActionSchema = z
   .object({
     type: z.literal('pairAction'),
@@ -45,6 +52,9 @@ export const pairActionSchema = z
     stepId: id,
     attemptId: id,
     requestId: z.string().uuid(),
+    delegateId: id.optional(),
+    delegateOnly: z.boolean().optional(),
+    chatAccess: chatAccessSchema.optional(),
     expectedVersion: z.number().int().nonnegative(),
     action: z.enum([
       'message',
@@ -144,6 +154,7 @@ export function createPairStateSchema(settings: z.ZodType<StudioSettings>) {
         z.object({
           citations: z.array(nativeCitationSchema).max(1000).optional(),
           id: z.string(),
+          delegateStepId: id.optional(),
           role: z.enum(['user', 'assistant', 'system']),
           content: z.string(),
           images: imagesSchema.optional(),

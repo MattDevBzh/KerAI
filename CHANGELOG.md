@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.13.0 — Chat de travail
+
+- Lance **Nouveau chat** dans Fil pour travailler sur le projet avec un seul agent Copilot, les skills choisies et les connexions MCP sélectionnées.
+- Invite un renfort de l’Atelier pour un message ou après la réponse de l’agent principal. Son rapport rejoint le même fil.
+- Poursuis en équipe en conservant l’historique et les fichiers. [Installation et fonctionnement](docs/releases/v2.13.0.md).
+
 ## 2.12.0 — Fil et Atelier
 
 - Crée une session avec une équipe de l’Atelier et garde son parcours à portée de main.

@@ -17,6 +17,7 @@ import { dashboardMessageVariants } from '../core/dashboardSchemas';
 import { devOpsMessageVariants, devOpsMessageSchema } from '../core/devopsSchemas';
 import { discussionMessageVariants, discussionFeaturePlanSchema } from '../core/discussionSchemas';
 import { z } from 'zod';
+import { chatAccessSchema } from '../core/pairSchemas';
 import { SESSION_MODULE_IDS } from '../shared/sessionLayout';
 import { observationOptionsSchema } from '../core/observationSchemas';
 import { settingsSchema } from '../core/store';
@@ -278,9 +279,14 @@ export const messageSchema = z.discriminatedUnion('type', [
         .strict()
         .optional(),
       smallChange: z.boolean().optional(),
+      workChat: chatAccessSchema.optional(),
       gitChoice: sessionGitChoiceSchema.optional(),
       start: z
-        .object({ pair: z.boolean(), progression: z.enum(['guided', 'balanced']) })
+        .object({
+          delegateId: id.optional(),
+          pair: z.boolean(),
+          progression: z.enum(['guided', 'balanced']),
+        })
         .strict()
         .optional(),
       reviewTarget: reviewTargetSchema.optional(),

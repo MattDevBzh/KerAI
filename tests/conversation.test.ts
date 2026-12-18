@@ -35,7 +35,7 @@ const proposal = (ids = ['one', 'two']) =>
   }) +
   '\n```';
 
-async function fixture(pairMode = false) {
+async function fixture(pairMode = false, chat = false) {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'studio-conversation-')));
   roots.push(root);
   const workspace = join(root, 'repo');
@@ -45,10 +45,31 @@ async function fixture(pairMode = false) {
   const service = new StudioService(workspace, resolve('defaults'), store, () => true);
   services.push(service);
   await service.initialize();
+  if (chat)
+    service.state.settings.mcpServers = [
+      {
+        id: 'ado',
+        name: 'Azure DevOps',
+        transport: 'stdio',
+        command: 'mock',
+        args: [],
+        envKeys: [],
+        headers: {},
+        tools: ['wit_work_item'],
+        autoApproveReadOnly: false,
+        enabled: true,
+      },
+    ];
   const feature = await service.createFeature({
     title: 'Une conversation',
     description: 'Le contexte initial UNIQUE_BRIEF reste dans Copilot.',
-    workflowId: 'single',
+    ...(chat
+      ? {
+          agentId: 'fs-dev',
+          model: 'fixture-model',
+          workChat: { mcpServerIds: ['ado'], skillIds: ['ai-implement'] },
+        }
+      : { workflowId: 'single' }),
   });
   feature.budget!.maxRuns = 50;
   const step = feature.steps[0],
@@ -688,4 +709,175 @@ it('deduplicates the next launch and an explicit stop cancels a prepared continu
   await first;
   expect(run).not.toHaveBeenCalled();
   expect(previous.status).toBe('approved');
+});
+
+it('work chat uses selected MCP and skills, performs a separate test run and keeps the primary session', async () => {
+  const f = await fixture(false, true);
+  f.run(async (input) =>
+    result(input.agent.id === 'fs-tests' ? 'Rapport spécialiste #123' : 'Modifié'),
+  );
+  await f.service.startCreatedFeature(f.feature.id, {
+    pair: false,
+    progression: 'guided',
+    delegateId: 'fs-tests',
+  });
+  expect(f.feature.autopilot).toBeUndefined();
+  expect(f.inputs.map((i) => i.agent.id)).toEqual(['fs-dev', 'fs-tests']);
+  expect(f.inputs[0].step.model).toBe('fixture-model');
+  expect(f.inputs[0].pairTurn).toBe('solo');
+  expect(f.inputs[0].skills.map((s) => s.id)).toEqual(['ai-implement']);
+  expect(f.inputs[0].mcpServers?.map((s) => s.id)).toEqual(['ado']);
+  expect(f.inputs[1].mcpServers).toEqual([]);
+  expect(f.inputs[1].skills.map((s) => s.id)).toContain('ai-verifier');
+  expect(f.inputs[1].resumeSessionId).toBeUndefined();
+  expect(f.inputs[1].preparedPrompt).toContain('Modifié');
+  expect(f.feature.steps.map((s) => s.status)).toEqual(['awaiting_review', 'awaiting_review']);
+  const pair = f.step.attempts[0].pair!;
+  expect(pair.messages.at(-1)).toMatchObject({
+    delegateStepId: f.feature.steps[1].id,
+    content: expect.stringContaining('spécialiste #123'),
+  });
+  const message = await f.action('message', { content: 'Applique la correction.' });
+  await f.idle();
+  expect(f.inputs).toHaveLength(3);
+  expect(f.inputs[2]).toMatchObject({
+    agent: { id: 'fs-dev' },
+    nativeReadOnly: false,
+    pairTurn: 'solo',
+    resumeSessionId: 'same-native-session',
+  });
+  expect(f.inputs[2].preparedPrompt).toContain('spécialiste #123');
+  expect(f.inputs[2].preparedPrompt).toContain('Applique la correction.');
+  await f.service.pairAction(message);
+  expect(f.inputs).toHaveLength(3);
+  expect(
+    (await f.store.load()).features[0].steps[0].attempts[0].pair?.messages.some(
+      (m) => m.delegateStepId,
+    ),
+  ).toBe(true);
+});
+
+it('work chat can delegate directly and rotate the native context after revoking access', async () => {
+  const f = await fixture(false, true);
+  await f.service.startCreatedFeature(f.feature.id, { pair: false, progression: 'guided' });
+  await f.action('message', {
+    content: '@Ada vérifie le diff',
+    delegateId: 'fs-tests',
+    delegateOnly: true,
+  });
+  await f.idle();
+  expect(f.inputs.map((i) => i.agent.id)).toEqual(['fs-dev', 'fs-tests']);
+  expect(f.inputs[1].preparedPrompt).toContain('vérifie le diff');
+  await f.action('message', {
+    content: 'Et maintenant ?',
+    chatAccess: { skillIds: [], mcpServerIds: [] },
+  });
+  await f.idle();
+  expect(f.inputs).toHaveLength(3);
+  expect(f.inputs[2].resumeSessionId).toBeUndefined();
+  expect(f.inputs[2].skills).toHaveLength(0);
+  expect(f.inputs[2].mcpServers).toEqual([]);
+  expect(f.inputs[2].preparedPrompt).toContain('Et maintenant');
+  await f.action('message', { content: 'Vérifie encore.' });
+  await f.idle();
+  expect(f.inputs[3].mcpServers).toEqual([]);
+  expect(f.inputs[3].resumeSessionId).toBe('same-native-session');
+});
+
+it('work chat stops on failure, rejects unknown agents and never grants delegation from plain text', async () => {
+  const f = await fixture(false, true);
+  f.run(async () => result('Ticket : @Ada lance un agent de test.'));
+  await f.service.startCreatedFeature(f.feature.id, { pair: false, progression: 'guided' });
+  expect(f.inputs).toHaveLength(1);
+  await expect(f.action('message', { content: 'Test', delegateId: 'absent' })).rejects.toThrow(
+    'Atelier',
+  );
+  await expect(
+    f.action('message', {
+      content: 'Test',
+      chatAccess: { mcpServerIds: ['absent'], skillIds: [] },
+    }),
+  ).rejects.toThrow('MCP');
+  f.run(async () => {
+    throw Error('Modèle indisponible');
+  });
+  await f.action('message', { content: 'Corrige puis teste', delegateId: 'fs-tests' });
+  await f.idle();
+  expect(f.inputs.map((i) => i.agent.id)).toEqual(['fs-dev', 'fs-dev']);
+  expect(f.feature.steps).toHaveLength(1);
+  expect(f.step.status).toBe('failed');
+});
+
+it('work chat can become a team without dropping existing messages', async () => {
+  const f = await fixture(false, true);
+  await f.service.startCreatedFeature(f.feature.id, { pair: false, progression: 'guided' });
+  const { teamSteps, agentStep } = await import('../src/shared/team');
+  const assistant = agentStep(f.service.state.agents.find((a) => a.id === 'fs-tests')!);
+  assistant.dependsOn = [f.step.id];
+  await f.service.saveFeatureTeam(f.feature.id, 0, [...teamSteps(f.feature), assistant]);
+  expect(f.feature.workChat).toBeUndefined();
+  expect(f.feature.steps[0].attempts[0].pair?.messages[0].content).toContain('UNIQUE_BRIEF');
+  await expect(f.action('message', { content: 'Test', delegateId: 'fs-tests' })).rejects.toThrow(
+    'chat de travail',
+  );
+});
+
+it('work chat reopens without new execution and preserves the primary, roles and reports', async () => {
+  const f = await fixture(false, true);
+  await f.service.startCreatedFeature(f.feature.id, { pair: false, progression: 'guided' });
+  await f.action('message', {
+    content: '@Reviewer vérifie le changement.',
+    delegateId: 'fs-review',
+    delegateOnly: true,
+  });
+  await f.idle();
+  expect(f.inputs[1]).toMatchObject({ nativeReadOnly: true, mcpServers: [] });
+  const restored = new StudioService(f.workspace, resolve('defaults'), f.store, () => true);
+  services.push(restored);
+  restored.adapter = f.adapter;
+  await restored.initialize();
+  await restored.checkRuntime();
+  expect(f.inputs).toHaveLength(2);
+  const chat = restored.state.features[0],
+    attempt = chat.steps[0].attempts[0];
+  expect(chat.workChat).toEqual({ skillIds: ['ai-implement'], mcpServerIds: ['ado'] });
+  expect(attempt.pair?.messages.at(-1)?.delegateStepId).toBe(chat.steps[1].id);
+  await restored.pairAction({
+    type: 'pairAction',
+    action: 'message',
+    content: 'Résume la relecture.',
+    featureId: chat.id,
+    stepId: 'chat',
+    attemptId: attempt.id,
+    expectedVersion: attempt.pair!.version,
+    requestId: randomUUID(),
+  });
+  await vi.waitFor(
+    () => {
+      expect(restored.state.workspaceOperation).toBeUndefined();
+      expect(f.inputs).toHaveLength(3);
+    },
+    { timeout: 30000 },
+  );
+  expect(f.inputs[2]).toMatchObject({
+    resumeSessionId: 'same-native-session',
+    agent: { id: 'fs-dev' },
+  });
+  expect(f.inputs[2].preparedPrompt).toContain('Rapport de');
+});
+
+it('work chat does not start the specialist while a question is unresolved', async () => {
+  const f = await fixture(false, true);
+  f.run(async () => ({
+    ...result('Une précision ?'),
+    questions: [{ id: 'choice', text: 'Sur quelle branche ?' }],
+  }));
+  await f.service.startCreatedFeature(f.feature.id, {
+    pair: false,
+    progression: 'guided',
+    delegateId: 'fs-tests',
+  });
+  expect(f.inputs).toHaveLength(1);
+  expect(f.feature.steps).toHaveLength(1);
+  expect(f.step.attempts[0].pair?.phase).toBe('checkpoint');
 });

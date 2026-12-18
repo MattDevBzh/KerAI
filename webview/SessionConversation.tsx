@@ -1,3 +1,5 @@
+import { ChatTools, useChatRecipient } from './WorkChat';
+import { chatName, isMainChat, type ChatAccess } from '../src/shared/workChat';
 import { useFil, FilDisclosure } from './FilPreferences';
 import { sessionView, saveSessionView } from './bridge';
 import { TaskConversationHistory } from './TaskConversationHistory';
@@ -70,6 +72,15 @@ export function SessionConversation({
     !state.workspace.trusted;
   const mode = pair.requestedMode ?? pair.mode;
   const [draft, setDraft] = useState(() => savedPairDraft(attempt.id));
+  const chat = isMainChat(feature, step) && pair.origin === 'solo' && mode === 'solo';
+  const helper = chat
+    ? feature.steps.find((s) => s.id !== step.id && s.status === 'running')
+    : undefined;
+  const recipient = useChatRecipient(state.agents, step.agentId, draft);
+  const [access, setAccess] = useState<ChatAccess>();
+  const changed = Boolean(access && JSON.stringify(access) !== JSON.stringify(feature.workChat));
+  const chatBusy = chat && Boolean(pair.busy || helper || state.workspaceOperation);
+  const direct = recipient.direct && !changed && !selection && !imageDraft.images.length;
   const [preferences, setPreferences] = useState(pair.preferences);
   const [pending, setPending] = useState<string>();
   const [error, setError] = useState('');
@@ -81,7 +92,7 @@ export function SessionConversation({
   const feed = useRef<HTMLDivElement>(null),
     follow = useRef(sessionView(attempt.id)?.follow ?? true);
   const requests = (state.humanRequests ?? []).filter(
-    (r) => r.featureId === feature.id && r.stepId === step.id,
+    (r) => r.featureId === feature.id && (r.stepId === step.id || r.stepId === helper?.id),
   );
   const unanswered = attempt.questions.filter(
     (q) => !attempt.answers[q.id]?.trim() && !requests.some((r) => r.id === q.id),
@@ -115,6 +126,8 @@ export function SessionConversation({
         setError(message.error ?? '');
         if (!message.error && sent.current.draft === draftRef.current) {
           setDraft('');
+          recipient.reset();
+          setAccess(undefined);
           imageDraft.setImages([]);
           setSelection(undefined);
           savePairDraft(attempt.id, '');
@@ -135,6 +148,7 @@ export function SessionConversation({
     if (follow.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight;
   }, [latestMessage?.content, pair.messages.length, attempt.nativeActivity?.length]);
   const act = (action: PairAction['action'], content?: string, messageId?: string) => {
+    if (action === 'message' && chatBusy) return;
     const stopping = action === 'pause' || action === 'redirect';
     if (locked || (stopping ? stopPending : pending || imageDraft.loading)) return;
     const id = crypto.randomUUID();
@@ -154,6 +168,10 @@ export function SessionConversation({
       expectedVersion: pair.version,
       requestId: id,
       action,
+      ...(action === 'message' && chat && recipient.agent
+        ? { delegateId: recipient.agent.id, delegateOnly: direct }
+        : {}),
+      ...(action === 'message' && chat && changed ? { chatAccess: access } : {}),
       ...(action === 'message' && selection ? { selection } : {}),
       ...(action === 'message' && imageDraft.images.length ? { images: imageDraft.images } : {}),
       ...(content?.trim() ? { content: content.trim() } : {}),
@@ -209,15 +227,17 @@ export function SessionConversation({
     ) : (
       <article
         key={entry.id}
-        className={`conversation-message ${entry.message.role} ${entry.message.kind === 'reasoning' || entry.message.role === 'system' ? 'technical' : ''}`}
+        className={`conversation-message ${entry.message.role} ${entry.message.delegateStepId ? 'chat-report' : entry.message.kind === 'reasoning' || entry.message.role === 'system' ? 'technical' : ''}`}
       >
         <div className="conversation-message-meta">
           <strong>
-            {entry.message.role === 'user'
-              ? 'Toi'
-              : entry.message.role === 'system'
-                ? 'Suivi du travail'
-                : (attempt.agentName ?? pair.snapshot.agent.name)}
+            {entry.message.delegateStepId
+              ? 'Renfort de l’Atelier'
+              : entry.message.role === 'user'
+                ? 'Toi'
+                : entry.message.role === 'system'
+                  ? 'Suivi du travail'
+                  : (attempt.agentName ?? pair.snapshot.agent.name)}
           </strong>
           <time dateTime={entry.at}>
             {new Date(entry.at).toLocaleTimeString('fr-FR', {
@@ -326,7 +346,7 @@ export function SessionConversation({
     const intermediate =
       entry.kind === 'tool' ||
       entry.message.kind === 'reasoning' ||
-      entry.message.role === 'system';
+      (entry.message.role === 'system' && !entry.message.delegateStepId);
     const previous = groups.at(-1);
     if (intermediate && previous?.intermediate) previous.entries.push(entry);
     else groups.push({ id: `${entry.kind}:${entry.id}`, intermediate, entries: [entry] });
@@ -338,9 +358,11 @@ export function SessionConversation({
         <div className="conversation-identity">
           <strong>{attempt.agentName ?? pair.snapshot.agent.name}</strong>
           <span>
-            {step.subplan
-              ? `Orchestrateur · ${step.subplan.mode === 'pair' ? 'Découpage accompagné' : 'Découpage automatique'}`
-              : `${mode === 'pair' ? 'Pair' : 'Solo'} · ${paceLabels[pair.preferences.pace]}`}
+            {chat
+              ? 'Chat de travail'
+              : step.subplan
+                ? `Orchestrateur · ${step.subplan.mode === 'pair' ? 'Découpage accompagné' : 'Découpage automatique'}`
+                : `${mode === 'pair' ? 'Pair' : 'Solo'} · ${paceLabels[pair.preferences.pace]}`}
           </span>
           <small>
             {feature.execution &&
@@ -349,7 +371,7 @@ export function SessionConversation({
         </div>
         {!locked && (
           <div className="conversation-controls">
-            {mode === 'solo' ? (
+            {chat ? null : mode === 'solo' ? (
               <button
                 className="button secondary small"
                 disabled={Boolean(pending)}
@@ -371,6 +393,14 @@ export function SessionConversation({
                 </button>
               )
             )}
+            {helper && (
+              <button
+                className="button secondary small"
+                onClick={() => dispatch({ type: 'cancelRun', featureId: feature.id })}
+              >
+                <Pause size={14} /> Arrêter le renfort
+              </button>
+            )}
             {(pair.busy ||
               (step.subplanState && !step.subplanState.paused && pair.phase !== 'review')) && (
               <button
@@ -385,31 +415,35 @@ export function SessionConversation({
         )}
       </header>
       <div className="conversation-state" role="status">
-        {locked
-          ? historic
-            ? 'Tentative antérieure · consultation'
-            : step.status === 'approved'
-              ? 'Étape validée · conversation conservée en lecture seule'
-              : 'Conversation en lecture seule'
-          : pair.pauseRequested && pair.busy
-            ? 'Arrêt demandé · attends la confirmation avant de modifier les fichiers'
-            : pair.requestedMode
-              ? `Passage en ${pair.requestedMode} demandé · le travail actuel continue jusqu’au point de contrôle`
-              : requests.length
-                ? 'Une réponse de ta part est attendue'
-                : pair.busy
-                  ? pair.turn?.kind === 'work' || pair.turn?.kind === 'solo'
-                    ? 'L’agent travaille'
-                    : 'L’agent examine le contexte et répond'
-                  : pair.phase === 'paused'
-                    ? 'À toi · exécution arrêtée, travail conservé'
-                    : pair.phase === 'interrupted'
-                      ? 'Exécution interrompue · reprise explicite nécessaire'
-                      : pair.phase === 'review'
-                        ? 'Résultat prêt · pose tes questions, demande un ajustement ou relis le livrable'
-                        : pair.phase === 'checkpoint'
-                          ? 'Point de contrôle · à toi de décider de la suite'
-                          : 'Convenons de l’organisation'}
+        {helper
+          ? (helper.attempts.at(-1)?.agentName || helper.name) + ' travaille sur ta demande…'
+          : locked
+            ? historic
+              ? 'Tentative antérieure · consultation'
+              : step.status === 'approved'
+                ? 'Étape validée · conversation conservée en lecture seule'
+                : 'Conversation en lecture seule'
+            : pair.pauseRequested && pair.busy
+              ? 'Arrêt demandé · attends la confirmation avant de modifier les fichiers'
+              : pair.requestedMode
+                ? `Passage en ${pair.requestedMode} demandé · le travail actuel continue jusqu’au point de contrôle`
+                : requests.length
+                  ? 'Une réponse de ta part est attendue'
+                  : pair.busy
+                    ? pair.turn?.kind === 'work' || pair.turn?.kind === 'solo'
+                      ? 'L’agent travaille'
+                      : 'L’agent examine le contexte et répond'
+                    : pair.phase === 'paused'
+                      ? 'À toi · exécution arrêtée, travail conservé'
+                      : pair.phase === 'interrupted'
+                        ? 'Exécution interrompue · reprise explicite nécessaire'
+                        : pair.phase === 'review' && chat
+                          ? 'Prêt pour la suite'
+                          : pair.phase === 'review'
+                            ? 'Résultat prêt · pose tes questions, demande un ajustement ou relis le livrable'
+                            : pair.phase === 'checkpoint'
+                              ? 'Point de contrôle · à toi de décider de la suite'
+                              : 'Convenons de l’organisation'}
       </div>
       <SessionRecovery feature={feature} step={step} attempt={attempt} dispatch={dispatch} />
       <ImageGallery images={feature.images} />
@@ -623,8 +657,15 @@ export function SessionConversation({
           {error || pair.error}
         </p>
       )}
-      {decision}
-      {!locked && !step.subplan && (
+      {chat && decision ? (
+        <details className="chat-approval">
+          <summary>Validation du travail</summary>
+          {decision}
+        </details>
+      ) : (
+        decision
+      )}
+      {!chat && !locked && !step.subplan && (
         <details className="conversation-preferences">
           <summary>
             {paceLabels[pair.preferences.pace]} · Ajuster le rythme et les explications
@@ -648,7 +689,7 @@ export function SessionConversation({
         </details>
       )}
       {!locked &&
-        (mode === 'pair' || canDiscussResult(step.status, pair) ? (
+        (chat || mode === 'pair' || canDiscussResult(step.status, pair) ? (
           <form
             className="conversation-composer"
             onSubmit={(event) => {
@@ -680,7 +721,8 @@ export function SessionConversation({
                 }}
                 onKeyDown={(event) => {
                   if (
-                    (event.ctrlKey || event.metaKey) &&
+                    (event.ctrlKey || event.metaKey || (chat && !event.shiftKey)) &&
+                    !event.nativeEvent.isComposing &&
                     event.key === 'Enter' &&
                     (draft.trim() || imageDraft.images.length || selection)
                   ) {
@@ -728,8 +770,30 @@ export function SessionConversation({
                 </button>
               </aside>
             )}
+            {chat && feature.workChat && (
+              <div className="chat-row">
+                <ChatTools
+                  state={state}
+                  agent={pair.snapshot.agent}
+                  access={access ?? feature.workChat}
+                  change={setAccess}
+                />
+                {recipient.control}
+                {changed && (
+                  <small>
+                    Les nouveaux accès s’appliqueront à l’envoi dans un nouveau contexte Copilot.
+                  </small>
+                )}
+                {recipient.agent && (
+                  <small>
+                    {direct ? 'Intervention directe' : 'Après la réponse'} · Profil du renfort sans
+                    les MCP du chat.
+                  </small>
+                )}
+              </div>
+            )}
             <div className="conversation-composer-actions">
-              {pair.busy && (
+              {pair.busy && !chat && (
                 <button
                   type="button"
                   className="button secondary"
@@ -739,20 +803,26 @@ export function SessionConversation({
                   Arrêter et réorienter
                 </button>
               )}
-              <small hidden={fil && !pair.busy}>
-                {pair.busy
-                  ? 'Le message est conservé et transmis pendant le travail si Copilot l’accepte ; son état reste visible.'
-                  : 'Une question conserve le livrable. Les corrections restent à relire avant validation.'}
+              <small hidden={chat ? !chatBusy : fil && !pair.busy}>
+                {chat
+                  ? 'Tu peux préparer ton prochain message pendant le travail.'
+                  : pair.busy
+                    ? 'Le message est conservé et transmis pendant le travail si Copilot l’accepte ; son état reste visible.'
+                    : 'Une question conserve le livrable. Les corrections restent à relire avant validation.'}
               </small>
               <button
                 className="button primary"
                 disabled={
                   Boolean(pending) ||
+                  chatBusy ||
                   imageDraft.loading ||
                   (!draft.trim() && !imageDraft.images.length && !selection)
                 }
               >
-                <ArrowUp size={15} /> Envoyer
+                <ArrowUp size={15} />{' '}
+                {chat && recipient.agent
+                  ? (direct ? 'Envoyer à ' : 'Envoyer puis ') + chatName(recipient.agent)
+                  : 'Envoyer'}
               </button>
             </div>
           </form>

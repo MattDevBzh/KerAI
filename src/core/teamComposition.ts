@@ -39,6 +39,7 @@ export function reconcileTeam(feature: Feature, steps: WorkflowStep[]): void {
     };
   });
   feature.teamRevision = (feature.teamRevision ?? 0) + 1;
+  delete feature.workChat;
   feature.workflowId = 'custom';
   feature.workflowName = 'Équipe personnalisée';
   feature.updatedAt = new Date().toISOString();

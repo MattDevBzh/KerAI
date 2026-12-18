@@ -309,6 +309,7 @@ export function FeatureDetail({
           blocked={detailDirty}
           editDisabled={
             detailDirty ||
+            (Boolean(feature.workChat) && busy) ||
             Boolean(
               feature.archived ||
                 feature.pendingTeam ||
@@ -576,6 +577,15 @@ export function FeatureDetail({
                         {feature.description.length > 650 && '…'}
                       </p>
                     </div>
+                  )}
+                  {feature.workChat && step.id !== 'chat' && (
+                    <button
+                      className="button secondary small"
+                      onClick={() => selectCard('chat')}
+                      disabled={detailDirty}
+                    >
+                      Revenir au chat principal
+                    </button>
                   )}
                   <StepPanel
                     configureTeam={() => {

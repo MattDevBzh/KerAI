@@ -102,7 +102,7 @@ jobs:
     # pull requests and test dispatches retain their read-only validation behaviour.
     if: >-
       github.repository == 'MattDevBzh/KerAI' && github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: KerAI v2.12.0')
+      github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: KerAI v2.13.0')
     needs: desktop
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -184,7 +184,7 @@ jobs:
           if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/release.json" 2>/dev/null; then
             jq -e --arg s "$GITHUB_SHA" '.isDraft and .targetCommitish == $s' "$RUNNER_TEMP/release.json"
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "KerAI $tag — Fil et Atelier" --notes-file "docs/releases/$tag.md"
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "KerAI $tag — Chat de travail" --notes-file "docs/releases/$tag.md"
           fi
           gh release upload "$tag" "$output"/* --clobber
           mkdir -p "$RUNNER_TEMP/downloaded"

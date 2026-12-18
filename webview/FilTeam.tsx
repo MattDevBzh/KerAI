@@ -118,9 +118,19 @@ export function FilTeam({
           }}
         >
           <Settings2 size={14} />
-          {steps.length ? 'Modifier la suite' : 'Composer mon équipe'}
+          {feature.workChat
+            ? 'Passer en équipe'
+            : steps.length
+              ? 'Modifier la suite'
+              : 'Composer mon équipe'}
         </button>
       </div>
+      {feature.workChat && (
+        <p className="chat-keep">
+          Enregistre une équipe pour continuer en session. Le fil, les fichiers et les interventions
+          restent disponibles.
+        </p>
+      )}
       <nav aria-label="Parcours de l’équipe" className="fil-steps">
         {steps.map((s, i) => {
           const agent = state.agents.find((a) => a.id === s.agentId);

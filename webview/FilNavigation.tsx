@@ -6,6 +6,7 @@ import {
   GitPullRequest,
   Inbox,
   LayoutGrid,
+  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
   RefreshCw,
@@ -63,6 +64,7 @@ export function FilSidebar({
   navigate,
   openSession,
   newSession,
+  newChat,
   tools,
   project,
   busy,
@@ -79,6 +81,7 @@ export function FilSidebar({
   navigate: Navigate;
   openSession: OpenSession;
   newSession: () => void;
+  newChat: () => void;
   tools: (search: boolean) => void;
   project: (id: string) => void;
   busy: boolean;
@@ -122,6 +125,10 @@ export function FilSidebar({
       </button>
       <nav id="navigation-panel" className="fil-rail" aria-label="Navigation principale">
         <div className="fil-shortcuts">
+          <button title="Nouveau chat" aria-label="Nouveau chat" onClick={newChat}>
+            <MessageCircle />
+            <span>Nouveau chat</span>
+          </button>
           <button title="Nouvelle session" aria-label="Nouvelle session" onClick={newSession}>
             <SquarePen />
             <span>Nouvelle session</span>
@@ -224,6 +231,7 @@ export function FilSidebar({
                   aria-label={featureStatus[f.status].label}
                   role="img"
                 />
+                {f.workChat && <MessageCircle size={14} aria-label="Chat de travail" />}
                 <span>{f.title}</span>
               </button>
             ))}

@@ -1,3 +1,5 @@
+import { chatReadOnly, chatName, isMainChat, type ChatAccess } from '../shared/workChat';
+import { chatDelegate, chatWorkflow, checkChatAccess, specialistStep } from './WorkChat';
 import { requiresEditorialApproval } from '../shared/documentation';
 import { StateSnapshots } from '../shared/stateSnapshots';
 import { startupDiagnostics } from './StartupDiagnostics';
@@ -722,13 +724,32 @@ export class StudioService extends EventEmitter {
   }
   async startCreatedFeature(
     featureId: string,
-    options: { pair: boolean; progression: SessionProgression },
+    options: { pair: boolean; progression: SessionProgression; delegateId?: string },
   ): Promise<void> {
     const feature = this.engine.getFeature(featureId);
     if (this.initialStarts.has(featureId) || feature.steps.some((s) => s.attempts.length)) return;
     if (!feature.steps.length) throw Error('Compose une équipe avant de démarrer.');
     this.initialStarts.add(featureId);
     try {
+      if (feature.workChat) {
+        if (options.pair) throw Error('Le chat de travail commence avec un seul agent.');
+        if (options.delegateId) chatDelegate(this.state, feature, options.delegateId);
+        if (this.state.runtime.state !== 'ready') await this.checkRuntime();
+        const launch = sessionLaunch(feature, 'chat', false);
+        const preview = await this.previewRun(featureId, 'chat', '', false, launch);
+        await this.runStep(
+          featureId,
+          'chat',
+          '',
+          false,
+          launch,
+          preview.fingerprint,
+          false,
+          options.delegateId,
+        );
+        return;
+      }
+      if (options.delegateId) throw Error('Ce renfort nécessite un chat de travail.');
       await this.saveAutopilot(featureId, progressionConfig(feature, options.progression));
       if (this.state.runtime.state !== 'ready') await this.checkRuntime();
       if (options.pair) {
@@ -743,6 +764,7 @@ export class StudioService extends EventEmitter {
   }
   async createFeature(input: {
     smallChange?: boolean;
+    workChat?: ChatAccess;
     gitChoice?: import('../shared/gitPreparation').SessionGitChoice;
     reviewTarget?: import('../shared/reviews').ReviewTarget;
     images?: import('../shared/images').ImageAttachment[];
@@ -772,7 +794,27 @@ export class StudioService extends EventEmitter {
         await this.persist();
         return existing;
       }
+      let access: ChatAccess | undefined;
+      if (input.workChat) {
+        if (
+          (input.projects?.length ?? 0) > 1 ||
+          input.workflowId ||
+          input.reviewTarget ||
+          input.team ||
+          input.smallChange ||
+          input.discussionId ||
+          input.missionTarget ||
+          (input.permissionMode && input.permissionMode !== 'manual')
+        )
+          throw Error('Ce chat requiert un agent du projet et des autorisations manuelles.');
+        Object.assign(this.state, await this.registry.load());
+        const agent = this.state.agents.find((a) => a.id === input.agentId);
+        if (!agent) throw Error('Choisis un agent du projet.');
+        access = checkChatAccess(this.state, agent, input.workChat);
+      }
       let workflow = this.state.workflows.find((item) => item.id === input.workflowId);
+      if (access)
+        workflow = chatWorkflow(this.state.agents.find((a) => a.id === input.agentId)!, access);
       if (input.workflowId && !workflow) throw new Error('Workflow inconnu.');
       if (input.agentId && !this.state.agents.some((agent) => agent.id === input.agentId))
         throw new Error('Agent inconnu.');
@@ -865,6 +907,7 @@ export class StudioService extends EventEmitter {
           branch: info.branch,
         },
       );
+      if (access) feature.workChat = access;
       feature.reviewTarget = reviewTarget;
       feature.smallChange =
         input.smallChange === true && feature.workflowId === 'single' && !reviewTarget;
@@ -1517,6 +1560,7 @@ export class StudioService extends EventEmitter {
     resume = false,
     launch?: RunLaunchOptions,
     configurationOnly = false,
+    chatAccess?: ChatAccess,
   ): RunInput {
     const originalFeature = this.engine.getFeature(featureId);
     const originalStep = this.engine.getStep(featureId, stepId);
@@ -1547,8 +1591,14 @@ export class StudioService extends EventEmitter {
         'preview',
       );
     const step = feature.steps.find((item) => item.id === stepId)!;
-    const agent = this.state.agents.find((item) => item.id === step.agentId);
+    let agent = this.state.agents.find((item) => item.id === step.agentId);
     if (!agent) throw new Error('Agent introuvable.');
+    if (isMainChat(feature, step)) {
+      const access = checkChatAccess(this.state, agent, chatAccess ?? feature.workChat!);
+      feature.workChat = access;
+      agent = { ...agent, skills: access.skillIds };
+      step.mcpServerIds = access.mcpServerIds;
+    }
     Object.assign(step, resolveAgentProfile(step, agent));
     const review = isReviewStep(feature, step);
     if (review) step.policy = 'read-only';
@@ -1561,6 +1611,10 @@ export class StudioService extends EventEmitter {
         mcpServerIds: step.mcpServerIds ?? [],
       },
     );
+    if (isMainChat(feature, step)) {
+      selected.mcpServerIds = feature.workChat!.mcpServerIds;
+      selected.contextMode ??= 'relevant';
+    }
     selected.contextMode ??= agent.emptyContextByDefault ? 'empty' : 'relevant';
     selected.navigation = selected.omitNavigation
       ? undefined
@@ -1727,7 +1781,7 @@ export class StudioService extends EventEmitter {
       launch: selected,
     };
     return {
-      nativeReadOnly: review,
+      nativeReadOnly: review || Boolean(feature.workChat && chatReadOnly(agent)),
       devopsProjectKey: this.devopsProjectKey?.(),
       navigation,
       feature,
@@ -1855,12 +1909,23 @@ export class StudioService extends EventEmitter {
     launch?: RunLaunchOptions,
     previewFingerprint?: string,
     automated = false,
+    delegateId?: string,
   ): Promise<void> {
     await this.workspaceAction(
       featureId,
       'Tentative et points de restauration',
-      () =>
-        this.executeRun(featureId, stepId, feedback, resume, launch, previewFingerprint, automated),
+      async () => {
+        await this.executeRun(
+          featureId,
+          stepId,
+          feedback,
+          resume,
+          launch,
+          previewFingerprint,
+          automated,
+        );
+        if (delegateId) await this.runChatDelegate(featureId, stepId, delegateId);
+      },
       automated,
     );
     const attempt = this.engine.getStep(featureId, stepId).attempts.at(-1);
@@ -1892,6 +1957,7 @@ export class StudioService extends EventEmitter {
     previewFingerprint?: string,
     automated = false,
     pairContinuation?: PairTurn,
+    chatAccess?: ChatAccess,
   ): Promise<void> {
     this.assertTrusted();
     if (this.automation && !automated)
@@ -1921,9 +1987,29 @@ export class StudioService extends EventEmitter {
     this.assertTrusted();
     await this.verifyNavigationAnchors(featureId, stepId, launch);
     const continued = pairContinuation ? step.attempts.at(-1) : undefined;
-    const input = pairContinuation
-      ? this.pairInput(featureId, stepId)
-      : this.prepareInput(featureId, stepId, feedback, resume, launch);
+    const currentInput = pairContinuation ? this.pairInput(featureId, stepId) : undefined;
+    const changeAccess = Boolean(
+      currentInput &&
+        chatAccess &&
+        isMainChat(feature, step) &&
+        !isDeepStrictEqual(chatAccess, feature.workChat),
+    );
+    const input = changeAccess
+      ? this.prepareInput(
+          featureId,
+          stepId,
+          '',
+          false,
+          sessionLaunch(feature, stepId, false),
+          false,
+          chatAccess,
+        )
+      : (currentInput ?? this.prepareInput(featureId, stepId, feedback, resume, launch));
+    if (changeAccess) {
+      // A new native context must not replay old tool output or re-use old permissions.
+      input.step.attempts = [];
+      input.attempt.artifact = undefined;
+    }
     if (input.navigation?.selection.allowInteractions)
       this.navigation.assertBrowser(input.navigation.application.id);
     if (usesNativeTools(input) && this.state.runtime.native && !this.state.runtime.native.available)
@@ -1940,7 +2026,7 @@ export class StudioService extends EventEmitter {
         throw new Error(`Le projet ${project.name} doit être sur la branche ${project.branch}.`);
     }
     if (!pairContinuation && !usesNativeTools(input)) await inspectProjectChanges(input);
-    const preview = pairContinuation ? undefined : previewContext(input);
+    const preview = pairContinuation && !changeAccess ? undefined : previewContext(input);
     if (preview?.errors.length) throw new Error(preview.errors.join(' '));
     if (previewFingerprint && previewFingerprint !== preview?.fingerprint)
       throw new Error(
@@ -1964,6 +2050,23 @@ export class StudioService extends EventEmitter {
       throw new Error(
         'Reprends le chat de l’orchestrateur : des sous-tâches sont encore en cours.',
       );
+    if (changeAccess && continued?.pair && preview) {
+      input.preparedPrompt = preview.prompt;
+      const snapshot = createPair(input).snapshot;
+      feature.workChat = input.feature.workChat;
+      step.mcpServerIds = feature.workChat!.mcpServerIds;
+      const pair = continued.pair;
+      pair.snapshot = snapshot;
+      pair.sourceKey = pairSourceKey(feature, step);
+      pair.sessionIds = [];
+      delete continued.sessionId;
+      this.nativePermissionGrants.delete(featureId);
+      pairMessage(
+        pair,
+        'system',
+        'Accès du chat modifiés. Nouveau contexte Copilot avec les derniers échanges visibles.',
+      );
+    }
     const attempt = continued ?? this.engine.beginRun(featureId, stepId, feedback, resume);
     if (feature.autopilot?.correctionLoop && feature.autopilot.correctionLoopState) {
       feature.autopilot.correctionLoopState.readiness = 'unverified';
@@ -2026,7 +2129,9 @@ export class StudioService extends EventEmitter {
         pairMessage(
           attempt.pair,
           'user',
-          `${feature.title}\n\n${feature.description}${feedback ? `\n\n${feedback}` : ''}`,
+          isMainChat(feature, step)
+            ? feature.description + (feedback ? '\n\n' + feedback : '')
+            : `${feature.title}\n\n${feature.description}${feedback ? `\n\n${feedback}` : ''}`,
         );
     }
     const pair = attempt.pair;
@@ -2080,7 +2185,9 @@ export class StudioService extends EventEmitter {
       input.previousEventIds = pair.nativeConversation ? pair.nativeEventIds : undefined;
       input.mode = isWorkTurn(turn) || pair.nativeConversation ? undefined : 'discussion';
       input.nativeReadOnly =
-        isReviewStep(feature, input.step) || (pair.nativeConversation && !isWorkTurn(turn));
+        isReviewStep(feature, input.step) ||
+        (pair.nativeConversation && !isWorkTurn(turn)) ||
+        Boolean(feature.workChat && chatReadOnly(input.agent));
     }
     let complete!: () => void;
     const done = new Promise<void>((resolve) => {
@@ -2486,7 +2593,7 @@ export class StudioService extends EventEmitter {
             )
             .flatMap((m) => m.images ?? []),
         ]);
-        input.preparedPrompt = pairTurnPrompt(pair, turn);
+        input.preparedPrompt = pairTurnPrompt(pair, turn, isMainChat(feature, step));
         if (step.subplan) input.preparedPrompt += `\n\n${subplanContract(step)}`;
         if (continued && attempt.questions.length)
           input.preparedPrompt += `\n\nRéponses humaines conservées : ${JSON.stringify(attempt.questions.map((question) => ({ question, answer: attempt.answers[question.id] })))}`;
@@ -2970,6 +3077,81 @@ export class StudioService extends EventEmitter {
       existingChangeGrants: { ...snapshot.existingChangeGrants, ...attempt.fileHashes },
     };
   }
+  /** The caller owns the workspace lease for both turns. Never grant a native task tool. */
+  private async runChatDelegate(
+    featureId: string,
+    stepId: string,
+    agentId: string,
+    requestId?: string,
+  ) {
+    const feature = this.engine.getFeature(featureId),
+      primary = this.engine.getStep(featureId, stepId);
+    const attempt = primary.attempts.at(-1),
+      pair = attempt?.pair;
+    if (
+      !isMainChat(feature, primary) ||
+      !pair ||
+      !attempt ||
+      pair.pauseRequested ||
+      feature.pendingTeam ||
+      pair.phase !== 'review' ||
+      primary.status !== 'awaiting_review' ||
+      pair.pendingMessages.length ||
+      attempt.questions.some((q) => !attempt.answers[q.id]?.trim())
+    )
+      return;
+    this.assertTrusted();
+    const profile = chatDelegate(this.state, feature, agentId);
+    const helper = specialistStep(profile, pair, requestId);
+    const name = chatName(profile);
+    feature.steps.push(helper);
+    feature.teamRevision = (feature.teamRevision ?? 0) + 1;
+    pair.version++;
+    try {
+      await this.executeRun(
+        featureId,
+        helper.id,
+        '',
+        false,
+        sessionLaunch(feature, helper.id, false),
+      );
+      const result = helper.attempts.at(-1);
+      const output =
+        helper.status === 'awaiting_review'
+          ? result?.artifact?.content
+          : result?.error ||
+            (helper.status === 'waiting_input'
+              ? 'Une réponse est attendue. Ouvre cette intervention dans Équipe.'
+              : 'Intervention interrompue.');
+      const report = pairMessage(
+        pair,
+        'system',
+        redact(
+          'Rapport de ' +
+            name +
+            ' · ' +
+            (helper.status === 'awaiting_review' ? 'à relire' : 'non validé') +
+            '\n\n' +
+            (output || 'Aucun rapport disponible.').slice(0, 12000) +
+            ((output?.length ?? 0) > 12000 ? '\n\nExtrait. Rapport complet dans Équipe.' : ''),
+        ),
+      );
+      report.delegateStepId = helper.id;
+    } catch (error) {
+      // A refused launch must not leave a fictitious pending step in the team.
+      if (!helper.attempts.length) feature.steps = feature.steps.filter((s) => s.id !== helper.id);
+      const report = pairMessage(
+        pair,
+        'system',
+        'Renfort indisponible · ' + name + '\n\n' + redact((error as Error).message),
+      );
+      report.delegateStepId = helper.id;
+    }
+    pair.version++;
+    feature.updatedAt = new Date().toISOString();
+    await this.persist();
+  }
+
   /** UI actions only. Model tools cannot approve an organisation or change collaboration mode. */
   async pairAction(value: PairAction): Promise<void> {
     const command = pairActionSchema.parse(value);
@@ -2989,6 +3171,36 @@ export class StudioService extends EventEmitter {
         'Cette action ne concerne plus la tentative actuelle. Rouvre le travail en pair.',
       );
     if (pair.requests.includes(command.requestId)) return;
+    const workChat =
+      isMainChat(feature, step) &&
+      pair.nativeConversation &&
+      pair.origin === 'solo' &&
+      pair.mode === 'solo';
+    if (command.delegateId || command.delegateOnly || command.chatAccess) {
+      if (!workChat || command.action !== 'message')
+        throw Error('Action réservée au chat de travail.');
+      if (
+        command.delegateOnly &&
+        (!command.delegateId || command.images?.length || command.selection || command.chatAccess)
+      )
+        throw Error('Envoie les pièces jointes et les changements d’accès à l’agent principal.');
+      if (command.delegateId) chatDelegate(this.state, feature, command.delegateId);
+      if (command.chatAccess) checkChatAccess(this.state, pair.snapshot.agent, command.chatAccess);
+    }
+    if (workChat && command.action === 'message') {
+      if (
+        this.workspaceTask ||
+        this.active ||
+        this.pairTasks.has(attempt.id) ||
+        pair.busy ||
+        this.automation ||
+        feature.pendingTeam
+      )
+        throw Error('Attends la fin du travail en cours avant d’envoyer.');
+      if (command.delegateId && pair.phase !== 'review')
+        throw Error('Termine ou reprends le tour courant avant de déléguer.');
+      this.pairInput(feature.id, step.id);
+    }
     // Stop is scoped to the current attempt, but must not wait for a send or a stale UI revision.
     if (command.action === 'pause' || command.action === 'redirect') {
       if (command.action === 'redirect' && !command.content?.trim())
@@ -3082,7 +3294,7 @@ export class StudioService extends EventEmitter {
           message.delivery = 'pending';
           delete message.nativeId;
           pair.pendingMessages.push(message.id);
-          next = { kind: 'chat' };
+          next = { kind: workChat ? 'solo' : 'chat' };
         } else message.delivery = 'skipped';
         pair.error = undefined;
         break;
@@ -3092,7 +3304,8 @@ export class StudioService extends EventEmitter {
         if (
           pair.nativeConversation &&
           (pair.requestedMode ?? pair.mode) !== 'pair' &&
-          !discussResult
+          !discussResult &&
+          !workChat
         )
           throw new Error('Passe en pair pour intervenir dans cette conversation.');
         if (!pair.nativeConversation) pair.mode = 'pair';
@@ -3109,7 +3322,7 @@ export class StudioService extends EventEmitter {
           throw Error(
             'Quatre images attendent déjà leur transmission, ou cet ajout dépasserait la limite. Attends leur envoi avant de joindre d’autres captures.',
           );
-        if (discussResult) {
+        if (discussResult && !workChat) {
           pair.mode = 'pair';
           pair.requestedMode = undefined;
           pair.engaged = true;
@@ -3131,9 +3344,13 @@ export class StudioService extends EventEmitter {
           command.requestId,
         );
         message.images = images;
-        if (pair.nativeConversation) message.delivery = 'pending';
-        pair.pendingMessages.push(message.id);
-        if (!pair.busy) next = { kind: approved || pair.phase === 'review' ? 'chat' : 'planning' };
+        if (!command.delegateOnly) {
+          if (pair.nativeConversation) message.delivery = 'pending';
+          pair.pendingMessages.push(message.id);
+        }
+        if (workChat) next = { kind: 'solo' };
+        else if (!pair.busy)
+          next = { kind: approved || pair.phase === 'review' ? 'chat' : 'planning' };
         break;
       }
       case 'preferences': {
@@ -3192,7 +3409,8 @@ export class StudioService extends EventEmitter {
         next = requirePlan();
         break;
       case 'resume':
-        if (pair.pendingMessages.length)
+        if (workChat) next = { kind: 'solo' };
+        else if (pair.pendingMessages.length)
           next = { kind: approved || pair.origin === 'solo' ? 'chat' : 'planning' };
         else if (step.subplan && approved && nextPairBlock(pair)) next = requirePlan();
         else if (pair.turn?.kind === 'solo')
@@ -3315,7 +3533,13 @@ export class StudioService extends EventEmitter {
       const requested = next;
       const start = () => {
         if (step.attempts.at(-1)?.id === attempt.id && !pair.pauseRequested)
-          this.startPairTurns(feature.id, step.id, attempt.id, requested);
+          this.startPairTurns(
+            feature.id,
+            step.id,
+            attempt.id,
+            requested,
+            workChat ? command : undefined,
+          );
       };
       if (this.workspaceTask) void this.workspaceTask.then(start);
       else start();
@@ -3326,9 +3550,10 @@ export class StudioService extends EventEmitter {
     stepId: string,
     attemptId: string,
     first: PairTurn,
+    chat?: PairAction,
   ): void {
     if (this.pairTasks.has(attemptId)) return;
-    const task = this.runPairTurns(featureId, stepId, attemptId, first);
+    const task = this.runPairTurns(featureId, stepId, attemptId, first, chat);
     this.pairTasks.set(attemptId, task);
     void task.catch((error) => this.error(error)).finally(() => this.pairTasks.delete(attemptId));
   }
@@ -3337,6 +3562,7 @@ export class StudioService extends EventEmitter {
     stepId: string,
     attemptId: string,
     first: PairTurn,
+    chat?: PairAction,
   ): Promise<void> {
     let turn: PairTurn | undefined = first;
     try {
@@ -3344,8 +3570,29 @@ export class StudioService extends EventEmitter {
         const attempt = this.engine.getStep(featureId, stepId).attempts.at(-1);
         if (attempt?.id !== attemptId || !attempt.pair) return;
         const pair = attempt.pair;
-        await this.workspaceAction(featureId, 'Travail en pair', () =>
-          this.executeRun(featureId, stepId, '', false, undefined, undefined, false, turn),
+        const request = chat;
+        chat = undefined;
+        await this.workspaceAction(
+          featureId,
+          request ? 'Chat de travail' : 'Travail en pair',
+          async () => {
+            if (request && (!this.engine.getFeature(featureId).workChat || pair.pauseRequested))
+              throw Error('Le chat a changé. Vérifie la session avant de reprendre.');
+            if (!request?.delegateOnly)
+              await this.executeRun(
+                featureId,
+                stepId,
+                '',
+                false,
+                undefined,
+                undefined,
+                false,
+                turn,
+                request?.chatAccess,
+              );
+            if (request?.delegateId)
+              await this.runChatDelegate(featureId, stepId, request.delegateId, request.requestId);
+          },
         );
         if (pair.phase === 'paused' || pair.phase === 'interrupted') return;
         if (this.engine.getStep(featureId, stepId).subplan && !pair.pendingMessages.length) {

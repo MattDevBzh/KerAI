@@ -202,6 +202,7 @@ async function open(page: Page, state: StudioState) {
   await expect(page.getByRole('tab', { name: 'Conversation', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
+    { timeout: 15_000 },
   );
 }
 
@@ -789,4 +790,40 @@ test('Fil juxtapose diff et conversation en gardant la saisie lors du changement
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(391);
   await page.getByRole('tab', { name: 'Conversation', exact: true }).click();
   await expect(draft).toHaveValue('Et avec le clavier seul ?');
+});
+
+test('work chat invites one specialist directly in a follow-up', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('kerai.fil', 'true'));
+  const state = scenario('solo'),
+    feature = state.features[0],
+    step = feature.steps[0];
+  feature.workChat = { skillIds: [], mcpServerIds: [] };
+  step.id = feature.activeStepId = 'chat';
+  step.attempts[0].pair!.origin = 'solo';
+  step.attempts[0].pair!.messages.push({
+    role: 'system',
+    id: 'help',
+    content: 'Rapport de vérification',
+    status: 'complete',
+    at: '2026-10-21T12:00:05Z',
+    delegateStepId: 'test',
+  });
+
+  await open(page, state);
+  await expect(page.getByText('Rapport de vérification')).toBeVisible();
+  const composer = page.locator('.conversation-composer');
+  await composer.locator('textarea').fill('@Ada vérifie les cas limites');
+  await expect(composer.getByLabel('Déléguer à un agent')).toHaveValue('tester');
+  await composer.getByRole('button', { name: 'Envoyer à Ada' }).click();
+  const message = await page.evaluate(() =>
+    (Reflect.get(window, 'conversationSent') as ClientMessage[]).find(
+      (m) => m.type === 'pairAction',
+    ),
+  );
+  expect(message).toMatchObject({
+    action: 'message',
+    delegateOnly: true,
+    delegateId: 'tester',
+    content: '@Ada vérifie les cas limites',
+  });
 });

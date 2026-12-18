@@ -133,6 +133,7 @@ const UsageDashboard = deferred(() =>
 
 const DiscussionUI = deferred(() => import('./DiscussionUI').then((module) => module.DiscussionUI));
 
+const NewChat = deferred(() => import('./WorkChat').then((module) => module.NewChat));
 const CreateModal = deferred(() => import('./CreateSession').then((module) => module.CreateModal));
 
 const FeatureDetail = deferred(() =>
@@ -305,6 +306,7 @@ export default function App() {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [view, featureId]);
   const [observerRequested, setObserverRequested] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [create, setCreate] = useState(false);
   const [createFrom, setCreateFrom] = useState<{
     discussionId: string;
@@ -398,6 +400,7 @@ export default function App() {
         );
         setStepId(message.stepId ?? '');
         setFeatureId(message.featureId ?? '');
+        setChatOpen(false);
         setCreate(message.view === 'create');
         setObserverRequested(message.view === 'observation');
       }
@@ -870,6 +873,11 @@ export default function App() {
             collapse={() => saveNavigation({ collapsed: !navigationLayout.collapsed })}
             navigate={chooseView}
             openSession={openSession}
+            newChat={() => {
+              if (!canLeaveDraft()) return;
+              setNavigationOpen(false);
+              setChatOpen(true);
+            }}
             newSession={() => {
               if (!canLeaveDraft()) return;
               if (view === 'reviews') chooseView('sessions');
@@ -1719,6 +1727,7 @@ export default function App() {
           validations={validationCount}
         />
       )}
+      {chatOpen && <NewChat state={state} dispatch={dispatch} close={() => setChatOpen(false)} />}
       {create && view === 'reviews' && (
         <CreateReview state={state} dispatch={dispatch} onClose={() => setCreate(false)} />
       )}

@@ -1,9 +1,26 @@
 import { expect, test, type Page } from '@playwright/test';
 import { demoState } from '../webview/demo';
 
-async function desktop(page: Page, trusted = true) {
+async function desktop(page: Page, trusted = true, chat = false) {
   const state = structuredClone(demoState);
   state.workspace.trusted = trusted;
+  if (chat) {
+    state.features = [];
+    state.settings.mcpServers = [
+      {
+        id: 'ado',
+        name: 'Azure DevOps',
+        transport: 'stdio',
+        command: 'mock',
+        args: [],
+        envKeys: [],
+        headers: {},
+        tools: ['wit_work_item'],
+        autoApproveReadOnly: false,
+        enabled: true,
+      },
+    ];
+  }
   await page.addInitScript((state) => {
     const listeners = new Set<(value: unknown) => void>();
     const messages: unknown[] = [];
@@ -229,4 +246,46 @@ test('Fil ouvre les interventions et épingle le parcours sans lancer d’agent'
       ),
     ),
   ).toBe(false);
+});
+
+test('Fil démarre un chat avec un agent et des accès explicites', async ({ page }) => {
+  await desktop(page, true, true);
+  await page.getByRole('button', { name: 'Nouveau chat', exact: true }).click();
+  const chat = page.getByRole('dialog', { name: 'Nouveau chat' });
+  await chat.getByLabel('Agent principal').selectOption('builder');
+  const input = chat.getByLabel('Message du nouveau chat');
+  await input.fill('Ticket 123, corrige le filtre puis @Ada vérifie le clavier');
+  await expect(chat.getByLabel('Déléguer à un agent')).toHaveValue('tester');
+  await chat.getByRole('button', { name: 'Retirer le renfort' }).click();
+  await expect(chat.getByLabel('Déléguer à un agent')).toHaveValue('');
+  await chat.getByLabel('Déléguer à un agent').selectOption('tester');
+  await chat.locator('.chat-tools summary').click();
+  await chat.getByLabel('Azure DevOps').check();
+  await chat.getByLabel('Cadrage produit').check();
+  await chat.getByLabel('Rechercher une skill').press('Enter');
+  await expect(chat.getByRole('button', { name: 'Envoyer puis Ada' })).toBeEnabled();
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await chat.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(3);
+  await chat.locator('.chat-tools summary').click();
+  await input.press('Enter');
+  const messages = await page.evaluate(() =>
+    (Reflect.get(window, 'desktopMessages') as any[]).filter((m) => m.type === 'createFeature'),
+  );
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toMatchObject({
+    agentId: 'builder',
+    permissionMode: 'manual',
+    workChat: { skillIds: ['product'], mcpServerIds: ['ado'] },
+    start: { pair: false, progression: 'guided', delegateId: 'tester' },
+  });
+  await page.evaluate(
+    (id) =>
+      Reflect.get(
+        window,
+        'desktopEmit',
+      )({ type: 'featureCreateResult', requestId: id, error: 'Projet indisponible' }),
+    messages[0].requestId,
+  );
+  await expect(chat.getByRole('alert')).toHaveText('Projet indisponible');
+  await expect(input).toHaveValue(/Ticket 123/);
 });

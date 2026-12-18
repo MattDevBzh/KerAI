@@ -199,6 +199,8 @@ export interface Feature {
   canvases?: import('./canvas').SessionCanvas[];
   instructions?: import('./instructions').PinnedInstruction[];
   reviewTarget?: import('./reviews').ReviewTarget;
+  /** Only work chats accept tool-enabled follow-ups without a pair plan. */
+  workChat?: import('./workChat').ChatAccess;
   smallChange?: boolean;
   navigation?: import('./navigation').NavigationSelection;
   navigationInitialCapture?: import('./navigation').NavigationCapture;
@@ -460,9 +462,15 @@ export type ClientMessage =
   | {
       type: 'createFeature';
       missionTarget?: import('./operationTarget').MissionTarget;
+      /** Only work chats accept tool-enabled follow-ups without a pair plan. */
+      workChat?: import('./workChat').ChatAccess;
       smallChange?: boolean;
       gitChoice?: import('./gitPreparation').SessionGitChoice;
-      start?: { pair: boolean; progression: import('./sessionProgression').SessionProgression };
+      start?: {
+        delegateId?: string;
+        pair: boolean;
+        progression: import('./sessionProgression').SessionProgression;
+      };
       reviewTarget?: import('./reviews').ReviewTarget;
       images?: import('./images').ImageAttachment[];
       permissionMode?: import('./native').NativePermissionMode;

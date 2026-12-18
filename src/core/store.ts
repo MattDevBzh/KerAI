@@ -36,6 +36,7 @@ import { pendingDeletions } from '../host/SessionCleanup';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { chatAccessSchema } from './pairSchemas';
 import type { Feature, StudioSettings, MemoryEntry } from '../shared/types';
 import { allFeatures } from '../shared/subplans';
 import { WorkflowEngine, workflowSchema } from './workflow';
@@ -235,6 +236,7 @@ const attempt = z.object({
 const feature: z.ZodType<Feature> = z
   .object({
     smallChange: z.boolean().optional(),
+    workChat: chatAccessSchema.optional(),
     canvases: z.array(sessionCanvasSchema).max(CANVAS_LIMITS.documents).optional(),
     reviewTarget: reviewTargetSchema.optional(),
     navigation: navigationSelectionSchema.optional(),

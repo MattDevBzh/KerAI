@@ -1,3 +1,4 @@
+import { isMainChat } from '../src/shared/workChat';
 import { FilDisclosure, useFil } from './FilPreferences';
 import { DecisionChecks } from './DecisionChecks';
 import { hostName } from './environment';
@@ -758,9 +759,11 @@ export function StepPanel({
                 {attempt?.agentName || agent?.nickname || agent?.name || step.agentId}
               </strong>
             )}
-            <span className="eyebrow">
-              ÉTAPE {String(feature.steps.indexOf(step) + 1).padStart(2, '0')}
-            </span>
+            {!isMainChat(feature, step) && (
+              <span className="eyebrow">
+                ÉTAPE {String(feature.steps.indexOf(step) + 1).padStart(2, '0')}
+              </span>
+            )}
             <h2>{step.name}</h2>
             {!fil && <p>{step.description}</p>}
             {acceptedReviewRemarks(step) && (
@@ -786,15 +789,19 @@ export function StepPanel({
                   : policyLabels[displayPolicy]}
               </span>
             </div>
-            <button
-              className="text-button"
-              disabled={running || dirty || Boolean(feature.archived)}
-              onClick={() => (step.subplan ? configureTeam() : setConfig(!config))}
-              aria-expanded={config}
-            >
-              <Settings2 size={14} />
-              {config ? 'Fermer' : 'Configurer'}
-            </button>
+            {isMainChat(feature, step) && latest?.pair?.nativeConversation ? (
+              <small>Modifie les accès dans MCP · Skills sous ton message.</small>
+            ) : (
+              <button
+                className="text-button"
+                disabled={running || dirty || Boolean(feature.archived)}
+                onClick={() => (step.subplan ? configureTeam() : setConfig(!config))}
+                aria-expanded={config}
+              >
+                <Settings2 size={14} />
+                {config ? 'Fermer' : 'Configurer'}
+              </button>
+            )}
           </div>
         </details>
         {config && (

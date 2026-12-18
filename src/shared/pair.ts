@@ -30,6 +30,7 @@ export interface PairMessage {
   citations?: import('./sdk').NativeCitation[];
   images?: import('./images').ImageAttachment[];
   id: string;
+  delegateStepId?: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
   at: string;
@@ -92,6 +93,9 @@ export type PairAction = {
   attemptId: string;
   requestId: string;
   expectedVersion: number;
+  delegateId?: string;
+  delegateOnly?: boolean;
+  chatAccess?: import('./workChat').ChatAccess;
   action:
     | 'message'
     | 'approve-plan'
