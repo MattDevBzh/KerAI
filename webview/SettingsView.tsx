@@ -1,3 +1,4 @@
+import { InterfacePicker } from './FilPreferences';
 import {
   ArrowUpRight,
   Check,
@@ -197,6 +198,7 @@ function SettingsEditor({ settings, state, automation, dispatch, onDirtyChange }
             </section>
           )}
           <div id="settings-appearance" className="settings-anchor">
+            <InterfacePicker />
             <ZoomSettings />
             <ThemePicker />
           </div>

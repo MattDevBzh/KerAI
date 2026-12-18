@@ -11,6 +11,8 @@ import './ergonomics.css';
 import './desktop.css';
 import './navigation.css';
 import './azure-theme.css';
+import './fil.css';
+import { InterfaceProvider } from './FilPreferences';
 import { ZoomProvider } from './ZoomControls';
 import { ThemeProvider } from './ThemePicker';
 import { SessionViewProvider } from './SessionViewPreference';
@@ -32,7 +34,9 @@ createRoot(document.getElementById('root')!).render(
                 new URLSearchParams(location.search).get('surface') === 'control' ? (
                   <DashboardWindow />
                 ) : (
-                  <App />
+                  <InterfaceProvider>
+                    <App />
+                  </InterfaceProvider>
                 )}
               </SessionLayoutProvider>
             </SessionViewProvider>

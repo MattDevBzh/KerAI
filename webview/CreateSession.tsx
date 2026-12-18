@@ -1,3 +1,6 @@
+import { useFil } from './FilPreferences';
+import { FilPortraits } from './FilTeam';
+import { Paperclip, Folder, SlidersHorizontal, GitBranch } from 'lucide-react';
 import { StarterHint } from './StarterHint';
 import { SelectionActions } from './SelectionActions';
 import { SessionGitPreparation, type GitSelection } from './SessionGitPreparation';
@@ -42,6 +45,11 @@ function CreateForm({
   onClose: () => void;
   onCreate: (message: Extract<ClientMessage, { type: 'createFeature' }>) => void;
 }) {
+  const fil = useFil();
+  const titleInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (fil) titleInput.current?.focus({ preventScroll: true });
+  }, [fil]);
   const [draftSeed] = useState(() =>
     origin && savedTaskDraft()?.origin?.discussionId !== origin.discussionId
       ? undefined
@@ -51,11 +59,34 @@ function CreateForm({
   const [starter, setStarter] = useState<SessionStarterId>(
     draftSeed?.starter ?? initialSessionStarter(state, savedSessionStarter()),
   );
-  const workflow = state.workflows.find((w) => w.id === starter);
+  const [atelierId, setAtelierId] = useState(
+    !origin && draftSeed?.starter === 'custom' ? draftSeed.teamWorkflowId : undefined,
+  );
+  const emptyTeam = starter === 'custom' && !atelierId;
+  const workflow = emptyTeam
+    ? undefined
+    : state.workflows.find((w) => w.id === (atelierId ?? starter));
+  const otherTeams = state.workflows.filter(
+    (w) => !sessionStarters.some((s) => s.id === w.id && s.id !== 'custom'),
+  );
+  const otherOptions = otherTeams.map((w) => (
+    <option key={w.id} value={'atelier:' + w.id}>
+      {w.name}
+    </option>
+  ));
+  function choosePath(value: string) {
+    if (value.startsWith('atelier:')) {
+      chooseStarter('custom');
+      setAtelierId(value.slice(8));
+    } else if (sessionStarters.some((item) => item.id === value))
+      chooseStarter(value as SessionStarterId);
+  }
+  const pathValue = atelierId ? 'atelier:' + atelierId : starter;
   const invalidStarter =
     !origin &&
-    starter !== 'custom' &&
+    !emptyTeam &&
     (!workflow ||
+      !workflow.steps.length ||
       workflow.steps.some((step) => !state.agents.some((agent) => agent.id === step.agentId)));
 
   const [restored] = useState(() => {
@@ -80,7 +111,7 @@ function CreateForm({
       });
   }, [title, description, criteria, team]);
   const [gitSelection, setGitSelection] = useState<GitSelection>({ ready: false });
-  const [startNow, setStartNow] = useState(false);
+
   const [pairMode, setPairMode] = useState(
     (!origin && starter === 'single') || (draftSeed?.pair ?? false),
   );
@@ -130,6 +161,7 @@ function CreateForm({
     draftSeed?.permissionMode ?? 'manual',
   );
   function chooseStarter(id: SessionStarterId) {
+    setAtelierId(undefined);
     setStarter(id);
     setPairMode(id === 'single');
     if (id === 'single') setProgression('guided');
@@ -169,6 +201,7 @@ function CreateForm({
       title,
       description,
       starter,
+      teamWorkflowId: atelierId,
       projectIds: ids,
       isolated,
       permissionMode,
@@ -198,11 +231,13 @@ function CreateForm({
     imageDraft.loading;
   return (
     <Modal
-      title="Nouvelle session"
+      title={fil && !origin ? 'Sur quoi veux-tu travailler ?' : 'Nouvelle session'}
       subtitle={
         origin
           ? 'Relisez le besoin, les critères et l’équipe avant de créer la session.'
-          : 'Un besoin, un projet et un parcours. Les réglages restent modifiables.'
+          : fil
+            ? undefined
+            : 'Un besoin, un projet et un parcours. Les réglages restent modifiables.'
       }
       wide
       onClose={() => {
@@ -210,9 +245,12 @@ function CreateForm({
       }}
     >
       <form
-        className="session-creation"
+        className={fil ? 'session-creation fil-create' : 'session-creation'}
         onSubmit={(event) => {
           event.preventDefault();
+          const startNow =
+            (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'start';
+          if (startNow && emptyTeam && !origin) return;
           if (title.trim() && !busy && !missing && !invalidProposal && !invalidStarter) {
             const request: Extract<ClientMessage, { type: 'createFeature' }> = {
               type: 'createFeature',
@@ -231,7 +269,7 @@ function CreateForm({
                     team,
                   }
                 : {}),
-              ...(!origin && starter !== 'custom' ? { workflowId: starter } : {}),
+              ...(!origin && !emptyTeam ? { workflowId: atelierId ?? starter } : {}),
               ...(!origin && starter === 'single' ? { smallChange: true } : {}),
               title: title.trim(),
               permissionMode,
@@ -293,7 +331,7 @@ function CreateForm({
         {state.projectCatalog && (
           <details className="project-picker">
             <summary>
-              Projets :{' '}
+              {fil ? <Folder size={15} /> : 'Projets : '}
               {ids
                 .map((id) => state.projectCatalog?.projects.find((p) => p.id === id)?.name ?? id)
                 .join(' + ') || 'Choisir un projet'}
@@ -356,9 +394,10 @@ function CreateForm({
             Qu’allons-nous faire ? <em>*</em>
           </span>
           <input
+            ref={titleInput}
             required
             maxLength={200}
-            placeholder="Ex. Une recherche plus agréable au clavier"
+            placeholder={fil ? 'Titre de la session' : 'Ex. Une recherche plus agréable au clavier'}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
           />
@@ -366,7 +405,7 @@ function CreateForm({
         <label className="field">
           <span>Le contexte et le résultat souhaité</span>
           <textarea
-            rows={2}
+            rows={fil ? 3 : 2}
             maxLength={origin ? 30000 : 500000}
             placeholder="Le besoin, les contraintes, le résultat attendu…"
             value={description}
@@ -375,7 +414,15 @@ function CreateForm({
           />
         </label>
         <details className="creation-attachments" open={imageDraft.images.length > 0 || undefined}>
-          <summary>Ajouter des documents ou des images</summary>
+          <summary>
+            {fil ? (
+              <>
+                <Paperclip size={15} /> Pièces jointes
+              </>
+            ) : (
+              'Ajouter des documents ou des images'
+            )}
+          </summary>
           <DocumentImport
             value={description}
             onChange={setDescription}
@@ -384,7 +431,66 @@ function CreateForm({
           />
           <ImagePicker draft={imageDraft} disabled={Boolean(pending) || imageDraft.loading} />
         </details>
-        {!origin && (
+        {fil && !origin && (
+          <div className="fil-starter">
+            <label>
+              <FilPortraits steps={workflow?.steps ?? []} state={state} />
+              <select
+                aria-label="Équipe et parcours"
+                value={pathValue}
+                disabled={Boolean(pending) || imageDraft.loading}
+                onChange={(event) => choosePath(event.target.value)}
+              >
+                {otherOptions.length > 0 && <optgroup label="Mes équipes">{otherOptions}</optgroup>}
+                {sessionStarters.map((item) => (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                    disabled={
+                      item.id !== 'custom' && !state.workflows.some((w) => w.id === item.id)
+                    }
+                  >
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {invalidStarter && (
+              <p role="alert">
+                Cette équipe ou un de ses agents est indisponible. Choisis un autre parcours.
+              </p>
+            )}
+          </div>
+        )}
+        {fil && !origin && (
+          <details className="fil-path-preview">
+            <summary>
+              {workflow
+                ? workflow.steps.length +
+                  (workflow.steps.length > 1 ? ' étapes' : ' étape') +
+                  ' · Voir le parcours'
+                : 'Composer après la création'}
+            </summary>
+            {workflow && (
+              <ol>
+                {workflow.steps.map((entry, i) => (
+                  <li key={i}>
+                    {entry.name} ·{' '}
+                    {state.agents.find((a) => a.id === entry.agentId)?.name ?? entry.agentId}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {!workflow && (
+              <p>
+                Crée la session vide puis ajoute des agents ou des équipes depuis « Composer mon
+                équipe ».
+              </p>
+            )}
+            <StarterHint title={title} state={state} dispatch={dispatch} choose={chooseStarter} />
+          </details>
+        )}
+        {!origin && !fil && (
           <fieldset className="session-starters" disabled={Boolean(pending) || imageDraft.loading}>
             <legend>Comment souhaitez-vous avancer ?</legend>
             {sessionStarters
@@ -418,13 +524,14 @@ function CreateForm({
               <span>Autre parcours</span>
               <select
                 aria-label="Autre parcours"
-                value={['single', 'bugfix', 'feature'].includes(starter) ? '' : starter}
+                value={['single', 'bugfix', 'feature'].includes(starter) ? '' : pathValue}
                 onChange={(event) => {
                   if (!event.target.value) return;
-                  chooseStarter(event.target.value as SessionStarterId);
+                  choosePath(event.target.value);
                 }}
               >
                 <option value="">Relecture, audit, présentation, équipe personnalisée…</option>
+                {otherOptions.length > 0 && <optgroup label="Mes équipes">{otherOptions}</optgroup>}
                 {sessionStarters
                   .filter((choice) => !['single', 'bugfix', 'feature'].includes(choice.id))
                   .map((choice) => (
@@ -577,7 +684,22 @@ function CreateForm({
           </section>
         )}
         <details className="creation-options" ref={options}>
-          <summary>Options de travail</summary>
+          <summary>
+            {fil ? (
+              <>
+                {!multiple && (
+                  <span>
+                    <GitBranch size={14} />
+                    {gitSelection.choice?.branchName || state.workspace.branch || 'Dossier courant'}
+                  </span>
+                )}
+                <SlidersHorizontal size={15} />
+                Options
+              </>
+            ) : (
+              'Options de travail'
+            )}
+          </summary>
           {multiple ? (
             <p className="muted">
               Cette session travaille dans les dossiers sélectionnés. L’isolation en worktree est
@@ -697,23 +819,23 @@ function CreateForm({
           </button>
           <button
             type="submit"
-            onClick={() => setStartNow(false)}
-            className="button secondary"
+            value="create"
+            className={fil ? 'button primary' : 'button secondary'}
             disabled={!title.trim() || busy || missing || invalidProposal || invalidStarter}
           >
             {pending ? 'Création en cours…' : 'Créer la session'} <ArrowRight size={16} />
           </button>
           <button
             type="submit"
-            className="button primary"
-            onClick={() => setStartNow(true)}
+            className={fil ? 'button secondary' : 'button primary'}
+            value="start"
             disabled={
               !title.trim() ||
               busy ||
               missing ||
               invalidProposal ||
               invalidStarter ||
-              (starter === 'custom' && !origin)
+              (emptyTeam && !origin)
             }
           >
             Créer et démarrer

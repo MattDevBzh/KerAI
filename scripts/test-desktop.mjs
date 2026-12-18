@@ -627,7 +627,7 @@ try {
   });
   assert.equal(workstationLogs.error, undefined);
   assert.match(await readFile(workstationLogs.logPath, 'utf8'), /native workstation ready/);
-  await cockpit.getByRole('button', { name: 'Applications, navigation', exact: true }).click();
+  await cockpit.getByRole('button', { name: 'Tous les outils', exact: true }).click();
   await cockpit.getByRole('button', { name: 'Poste de dev', exact: true }).click();
   await expect(cockpit.getByRole('heading', { name: 'Poste de dev', level: 1 })).toBeVisible();
   await cockpit.getByRole('button', { name: 'Services & profils', exact: false }).click();
@@ -707,19 +707,18 @@ try {
     'diagnosticResult',
   );
   assert.equal(diagnosticFavourite.error, undefined);
-  await cockpit.getByRole('button', { name: 'Diagnostic, navigation', exact: true }).click();
+  await cockpit.getByRole('button', { name: 'Tous les outils', exact: true }).click();
   await cockpit.getByRole('button', { name: 'Explorer les logs', exact: true }).click();
   await expect(cockpit.locator('.diagnostic-results')).toContainText('Diagnostic native API');
   await expect(cockpit.locator('.diagnostic-results')).toContainText('worker-02');
   await screenshot(cockpit, 'diagnostic');
-  await cockpit.getByRole('button', { name: 'Travail, navigation', exact: true }).click();
   await cockpit.getByRole('button', { name: 'Sessions', exact: true }).click();
   const railHandle = cockpit.getByRole('separator', { name: 'Largeur du menu' });
   await railHandle.focus();
   await railHandle.press('Shift+ArrowRight');
   await expect(railHandle).toHaveAttribute('aria-valuenow', '240');
   await cockpit.getByRole('button', { name: 'Réduire le menu', exact: true }).click();
-  await expect(cockpit.locator('.rail-sidebar')).toHaveCSS('width', '78px');
+  await expect(cockpit.locator('.rail-sidebar')).toHaveCSS('width', '66px');
   await expect
     .poll(
       async () =>
@@ -748,9 +747,9 @@ try {
     'data-studio-theme-effective',
     'azure-clair',
   );
-  await expect(restored.locator('.rail-sidebar')).toHaveCSS('width', '78px');
+  await expect(restored.locator('.rail-sidebar')).toHaveCSS('width', '66px');
   await restored.getByRole('button', { name: 'Agrandir le menu', exact: true }).click();
-  await expect(restored.locator('.rail-sidebar')).toHaveCSS('width', '318px');
+  await expect(restored.locator('.rail-sidebar')).toHaveCSS('width', '276px');
   await screenshot(restored, 'cockpit');
   const latest = await state(restored);
   assert.equal(latest.features.find((f) => f.id === featureId).canvases[0].id, canvasId);

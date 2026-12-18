@@ -1,3 +1,5 @@
+import { useFil } from './FilPreferences';
+import { FilPortraits } from './FilTeam';
 import { SelectionActions } from './SelectionActions';
 import { attentionCount } from '../src/shared/sessionAttention';
 import { validationDecisions } from '../src/shared/validationDecisions';
@@ -1446,6 +1448,7 @@ function workflowErrors(workflow: WorkflowType, state: StudioState) {
   return [...new Set(errors)];
 }
 export function WorkflowLibrary({ state, dispatch }: { state: StudioState; dispatch: Dispatch }) {
+  const fil = useFil();
   const [deleting, setDeleting] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const deleteRequest = useRef('');
@@ -1510,10 +1513,16 @@ export function WorkflowLibrary({ state, dispatch }: { state: StudioState; dispa
         {state.workflows.map((w) => (
           <article className="workflow-library-card" key={w.id}>
             <div className="section-heading">
-              <span className="settings-icon color-2">
-                <Workflow size={21} />
+              {fil ? (
+                <FilPortraits steps={w.steps} state={state} />
+              ) : (
+                <span className="settings-icon color-2">
+                  <Workflow size={21} />
+                </span>
+              )}
+              <span className="muted">
+                {w.steps.length} {w.steps.length === 1 ? 'étape' : 'étapes'}
               </span>
-              <span className="muted">{w.steps.length} étapes</span>
             </div>
             <h3>{w.name}</h3>
             <p>{w.description}</p>

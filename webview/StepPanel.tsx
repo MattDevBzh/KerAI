@@ -1,3 +1,4 @@
+import { FilDisclosure, useFil } from './FilPreferences';
 import { DecisionChecks } from './DecisionChecks';
 import { hostName } from './environment';
 import { sessionView, saveSessionView } from './bridge';
@@ -89,6 +90,8 @@ export function StepPanel({
   selectStep: (id: string) => void;
   confirm: (title: string, description: string, action: () => void) => void;
 }) {
+  const fil = useFil();
+  const [compare, setCompare] = useState(false);
   const latest = step.attempts.at(-1);
   const [attemptId, setAttemptId] = useState(reportTarget?.attemptId ?? '');
   const attempt = step.attempts.find((a) => a.id === attemptId) ?? latest;
@@ -107,6 +110,9 @@ export function StepPanel({
           : 'artifact';
   });
   useEffect(() => saveSessionView(`${feature.id}:${step.id}`, { tab }), [feature.id, step.id, tab]);
+  useEffect(() => {
+    setCompare(false);
+  }, [attempt?.id, tab]);
   const conversationAttempt = useRef(latest?.id);
   useEffect(() => {
     if (conversationAttempt.current !== latest?.id && latest?.pair?.nativeConversation)
@@ -343,6 +349,348 @@ export function StepPanel({
       );
     else action();
   };
+  const inlineDecision =
+    fil && tab === 'conversation' && Boolean(attempt?.pair?.nativeConversation);
+  const decision = (
+    <div className="decision-card">
+      <span className="eyebrow">À VOUS DE DONNER LE CAP</span>
+      <h3>
+        {fil
+          ? step.status === 'awaiting_review'
+            ? 'Valider cette étape ?'
+            : statuses[step.status].label
+          : step.status === 'approved'
+            ? 'Une étape de plus.'
+            : step.status === 'running'
+              ? 'Ça prend forme.'
+              : step.status === 'waiting_input'
+                ? 'Votre regard est nécessaire.'
+                : step.status === 'awaiting_review'
+                  ? 'Prêt pour votre regard.'
+                  : 'Faisons le prochain pas.'}
+      </h3>
+      {step.status === 'awaiting_review' && latest ? (
+        historic ? (
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setAttemptId('');
+              setTab('artifact');
+              setEdit(false);
+            }}
+          >
+            Revenir au dernier résultat pour le valider
+          </button>
+        ) : (
+          <DecisionChecks
+            feature={feature}
+            step={step}
+            attempt={latest}
+            open={(target) => {
+              setTab(target);
+              requestAnimationFrame(() => document.getElementById('tab-' + target)?.focus());
+            }}
+          />
+        )
+      ) : (
+        <p>
+          {step.status === 'approved'
+            ? 'Le livrable a été validé. Vous pouvez ouvrir la suite du parcours.'
+            : step.status === 'running'
+              ? 'L’agent travaille dans le cadre des permissions de cette étape.'
+              : 'Votre retour accompagne l’agent dans sa prochaine tentative.'}
+        </p>
+      )}
+      {latest?.error && (
+        <div className="inline-error">
+          <TriangleAlert size={15} />
+          <span>{latest.error}</span>
+        </div>
+      )}
+      {unanswered.length > 0 && tab !== 'conversation' && (
+        <form
+          className="questions-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            dispatch({
+              type: 'answerQuestions',
+              featureId: feature.id,
+              stepId: step.id,
+              answers,
+            });
+          }}
+        >
+          {unanswered.map((q) => (
+            <label className="field" key={q.id}>
+              <span>{q.text}</span>
+              {q.choices?.length ? (
+                <select
+                  required
+                  value={answers[q.id] ?? ''}
+                  onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                >
+                  <option value="">Choisir une réponse…</option>
+                  {q.choices.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <textarea
+                  required
+                  rows={2}
+                  value={answers[q.id] ?? ''}
+                  onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                />
+              )}
+            </label>
+          ))}
+          <button
+            className="button primary"
+            disabled={
+              !state.workspace.trusted ||
+              Boolean(feature.archived) ||
+              !unanswered.every((q) => answers[q.id]?.trim())
+            }
+          >
+            <Send size={15} /> Transmettre les réponses
+          </button>
+        </form>
+      )}
+      {!latest?.pair?.nativeConversation && !['running', 'waiting_input'].includes(step.status) && (
+        <label className="field feedback-field">
+          <span>
+            Votre retour <small>facultatif</small>
+          </span>
+          <textarea
+            rows={4}
+            placeholder="Un détail à préciser, une autre direction à explorer…"
+            value={feedback}
+            onChange={(e) => setFeedback(e.target.value)}
+          />
+        </label>
+      )}
+      <div className="decision-actions">
+        {!inlineDecision && step.attempts.some((a) => a.pair) && (
+          <button
+            className="button secondary"
+            disabled={dirty}
+            onClick={latest?.pair?.nativeConversation ? () => setTab('conversation') : openPair}
+          >
+            <MessageSquare size={14} />{' '}
+            {latest?.pair?.nativeConversation
+              ? 'Ouvrir la conversation'
+              : !latest?.pair
+                ? 'Consulter les échanges en pair'
+                : latest.pair.busy
+                  ? 'Rejoindre le travail en pair'
+                  : 'Ouvrir le travail en pair'}
+          </button>
+        )}
+        {!latest?.pair && step.status !== 'running' && (
+          <button
+            className="button secondary"
+            disabled={!canRun || dirty}
+            onClick={() => run(false, true)}
+          >
+            <MessageSquare size={14} /> Démarrer en mode pair
+          </button>
+        )}
+        {inlineDecision && !historic && step.status === 'awaiting_review' && latest?.artifact && (
+          <button
+            className="button secondary"
+            disabled={running || dirty || Boolean(feature.archived)}
+            onClick={() => onCorrection(step.id, feedback || latest.review?.summary || '')}
+          >
+            Demander une correction
+          </button>
+        )}
+        {latest?.pair && !inlineDecision && step.status !== 'running' && (
+          <button
+            className="button secondary"
+            disabled={!canRun || dirty}
+            onClick={() => run(false, true)}
+          >
+            <MessageSquare size={14} /> Nouvelle tentative en pair
+          </button>
+        )}
+        {step.status === 'running' ? (
+          <button
+            className="button secondary"
+            onClick={() =>
+              confirm(
+                'Arrêter cette exécution ?',
+                'La tentative sera annulée. Les modifications déjà effectuées dans le projet seront conservées.',
+                () => dispatch({ type: 'cancelRun', featureId: feature.id }),
+              )
+            }
+          >
+            <Square size={14} /> Arrêter l’exécution
+          </button>
+        ) : step.status === 'approved' ? (
+          <>
+            {next ? (
+              <button className="button primary" onClick={() => selectStep(next.id)}>
+                Continuer vers {next.name}
+                <ArrowRight size={15} />
+              </button>
+            ) : (
+              <div className="completion-note">
+                <CheckCircle2 size={18} />{' '}
+                {feature.status === 'completed'
+                  ? 'Décision finale enregistrée — session terminée'
+                  : `Étape validée. ${featureCompletionBlockers(feature).join(' ') || (feature.steps.every(stepResolved) ? 'Le bilan final attend votre décision.' : 'D’autres étapes restent à valider.')}`}
+              </div>
+            )}
+            <button className="button secondary" disabled={!canRun || dirty} onClick={() => run()}>
+              <RefreshCw size={14} /> Rejouer cette étape
+            </button>
+          </>
+        ) : (
+          <>
+            {step.status === 'awaiting_review' && (
+              <>
+                {availableNext.length > 0 && (
+                  <>
+                    {availableNext.length > 1 && (
+                      <label className="field">
+                        <span>Étape suivante</span>
+                        <select value={nextChoice} onChange={(e) => setNextChoice(e.target.value)}>
+                          <option value="">Choisir la suite</option>
+                          {availableNext.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <button
+                      className="button primary"
+                      disabled={
+                        historic ||
+                        approvalPending ||
+                        approvalReasons.length > 0 ||
+                        running ||
+                        dirty ||
+                        Boolean(feature.archived) ||
+                        !state.workspace.trusted ||
+                        (availableNext.length > 1 && !nextChoice)
+                      }
+                      onClick={() => {
+                        continueTo.current =
+                          availableNext.length === 1 ? availableNext[0].id : nextChoice;
+                        requestApproval(false);
+                      }}
+                    >
+                      Valider et lancer la suite
+                    </button>
+                  </>
+                )}
+
+                {approvalReasons.length > 0 && (
+                  <div className="approval-blockers" role="status">
+                    <strong>Validation bloquée</strong>
+                    <ul>
+                      {approvalReasons.map((reason) => (
+                        <li key={reason}>{reason}</li>
+                      ))}
+                    </ul>
+                    <button className="button secondary" onClick={() => setTab('review')}>
+                      Voir les critères et commentaires
+                    </button>
+                  </div>
+                )}
+                {approvalError && (
+                  <div className="approval-blockers" role="alert">
+                    <strong>La validation n’a pas été enregistrée</strong>
+                    <p>{approvalError}</p>
+                  </div>
+                )}
+                <button
+                  className={`button ${availableNext.length ? 'secondary' : 'primary'}`}
+                  disabled={
+                    historic ||
+                    approvalPending ||
+                    approvalReasons.length > 0 ||
+                    running ||
+                    dirty ||
+                    Boolean(feature.archived) ||
+                    !state.workspace.trusted ||
+                    Boolean(state.workspaceOperation)
+                  }
+                  onClick={() => {
+                    continueTo.current = undefined;
+                    requestApproval();
+                  }}
+                >
+                  {approvalPending ? (
+                    <LoaderCircle size={16} className="spin" />
+                  ) : (
+                    <Check size={16} />
+                  )}{' '}
+                  {approvalPending
+                    ? 'Validation en cours…'
+                    : step.subplan
+                      ? 'Valider l’ensemble des sous-tâches'
+                      : 'Valider cette étape'}
+                </button>
+              </>
+            )}
+            {latest?.sessionId &&
+              !latest.pair &&
+              ['failed', 'cancelled', 'interrupted', 'waiting_input'].includes(step.status) && (
+                <button
+                  className="button secondary"
+                  disabled={!canRun || dirty || unanswered.length > 0}
+                  onClick={() => run(true)}
+                >
+                  <RefreshCw size={15} /> Reprendre la session
+                </button>
+              )}
+            {!inlineDecision && step.status !== 'waiting_input' && (
+              <button
+                className={`button ${step.status === 'awaiting_review' ? 'secondary' : 'primary'}`}
+                disabled={!canRun || dirty}
+                onClick={() => run()}
+              >
+                <Play size={14} />
+                {step.status === 'skipped'
+                  ? 'Exécuter finalement cette étape'
+                  : latest
+                    ? 'Nouvelle tentative'
+                    : 'Exécuter cette étape'}
+              </button>
+            )}
+          </>
+        )}
+      </div>
+      {dirty && (
+        <p className="action-help">Enregistrez vos modifications avant de valider ou relancer.</p>
+      )}
+      {blocked && step.status !== 'running' && (
+        <p className="action-help">
+          {blocked}
+          {step.maxAttempts > 0 && step.attempts.length >= step.maxAttempts && (
+            <button
+              className="text-button"
+              disabled={running || Boolean(feature.archived)}
+              onClick={() => setConfig(true)}
+            >
+              Modifier la limite <Settings2 size={12} />
+            </button>
+          )}
+          {state.runtime.state !== 'ready' && (
+            <button className="text-button" onClick={() => dispatch({ type: 'checkRuntime' })}>
+              Vérifier Copilot <RefreshCw size={12} />
+            </button>
+          )}
+        </p>
+      )}
+    </div>
+  );
   return (
     <div className="step-layout">
       {launchResume !== null && (
@@ -403,20 +751,27 @@ export function StepPanel({
           />
         )}
         <div className="workbench-heading">
+          {fil && <Avatar agent={agent} status={step.status} small />}
           <div>
+            {fil && (
+              <strong>
+                {attempt?.agentName || agent?.nickname || agent?.name || step.agentId}
+              </strong>
+            )}
             <span className="eyebrow">
               ÉTAPE {String(feature.steps.indexOf(step) + 1).padStart(2, '0')}
             </span>
             <h2>{step.name}</h2>
-            <p>{step.description}</p>
+            {!fil && <p>{step.description}</p>}
             {acceptedReviewRemarks(step) && (
               <p role="status">Validée avec remarques — confirmation humaine enregistrée.</p>
             )}
           </div>
           <Badge {...statuses[step.status]} />
         </div>
-        <details className="agent-settings" open={!attempt || undefined}>
+        <details className="agent-settings" open={(!fil && !attempt) || undefined}>
           <summary>Agent et réglages</summary>
+          {fil && <p>{step.description}</p>}
           <div className="agent-strip">
             <Avatar agent={agent} status={step.status} small />
             <div>
@@ -626,19 +981,35 @@ export function StepPanel({
           id="step-content"
           role="tabpanel"
           aria-labelledby={`tab-${tab}`}
-          className="workbench-content"
+          className={
+            fil && compare && tab === 'diffs'
+              ? 'workbench-content fil-compare'
+              : 'workbench-content'
+          }
         >
-          {tab === 'conversation' && attempt?.pair?.nativeConversation && (
-            <SessionConversation
-              key={attempt.id}
-              feature={feature}
-              step={step}
-              attempt={attempt}
-              state={state}
-              dispatch={dispatch}
-              showArtifact={() => setTab('artifact')}
-            />
+          {fil && tab === 'diffs' && attempt?.pair?.nativeConversation && (
+            <button
+              className="button secondary small fil-compare-toggle"
+              aria-pressed={compare}
+              onClick={() => setCompare(!compare)}
+            >
+              <MessageSquare size={14} />
+              {compare ? 'Masquer le fil' : 'Voir le fil'}
+            </button>
           )}
+          {(tab === 'conversation' || (fil && compare && tab === 'diffs')) &&
+            attempt?.pair?.nativeConversation && (
+              <SessionConversation
+                key={attempt.id}
+                feature={feature}
+                step={step}
+                attempt={attempt}
+                state={state}
+                dispatch={dispatch}
+                showArtifact={() => setTab('artifact')}
+                decision={inlineDecision ? decision : undefined}
+              />
+            )}
           {tab === 'evidence' && (
             <>
               <ProofDossierPanel
@@ -976,405 +1347,100 @@ export function StepPanel({
         </div>
       </section>
       <aside className="step-aside">
-        {tab !== 'conversation' && (
-          <HumanRequests
-            requests={(state.humanRequests ?? []).filter(
-              (r) => r.featureId === feature.id && r.stepId === step.id,
-            )}
-            dispatch={dispatch}
-          />
-        )}
-        <div className="decision-card">
-          <span className="eyebrow">À VOUS DE DONNER LE CAP</span>
-          <h3>
-            {step.status === 'approved'
-              ? 'Une étape de plus.'
-              : step.status === 'running'
-                ? 'Ça prend forme.'
-                : step.status === 'waiting_input'
-                  ? 'Votre regard est nécessaire.'
-                  : step.status === 'awaiting_review'
-                    ? 'Prêt pour votre regard.'
-                    : 'Faisons le prochain pas.'}
-          </h3>
-          {step.status === 'awaiting_review' && latest ? (
-            historic ? (
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => {
-                  setAttemptId('');
-                  setTab('artifact');
-                  setEdit(false);
-                }}
-              >
-                Revenir au dernier résultat pour le valider
-              </button>
-            ) : (
-              <DecisionChecks
-                feature={feature}
-                step={step}
-                attempt={latest}
-                open={(target) => {
-                  setTab(target);
-                  requestAnimationFrame(() => document.getElementById('tab-' + target)?.focus());
-                }}
-              />
-            )
-          ) : (
-            <p>
-              {step.status === 'approved'
-                ? 'Le livrable a été validé. Vous pouvez ouvrir la suite du parcours.'
-                : step.status === 'running'
-                  ? 'L’agent travaille dans le cadre des permissions de cette étape.'
-                  : 'Votre retour accompagne l’agent dans sa prochaine tentative.'}
-            </p>
+        {tab !== 'conversation' &&
+          !(fil && compare && tab === 'diffs' && attempt?.pair?.nativeConversation) && (
+            <HumanRequests
+              requests={(state.humanRequests ?? []).filter(
+                (r) => r.featureId === feature.id && r.stepId === step.id,
+              )}
+              dispatch={dispatch}
+            />
           )}
-          {latest?.error && (
-            <div className="inline-error">
-              <TriangleAlert size={15} />
-              <span>{latest.error}</span>
+        {!inlineDecision && decision}
+        <FilDisclosure
+          name="fil-attempts"
+          label={
+            <>
+              Historique · {step.attempts.length}{' '}
+              {step.attempts.length === 1 ? 'tentative' : 'tentatives'}
+            </>
+          }
+        >
+          {inlineDecision && !['running', 'waiting_input', 'approved'].includes(step.status) && (
+            <div className="decision-actions">
+              <button
+                className="button secondary small"
+                disabled={!canRun || dirty}
+                onClick={() => run(false, true)}
+              >
+                Nouvelle tentative en pair
+              </button>
+              <button
+                className="button secondary small"
+                disabled={!canRun || dirty}
+                onClick={() => run()}
+              >
+                Nouvelle tentative
+              </button>
             </div>
           )}
-          {unanswered.length > 0 && tab !== 'conversation' && (
-            <form
-              className="questions-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                dispatch({
-                  type: 'answerQuestions',
-                  featureId: feature.id,
-                  stepId: step.id,
-                  answers,
-                });
-              }}
-            >
-              {unanswered.map((q) => (
-                <label className="field" key={q.id}>
-                  <span>{q.text}</span>
-                  {q.choices?.length ? (
-                    <select
-                      required
-                      value={answers[q.id] ?? ''}
-                      onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                    >
-                      <option value="">Choisir une réponse…</option>
-                      {q.choices.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <textarea
-                      required
-                      rows={2}
-                      value={answers[q.id] ?? ''}
-                      onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
-                    />
-                  )}
-                </label>
-              ))}
-              <button
-                className="button primary"
-                disabled={
-                  !state.workspace.trusted ||
-                  Boolean(feature.archived) ||
-                  !unanswered.every((q) => answers[q.id]?.trim())
-                }
-              >
-                <Send size={15} /> Transmettre les réponses
-              </button>
-            </form>
-          )}
-          {!latest?.pair?.nativeConversation &&
-            !['running', 'waiting_input'].includes(step.status) && (
-              <label className="field feedback-field">
-                <span>
-                  Votre retour <small>facultatif</small>
-                </span>
-                <textarea
-                  rows={4}
-                  placeholder="Un détail à préciser, une autre direction à explorer…"
-                  value={feedback}
-                  onChange={(e) => setFeedback(e.target.value)}
-                />
-              </label>
-            )}
-          <div className="decision-actions">
-            {step.attempts.some((a) => a.pair) && (
-              <button
-                className="button secondary"
-                disabled={dirty}
-                onClick={latest?.pair?.nativeConversation ? () => setTab('conversation') : openPair}
-              >
-                <MessageSquare size={14} />{' '}
-                {latest?.pair?.nativeConversation
-                  ? 'Ouvrir la conversation'
-                  : !latest?.pair
-                    ? 'Consulter les échanges en pair'
-                    : latest.pair.busy
-                      ? 'Rejoindre le travail en pair'
-                      : 'Ouvrir le travail en pair'}
-              </button>
-            )}
-            {!latest?.pair && step.status !== 'running' && (
-              <button
-                className="button secondary"
-                disabled={!canRun || dirty}
-                onClick={() => run(false, true)}
-              >
-                <MessageSquare size={14} /> Démarrer en mode pair
-              </button>
-            )}
-            {latest?.pair && step.status !== 'running' && (
-              <button
-                className="button secondary"
-                disabled={!canRun || dirty}
-                onClick={() => run(false, true)}
-              >
-                <MessageSquare size={14} /> Nouvelle tentative en pair
-              </button>
-            )}
-            {step.status === 'running' ? (
-              <button
-                className="button secondary"
-                onClick={() =>
-                  confirm(
-                    'Arrêter cette exécution ?',
-                    'La tentative sera annulée. Les modifications déjà effectuées dans le projet seront conservées.',
-                    () => dispatch({ type: 'cancelRun', featureId: feature.id }),
-                  )
-                }
-              >
-                <Square size={14} /> Arrêter l’exécution
-              </button>
-            ) : step.status === 'approved' ? (
-              <>
-                {next ? (
-                  <button className="button primary" onClick={() => selectStep(next.id)}>
-                    Continuer vers {next.name}
-                    <ArrowRight size={15} />
-                  </button>
-                ) : (
-                  <div className="completion-note">
-                    <CheckCircle2 size={18} />{' '}
-                    {feature.status === 'completed'
-                      ? 'Décision finale enregistrée — session terminée'
-                      : `Étape validée. ${featureCompletionBlockers(feature).join(' ') || (feature.steps.every(stepResolved) ? 'Le bilan final attend votre décision.' : 'D’autres étapes restent à valider.')}`}
-                  </div>
-                )}
-                <button
-                  className="button secondary"
-                  disabled={!canRun || dirty}
-                  onClick={() => run()}
-                >
-                  <RefreshCw size={14} /> Rejouer cette étape
-                </button>
-              </>
-            ) : (
-              <>
-                {step.status === 'awaiting_review' && (
-                  <>
-                    {availableNext.length > 0 && (
-                      <>
-                        {availableNext.length > 1 && (
-                          <label className="field">
-                            <span>Étape suivante</span>
-                            <select
-                              value={nextChoice}
-                              onChange={(e) => setNextChoice(e.target.value)}
-                            >
-                              <option value="">Choisir la suite</option>
-                              {availableNext.map((s) => (
-                                <option key={s.id} value={s.id}>
-                                  {s.name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
-                        <button
-                          className="button primary"
-                          disabled={
-                            historic ||
-                            approvalPending ||
-                            approvalReasons.length > 0 ||
-                            running ||
-                            dirty ||
-                            Boolean(feature.archived) ||
-                            !state.workspace.trusted ||
-                            (availableNext.length > 1 && !nextChoice)
-                          }
-                          onClick={() => {
-                            continueTo.current =
-                              availableNext.length === 1 ? availableNext[0].id : nextChoice;
-                            requestApproval(false);
-                          }}
-                        >
-                          Valider et lancer la suite
-                        </button>
-                      </>
-                    )}
-
-                    {approvalReasons.length > 0 && (
-                      <div className="approval-blockers" role="status">
-                        <strong>Validation bloquée</strong>
-                        <ul>
-                          {approvalReasons.map((reason) => (
-                            <li key={reason}>{reason}</li>
-                          ))}
-                        </ul>
-                        <button className="button secondary" onClick={() => setTab('review')}>
-                          Voir les critères et commentaires
-                        </button>
-                      </div>
-                    )}
-                    {approvalError && (
-                      <div className="approval-blockers" role="alert">
-                        <strong>La validation n’a pas été enregistrée</strong>
-                        <p>{approvalError}</p>
-                      </div>
-                    )}
-                    <button
-                      className={`button ${availableNext.length ? 'secondary' : 'primary'}`}
-                      disabled={
-                        historic ||
-                        approvalPending ||
-                        approvalReasons.length > 0 ||
-                        running ||
-                        dirty ||
-                        Boolean(feature.archived) ||
-                        !state.workspace.trusted ||
-                        Boolean(state.workspaceOperation)
-                      }
-                      onClick={() => {
-                        continueTo.current = undefined;
-                        requestApproval();
-                      }}
-                    >
-                      {approvalPending ? (
-                        <LoaderCircle size={16} className="spin" />
-                      ) : (
-                        <Check size={16} />
-                      )}{' '}
-                      {approvalPending
-                        ? 'Validation en cours…'
-                        : step.subplan
-                          ? 'Valider l’ensemble des sous-tâches'
-                          : 'Valider cette étape'}
-                    </button>
-                  </>
-                )}
-                {latest?.sessionId &&
-                  !latest.pair &&
-                  ['failed', 'cancelled', 'interrupted', 'waiting_input'].includes(step.status) && (
-                    <button
-                      className="button secondary"
-                      disabled={!canRun || dirty || unanswered.length > 0}
-                      onClick={() => run(true)}
-                    >
-                      <RefreshCw size={15} /> Reprendre la session
-                    </button>
-                  )}
-                {step.status !== 'waiting_input' && (
+          <div className="history-card">
+            <div className="section-heading">
+              <h3>Les tentatives</h3>
+              <span className="count-pill">{step.attempts.length}</span>
+            </div>
+            {step.attempts.length ? (
+              <div className="attempt-list">
+                {[...step.attempts].reverse().map((a, i) => (
                   <button
-                    className={`button ${step.status === 'awaiting_review' ? 'secondary' : 'primary'}`}
-                    disabled={!canRun || dirty}
-                    onClick={() => run()}
+                    key={a.id}
+                    className={a.id === attempt?.id ? 'active' : ''}
+                    disabled={dirty || savePending}
+                    onClick={() => {
+                      setAttemptId(a.id);
+                      setEdit(false);
+                    }}
                   >
-                    <Play size={14} />
-                    {step.status === 'skipped'
-                      ? 'Exécuter finalement cette étape'
-                      : latest
-                        ? 'Nouvelle tentative'
-                        : 'Exécuter cette étape'}
+                    <span className="attempt-dot">
+                      <Circle size={10} />
+                    </span>
+                    <span>
+                      <strong>Tentative {step.attempts.length - i}</strong>
+                      <small>{date(a.startedAt)}</small>
+                    </span>
+                    <span className={`attempt-state ${statuses[a.status].tone}`}>
+                      {statuses[a.status].label}
+                    </span>
                   </button>
+                ))}
+              </div>
+            ) : (
+              <p className="muted history-empty">
+                Une trace de chaque essai,
+                <br />
+                dès le premier lancement.
+              </p>
+            )}
+            <AttemptCheckpointLinks
+              feature={feature}
+              attempt={attempt}
+              state={state}
+              dispatch={dispatch}
+            />
+            {attempt?.usage && (
+              <div className="usage-note">
+                <span>Consommation mesurée</span>
+                {attempt.usage.inputTokens !== undefined && (
+                  <span>Entrée : {attempt.usage.inputTokens.toLocaleString('fr-FR')} tokens</span>
                 )}
-              </>
+                {attempt.usage.outputTokens !== undefined && (
+                  <span>Sortie : {attempt.usage.outputTokens.toLocaleString('fr-FR')} tokens</span>
+                )}
+                {<span>{usageCredits(attempt.usage)}</span>}
+              </div>
             )}
           </div>
-          {dirty && (
-            <p className="action-help">
-              Enregistrez vos modifications avant de valider ou relancer.
-            </p>
-          )}
-          {blocked && step.status !== 'running' && (
-            <p className="action-help">
-              {blocked}
-              {step.maxAttempts > 0 && step.attempts.length >= step.maxAttempts && (
-                <button
-                  className="text-button"
-                  disabled={running || Boolean(feature.archived)}
-                  onClick={() => setConfig(true)}
-                >
-                  Modifier la limite <Settings2 size={12} />
-                </button>
-              )}
-              {state.runtime.state !== 'ready' && (
-                <button className="text-button" onClick={() => dispatch({ type: 'checkRuntime' })}>
-                  Vérifier Copilot <RefreshCw size={12} />
-                </button>
-              )}
-            </p>
-          )}
-        </div>
-        <div className="history-card">
-          <div className="section-heading">
-            <h3>Les tentatives</h3>
-            <span className="count-pill">{step.attempts.length}</span>
-          </div>
-          {step.attempts.length ? (
-            <div className="attempt-list">
-              {[...step.attempts].reverse().map((a, i) => (
-                <button
-                  key={a.id}
-                  className={a.id === attempt?.id ? 'active' : ''}
-                  disabled={dirty || savePending}
-                  onClick={() => {
-                    setAttemptId(a.id);
-                    setEdit(false);
-                  }}
-                >
-                  <span className="attempt-dot">
-                    <Circle size={10} />
-                  </span>
-                  <span>
-                    <strong>Tentative {step.attempts.length - i}</strong>
-                    <small>{date(a.startedAt)}</small>
-                  </span>
-                  <span className={`attempt-state ${statuses[a.status].tone}`}>
-                    {statuses[a.status].label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="muted history-empty">
-              Une trace de chaque essai,
-              <br />
-              dès le premier lancement.
-            </p>
-          )}
-          <AttemptCheckpointLinks
-            feature={feature}
-            attempt={attempt}
-            state={state}
-            dispatch={dispatch}
-          />
-          {attempt?.usage && (
-            <div className="usage-note">
-              <span>Consommation mesurée</span>
-              {attempt.usage.inputTokens !== undefined && (
-                <span>Entrée : {attempt.usage.inputTokens.toLocaleString('fr-FR')} tokens</span>
-              )}
-              {attempt.usage.outputTokens !== undefined && (
-                <span>Sortie : {attempt.usage.outputTokens.toLocaleString('fr-FR')} tokens</span>
-              )}
-              {<span>{usageCredits(attempt.usage)}</span>}
-            </div>
-          )}
-        </div>
+        </FilDisclosure>
         <div className="step-policy">
           <ShieldCheck size={16} />
           <div>

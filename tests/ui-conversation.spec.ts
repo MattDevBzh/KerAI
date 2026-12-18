@@ -769,3 +769,24 @@ test('stop remains available while sending a message is awaiting acknowledgement
     .toEqual(['message', 'pause']);
   await expect(page.locator('.conversation-state')).toContainText('Arrêt demandé');
 });
+
+test('Fil juxtapose diff et conversation en gardant la saisie lors du changement de vue', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('kerai.fil', 'true'));
+  await open(page, scenario());
+  const draft = page.getByRole('textbox', { name: 'Ton message à l’agent' });
+  await draft.fill('Et avec le clavier seul ?');
+  await expect(
+    page.getByRole('button', { name: 'Demander une correction', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('tab', { name: /Modifications/ }).click();
+  await page.getByRole('button', { name: 'Voir le fil', exact: true }).click();
+  await expect(draft).toHaveValue('Et avec le clavier seul ?');
+  await expect(page.locator('.changed-files')).toContainText('src/filters.ts');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(page.locator('.session-conversation')).toBeVisible();
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(391);
+  await page.getByRole('tab', { name: 'Conversation', exact: true }).click();
+  await expect(draft).toHaveValue('Et avec le clavier seul ?');
+});

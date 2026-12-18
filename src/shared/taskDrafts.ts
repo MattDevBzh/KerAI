@@ -7,6 +7,8 @@ export interface TaskDraft {
   title: string;
   description: string;
   starter: import('./sessionStarters').SessionStarterId;
+  /** A named Atelier workflow selected instead of the empty custom team. */
+  teamWorkflowId?: string;
   projectIds: string[];
   isolated: boolean;
   permissionMode: NativePermissionMode;

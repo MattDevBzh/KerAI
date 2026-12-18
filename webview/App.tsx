@@ -1,3 +1,6 @@
+import { useFil } from './FilPreferences';
+import { FilSidebar, FilSections, FilTools } from './FilNavigation';
+import { defaultSessionFilters } from '../src/shared/sessionList';
 import { missionTarget, deliveryTarget } from '../src/shared/operationTarget';
 import type { MissionChannel } from './useMission';
 import { installTabNavigation, useDesktopTabMetadata } from './DesktopNavigation';
@@ -39,7 +42,13 @@ import { normalizeRoastLevel, roastLabel } from '../src/shared/roast';
 import { allFeatures, featurePath } from '../src/shared/subplans';
 import { orderedAgents } from '../src/shared/team';
 import { CatalogueDeleteButton } from './CatalogueDeleteButton';
-import type { AgentProfile, ClientMessage, SkillInfo, StudioState } from '../src/shared/types';
+import type {
+  AgentProfile,
+  ClientMessage,
+  Feature,
+  SkillInfo,
+  StudioState,
+} from '../src/shared/types';
 import { AccountCreditsBadge } from './AccountCreditsBadge';
 import { AgentFavorite } from './AgentFavorite';
 import { Avatar } from './Avatar';
@@ -170,6 +179,9 @@ export default function App() {
     error: navigationError,
   } = useNavigationLayout();
   const [navigationOpen, setNavigationOpen] = useState(false);
+  const fil = useFil();
+  const [tools, setTools] = useState<'search' | 'all'>();
+  const [listRevision, setListRevision] = useState(0);
   const [navQuery, setNavQuery] = useState('');
   const [catalogQuery, setCatalogQuery] = useState({ agents: '', skills: '' });
   const [agentScope, setAgentScope] = useState('all');
@@ -672,6 +684,41 @@ export default function App() {
     setNavQuery('');
     return true;
   };
+  const openSession = (target: Feature, step?: string, attempt?: string) => {
+    if (!chooseView(target.reviewTarget ? 'reviews' : 'sessions')) return false;
+    setPairOpen(false);
+    setFeatureId(target.id);
+    // Leave the selection empty when opening a session to follow its active step.
+    setStepId(step ?? '');
+    setReportTarget(
+      step && attempt
+        ? { featureId: target.id, stepId: step, attemptId: attempt, edit: false }
+        : undefined,
+    );
+    return true;
+  };
+  const showTools = (search: boolean) => {
+    setNavigationOpen(false);
+    setTools(search ? 'search' : 'all');
+  };
+  useEffect(() => {
+    if (!fil || !state) return;
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        !(event.metaKey || event.ctrlKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== 'k' ||
+        event.defaultPrevented ||
+        document.querySelector('[aria-modal="true"]:not(#app-navigation)')
+      )
+        return;
+      event.preventDefault();
+      showTools(true);
+    };
+    document.addEventListener('keydown', shortcut);
+    return () => document.removeEventListener('keydown', shortcut);
+  }, [fil, Boolean(state)]);
   const agents =
     view !== 'agents'
       ? []
@@ -814,134 +861,160 @@ export default function App() {
             )}
           </span>
         </button>
-        <StudioNavigation
-          collapsed={navigationLayout.collapsed && !navigationOpen}
-          onExpand={() => {
-            setNavQuery('');
-            if (navigationLayout.collapsed && !navigationOpen) saveNavigation({ collapsed: false });
-          }}
-          railFooter={
-            <button
-              type="button"
-              className="icon-button navigation-collapse"
-              aria-label={navigationLayout.collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
-              title={navigationLayout.collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
-              aria-expanded={!navigationLayout.collapsed}
-              aria-controls="navigation-panel"
-              onClick={() => saveNavigation({ collapsed: !navigationLayout.collapsed })}
-            >
-              {navigationLayout.collapsed ? (
-                <PanelLeftOpen size={20} />
-              ) : (
-                <PanelLeftClose size={20} />
-              )}
-            </button>
-          }
-          header={
-            <>
-              <div className="workspace-card">
-                <span className="workspace-icon">
-                  <FolderGit2 size={17} />
-                </span>
-                <div>
-                  <strong title={state.workspace.path}>{state.workspace.name}</strong>
-                  <span>
-                    <GitBranch size={11} />
-                    {state.workspace.branch || 'Sans branche'}
+        {fil ? (
+          <FilSidebar
+            state={state}
+            view={view}
+            selected={selected}
+            collapsed={navigationLayout.collapsed && !navigationOpen}
+            collapse={() => saveNavigation({ collapsed: !navigationLayout.collapsed })}
+            navigate={chooseView}
+            openSession={openSession}
+            newSession={() => {
+              if (!canLeaveDraft()) return;
+              if (view === 'reviews') chooseView('sessions');
+              setNavigationOpen(false);
+              openCreate();
+            }}
+            tools={showTools}
+            count={sessionCount}
+            validations={validationCount}
+            unread={
+              devops.operations?.inbox?.items.filter(
+                (i) => !i.read && (!i.snoozedUntil || Date.parse(i.snoozedUntil) <= Date.now()),
+              ).length
+            }
+            busy={draftDirty || hasActiveRun(state) || Boolean(state.workspaceOperation)}
+            project={(projectId) => {
+              if (!chooseView('sessions')) return;
+              persistView({ sessionList: { ...defaultSessionFilters, project: projectId } });
+              setListRevision((n) => n + 1);
+              if (projectId !== state.projectCatalog?.activeProjectId)
+                dispatch({ type: 'activateProject', projectId });
+            }}
+            dispatch={dispatch}
+          />
+        ) : (
+          <StudioNavigation
+            collapsed={navigationLayout.collapsed && !navigationOpen}
+            onExpand={() => {
+              setNavQuery('');
+              if (navigationLayout.collapsed && !navigationOpen)
+                saveNavigation({ collapsed: false });
+            }}
+            railFooter={
+              <button
+                type="button"
+                className="icon-button navigation-collapse"
+                aria-label={navigationLayout.collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+                title={navigationLayout.collapsed ? 'Agrandir le menu' : 'Réduire le menu'}
+                aria-expanded={!navigationLayout.collapsed}
+                aria-controls="navigation-panel"
+                onClick={() => saveNavigation({ collapsed: !navigationLayout.collapsed })}
+              >
+                {navigationLayout.collapsed ? (
+                  <PanelLeftOpen size={20} />
+                ) : (
+                  <PanelLeftClose size={20} />
+                )}
+              </button>
+            }
+            header={
+              <>
+                <div className="workspace-card">
+                  <span className="workspace-icon">
+                    <FolderGit2 size={17} />
                   </span>
+                  <div>
+                    <strong title={state.workspace.path}>{state.workspace.name}</strong>
+                    <span>
+                      <GitBranch size={11} />
+                      {state.workspace.branch || 'Sans branche'}
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <label className="navigation-search search-field">
-                <Search size={15} aria-hidden="true" />
-                <input
-                  type="search"
-                  aria-label="Rechercher un écran"
-                  placeholder="Aller à…"
-                  value={navQuery}
-                  onChange={(event) => setNavQuery(event.target.value)}
-                />
-                {navQuery && (
+                <label className="navigation-search search-field">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Rechercher un écran"
+                    placeholder="Aller à…"
+                    value={navQuery}
+                    onChange={(event) => setNavQuery(event.target.value)}
+                  />
+                  {navQuery && (
+                    <button
+                      className="icon-button"
+                      aria-label="Effacer la recherche de navigation"
+                      onClick={() => setNavQuery('')}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
+                </label>
+              </>
+            }
+            footer={
+              <div className="sidebar-bottom">
+                <div className="connection">
+                  <span className={`connection-dot ${state.runtime.state}`} />
+                  <div>
+                    <strong>
+                      {state.runtime.state === 'ready'
+                        ? 'Copilot connecté'
+                        : state.runtime.state === 'checking'
+                          ? 'Vérification…'
+                          : state.runtime.state === 'unavailable'
+                            ? 'Copilot indisponible'
+                            : 'Copilot à vérifier'}
+                    </strong>
+                    <span>{state.runtime.account ?? 'GitHub Copilot CLI'}</span>
+                  </div>
                   <button
                     className="icon-button"
-                    aria-label="Effacer la recherche de navigation"
-                    onClick={() => setNavQuery('')}
+                    onClick={() => dispatch({ type: 'checkRuntime' })}
+                    aria-label="Vérifier Copilot"
                   >
-                    <X size={14} />
+                    <RefreshCw size={14} />
                   </button>
-                )}
-              </label>
-            </>
-          }
-          footer={
-            <div className="sidebar-bottom">
-              <div className="connection">
-                <span className={`connection-dot ${state.runtime.state}`} />
-                <div>
-                  <strong>
-                    {state.runtime.state === 'ready'
-                      ? 'Copilot connecté'
-                      : state.runtime.state === 'checking'
-                        ? 'Vérification…'
-                        : state.runtime.state === 'unavailable'
-                          ? 'Copilot indisponible'
-                          : 'Copilot à vérifier'}
-                  </strong>
-                  <span>{state.runtime.account ?? 'GitHub Copilot CLI'}</span>
                 </div>
-                <button
-                  className="icon-button"
-                  onClick={() => dispatch({ type: 'checkRuntime' })}
-                  aria-label="Vérifier Copilot"
-                >
-                  <RefreshCw size={14} />
-                </button>
+                <details className="sidebar-tools">
+                  <summary>Outils du projet</summary>
+                  <button className="sidebar-link" onClick={() => chooseView('kits')}>
+                    <Package size={14} /> Gérer les kits <ArrowUpRight size={13} />
+                  </button>
+                  <button
+                    className="sidebar-link"
+                    onClick={() => dispatch({ type: 'migrateUserKit' })}
+                  >
+                    <ArrowUpRight size={14} /> Migrer les profils du projet
+                  </button>
+                </details>
               </div>
-              <details className="sidebar-tools">
-                <summary>Outils du projet</summary>
-                <button className="sidebar-link" onClick={() => chooseView('kits')}>
-                  <Package size={14} /> Gérer les kits <ArrowUpRight size={13} />
-                </button>
-                <button
-                  className="sidebar-link"
-                  onClick={() => dispatch({ type: 'migrateUserKit' })}
-                >
-                  <ArrowUpRight size={14} /> Migrer les profils du projet
-                </button>
-              </details>
-            </div>
-          }
-          view={view}
-          sessionResults={
-            navQuery.trim().length >= 2 && (
-              <SessionResults
-                query={navQuery}
-                features={state.features}
-                links={devops.links}
-                open={(target, stepId, attemptId) => {
-                  if (!chooseView(target.reviewTarget ? 'reviews' : 'sessions')) return;
-                  setPairOpen(false);
-                  setFeatureId(target.id);
-                  setStepId(stepId ?? target.activeStepId);
-                  setReportTarget(
-                    stepId && attemptId
-                      ? { featureId: target.id, stepId, attemptId, edit: false }
-                      : undefined,
-                  );
-                }}
-              />
-            )
-          }
-          query={navQuery}
-          onNavigate={chooseView}
-          sessionCount={sessionCount}
-          validationCount={validationCount}
-          trophies={questState && !questState.error ? questState.trophies : undefined}
-          devopsUnread={
-            devops.operations?.inbox?.items.filter(
-              (i) => !i.read && (!i.snoozedUntil || Date.parse(i.snoozedUntil) <= Date.now()),
-            ).length
-          }
-        />
+            }
+            view={view}
+            sessionResults={
+              navQuery.trim().length >= 2 && (
+                <SessionResults
+                  query={navQuery}
+                  features={state.features}
+                  links={devops.links}
+                  open={openSession}
+                />
+              )
+            }
+            query={navQuery}
+            onNavigate={chooseView}
+            sessionCount={sessionCount}
+            validationCount={validationCount}
+            trophies={questState && !questState.error ? questState.trophies : undefined}
+            devopsUnread={
+              devops.operations?.inbox?.items.filter(
+                (i) => !i.read && (!i.snoozedUntil || Date.parse(i.snoozedUntil) <= Date.now()),
+              ).length
+            }
+          />
+        )}
         {!navigationLayout.collapsed && !navigationOpen && (
           <NavigationResizer
             width={navigationLayout.width}
@@ -968,13 +1041,26 @@ export default function App() {
           </button>
           <div className="topbar-context">
             <span className="context-dot" />
-            {navigationGroup(view)?.label.toLocaleUpperCase('fr-FR') ?? 'COCKPIT'}
+            {fil ? (
+              <span title={state.workspace.path}>{state.workspace.name || productName}</span>
+            ) : (
+              (navigationGroup(view)?.label.toLocaleUpperCase('fr-FR') ?? 'COCKPIT')
+            )}
             <ChevronRight size={12} />
-            <span>
-              {selected ? selected.title : navigationScreens.find((n) => n.id === view)?.label}
-            </span>
+            {fil && selected ? (
+              <h1>{selected.title}</h1>
+            ) : (
+              <span>
+                {selected
+                  ? selected.title
+                  : fil && view === 'workflows'
+                    ? 'Atelier'
+                    : navigationScreens.find((n) => n.id === view)?.label}
+              </span>
+            )}
           </div>
           <div className="topbar-actions">
+            {fil && selected && <div id="fil-session-actions" />}
             <RewardTitle />
             <AccountCreditsBadge credits={accountCredits} />
             <button
@@ -1107,6 +1193,7 @@ export default function App() {
               />
             </div>
           )}
+          {fil && <FilSections view={view} navigate={chooseView} />}
           {projectScopedViews.has(view) && !create && (
             <ProjectSwitcher
               state={state}
@@ -1166,7 +1253,7 @@ export default function App() {
             ) : (
               <Sessions
                 dispatch={dispatch}
-                key={view}
+                key={view + listRevision}
                 reviewMode={view === 'reviews'}
                 state={{
                   ...state,
@@ -1620,6 +1707,18 @@ export default function App() {
           </span>
         </footer>
       </div>
+      {tools && (
+        <FilTools
+          state={state}
+          links={devops.links}
+          navigate={chooseView}
+          openSession={openSession}
+          search={tools === 'search'}
+          close={() => setTools(undefined)}
+          dispatch={dispatch}
+          validations={validationCount}
+        />
+      )}
       {create && view === 'reviews' && (
         <CreateReview state={state} dispatch={dispatch} onClose={() => setCreate(false)} />
       )}

@@ -1,3 +1,4 @@
+import { useFil, FilDisclosure } from './FilPreferences';
 import { sessionView, saveSessionView } from './bridge';
 import { TaskConversationHistory } from './TaskConversationHistory';
 import { savedPairAttachments, savePairAttachments } from './bridge';
@@ -41,6 +42,7 @@ export function SessionConversation({
   state,
   dispatch,
   showArtifact,
+  decision,
 }: {
   feature: Feature;
   step: FeatureStep;
@@ -48,7 +50,9 @@ export function SessionConversation({
   state: StudioState;
   dispatch: (message: ClientMessage) => void;
   showArtifact: () => void;
+  decision?: ReactNode;
 }) {
+  const fil = useFil();
   const imageDraft = useImageDraft(savedPairAttachments(attempt.id)?.images);
   const [selection, setSelection] = useState<CodeSelection | undefined>(
     savedPairAttachments(attempt.id)?.selection,
@@ -407,45 +411,50 @@ export function SessionConversation({
                           ? 'Point de contrôle · à toi de décider de la suite'
                           : 'Convenons de l’organisation'}
       </div>
-      <TaskConversationHistory
-        locked={locked}
-        feature={feature}
-        currentAttemptId={attempt.id}
-        quote={(text) => {
-          if (locked) return;
-          const value = `${draftRef.current}${draftRef.current ? '\n\n' : ''}${text}`;
-          setDraft(value);
-          savePairDraft(attempt.id, value);
-        }}
-      />
-      <p className="conversation-recipient">
-        Message adressé à {attempt.agentName ?? pair.snapshot.agent.name} · {step.name}
-        {historic ? ' · consultation d’une ancienne tentative' : ''}
-      </p>
       <SessionRecovery feature={feature} step={step} attempt={attempt} dispatch={dispatch} />
       <ImageGallery images={feature.images} />
-      <NativeContextPanel loads={attempt.nativeContextLoads ?? []} />
-      <div className="conversation-navigation">
-        <input
-          aria-label="Rechercher dans l’échange actuel"
-          type="search"
-          placeholder="Rechercher un échange…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <button
-          type="button"
-          className="text-button"
-          onClick={() => {
-            setQuery('');
-            setHistoryPage(0);
-            follow.current = true;
-            if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+      <FilDisclosure
+        name="fil-history"
+        label={query ? 'Recherche active · ' + query : 'Rechercher · Historique et compétences'}
+      >
+        <TaskConversationHistory
+          locked={locked}
+          feature={feature}
+          currentAttemptId={attempt.id}
+          quote={(text) => {
+            if (locked) return;
+            const value = `${draftRef.current}${draftRef.current ? '\n\n' : ''}${text}`;
+            setDraft(value);
+            savePairDraft(attempt.id, value);
           }}
-        >
-          Derniers messages
-        </button>
-      </div>
+        />
+        <p className="conversation-recipient">
+          Message adressé à {attempt.agentName ?? pair.snapshot.agent.name} · {step.name}
+          {historic ? ' · consultation d’une ancienne tentative' : ''}
+        </p>
+        <NativeContextPanel loads={attempt.nativeContextLoads ?? []} />
+        <div className="conversation-navigation">
+          <input
+            aria-label="Rechercher dans l’échange actuel"
+            type="search"
+            placeholder="Rechercher un échange…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setQuery('');
+              setHistoryPage(0);
+              follow.current = true;
+              if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+            }}
+          >
+            Derniers messages
+          </button>
+        </div>
+      </FilDisclosure>
       <div
         className="conversation-feed"
         role="log"
@@ -614,6 +623,7 @@ export function SessionConversation({
           {error || pair.error}
         </p>
       )}
+      {decision}
       {!locked && !step.subplan && (
         <details className="conversation-preferences">
           <summary>
@@ -654,12 +664,16 @@ export function SessionConversation({
             <label className="field">
               <span>Ton message à l’agent</span>
               <textarea
-                rows={3}
+                rows={fil ? 2 : 3}
                 maxLength={30000}
                 value={draft}
                 onPaste={imageDraft.onPaste}
                 disabled={Boolean(pending)}
-                placeholder="Une question sur son choix, une précision, une correction…"
+                placeholder={
+                  fil
+                    ? 'Écrire à ' + (attempt.agentName ?? pair.snapshot.agent.name) + '…'
+                    : 'Une question sur son choix, une précision, une correction…'
+                }
                 onChange={(event) => {
                   setDraft(event.target.value);
                   savePairDraft(attempt.id, event.target.value);
@@ -725,7 +739,7 @@ export function SessionConversation({
                   Arrêter et réorienter
                 </button>
               )}
-              <small>
+              <small hidden={fil && !pair.busy}>
                 {pair.busy
                   ? 'Le message est conservé et transmis pendant le travail si Copilot l’accepte ; son état reste visible.'
                   : 'Une question conserve le livrable. Les corrections restent à relire avant validation.'}

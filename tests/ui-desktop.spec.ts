@@ -99,7 +99,7 @@ test('desktop automatic palette follows the system while named themes retain the
         getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
       ),
     )
-    .toBe('#f5f6f3');
+    .toBe('#ffffff');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('body')).toHaveClass(/vscode-dark/);
   await expect
@@ -108,7 +108,7 @@ test('desktop automatic palette follows the system while named themes retain the
         getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
       ),
     )
-    .toBe('#181b1c');
+    .toBe('#1c1d20');
   await page.evaluate(() =>
     Reflect.get(window, 'desktopEmit')({ type: 'themeState', theme: 'jardin-clair' }),
   );
@@ -158,4 +158,75 @@ test('navigation modifiers open isolated destinations while plain clicks keep th
   await expect
     .poll(() => page.evaluate(() => Reflect.get(window, 'tabMetadata')?.title))
     .toBe(demoState.features[0].title);
+});
+
+test('Fil expose le véritable Atelier, les outils et le retour à l’interface classique', async ({
+  page,
+}) => {
+  await desktop(page);
+  await expect(page.locator('html')).toHaveAttribute('data-interface', 'fil');
+  await page.getByRole('button', { name: 'Atelier', exact: true }).click();
+  const tabs = page.getByRole('navigation', { name: 'Atelier' });
+  await expect(tabs.getByRole('button')).toHaveText([
+    'Équipes',
+    'Agents',
+    'Skills',
+    'Kits',
+    'Canvas',
+    'Mémoire',
+  ]);
+  await expect(page.getByRole('heading', { name: 'Mes équipes', exact: true })).toBeVisible();
+  await tabs.getByRole('button', { name: 'Agents' }).click();
+  await expect(tabs.getByRole('button', { name: 'Agents' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.keyboard.press('ControlOrMeta+k');
+  const dialog = page.getByRole('dialog', { name: 'Rechercher' });
+  await dialog.getByRole('searchbox').fill('Pipelines');
+  await dialog.getByRole('button', { name: 'Pipelines' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole('navigation', { name: 'DevOps' }).getByRole('button', { name: 'Pipelines' }),
+  ).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Classique', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Travail, navigation' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fil', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Atelier', exact: true })).toBeVisible();
+});
+
+test('Fil ouvre les interventions et épingle le parcours sans lancer d’agent', async ({ page }) => {
+  await desktop(page);
+  const recent = page
+    .locator('.fil-library button')
+    .filter({ hasText: demoState.features[0].title });
+  await recent.click();
+  const team = page.getByRole('button', { name: 'Équipe de la session' });
+  await team.click();
+  const steps = page.getByRole('navigation', { name: 'Parcours de l’équipe' });
+  await expect(steps.getByRole('button')).toHaveCount(demoState.features[0].steps.length);
+  await page.getByRole('button', { name: 'Épingler le parcours' }).click();
+  await steps.getByRole('button').first().click();
+  await expect(page.locator('.workbench-heading h2')).toHaveText(
+    demoState.features[0].steps[0].name,
+  );
+  await page.keyboard.press('Escape');
+  await expect(steps).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'Parcours épinglé' })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 780 });
+  await team.click();
+  await expect(page.getByRole('dialog', { name: 'Équipe' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(team).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  expect(
+    await page.evaluate(() =>
+      Reflect.get(window, 'desktopMessages').some((m: { type: string }) =>
+        ['runStep', 'saveFeatureTeam', 'startAutopilot'].includes(m.type),
+      ),
+    ),
+  ).toBe(false);
 });

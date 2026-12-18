@@ -69,7 +69,7 @@ export const navigationScreens = [
 
 export type View = (typeof navigationScreens)[number]['id'];
 
-const navigationGroups = [
+export const navigationGroups = [
   {
     id: 'work',
     label: 'Travail',

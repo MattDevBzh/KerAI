@@ -416,3 +416,40 @@ test('avis de parcours facultatif, titre seul et refus des réponses périmées'
     false,
   );
 });
+
+test('Fil conserve une équipe de l’Atelier et distingue la création du démarrage', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('kerai.fil', 'true'));
+  const state = fixture();
+  state.workflows.push({ ...state.workflows[0], id: 'equipe-perso', name: 'Équipe personnelle' });
+  await open(page, state);
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('button', { name: 'Nouvelle session' })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Sur quoi veux-tu travailler ?' });
+  await dialog.getByLabel('Qu’allons-nous faire ?').fill('Vérifier le formulaire');
+  await dialog.getByLabel('Équipe et parcours').selectOption({ label: 'Équipe personnelle' });
+  await expect
+    .poll(
+      async () =>
+        (await messages(page)).filter((m) => m.type === 'saveTaskDraft').at(-1)?.draft
+          .teamWorkflowId,
+    )
+    .toBe('equipe-perso');
+  await dialog.getByRole('button', { name: 'Garder en brouillon' }).click();
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('button', { name: 'Nouvelle session' })
+    .click();
+  await expect(dialog.getByLabel('Équipe et parcours')).toHaveValue('atelier:equipe-perso');
+  await dialog.getByRole('button', { name: 'Créer la session', exact: true }).click();
+  const creation = (await messages(page)).find((m) => m.type === 'createFeature');
+  expect(creation).toMatchObject({
+    workflowId: 'equipe-perso',
+    title: 'Vérifier le formulaire',
+    permissionMode: 'manual',
+  });
+  expect(creation).not.toHaveProperty('start');
+});

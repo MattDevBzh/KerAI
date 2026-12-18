@@ -1,3 +1,5 @@
+import { FilDisclosure, useFil } from './FilPreferences';
+import { FilTeam } from './FilTeam';
 import { PinnedInstructions } from './PinnedInstructions';
 import { SessionCanvasPanel } from './CanvasUI';
 import { reviewTargetLabel, reviewSessionBranchLabel } from '../src/shared/reviews';
@@ -90,6 +92,7 @@ export function FeatureDetail({
   back: () => void;
   confirm: (title: string, description: string, action: () => void) => void;
 }) {
+  const fil = useFil();
   const step =
     feature.steps.find((s) => s.id === stepId) ??
     feature.steps.find((s) => s.id === feature.activeStepId) ??
@@ -297,83 +300,127 @@ export function FeatureDetail({
           />
         </Modal>
       )}
-      <div className="breadcrumb">
-        <button onClick={back} disabled={detailDirty}>
-          <ArrowLeft size={14} /> {feature.reviewTarget ? 'Vos relectures' : 'Vos sessions'}
-        </button>
-        <ChevronRight size={12} />
-        <span>{feature.workflowName}</span>
-        {feature.discussionId && (
-          <button disabled={detailDirty} onClick={() => openDiscussion(feature.discussionId!)}>
-            <MessageSquare size={14} /> Discussion d’origine
+      {fil && (
+        <FilTeam
+          feature={feature}
+          state={state}
+          step={step}
+          select={selectCard}
+          blocked={detailDirty}
+          editDisabled={
+            detailDirty ||
+            Boolean(
+              feature.archived ||
+                feature.pendingTeam ||
+                (feature.parent && feature.status === 'completed'),
+            ) ||
+            (!feature.steps.length && busy)
+          }
+          edit={() => {
+            setComposing(true);
+            onDirtyChange(true);
+          }}
+          hq={onExpandHq}
+        />
+      )}
+      <FilDisclosure
+        name="fil-context"
+        label={
+          <>
+            <GitBranch size={14} />
+            {reviewSessionBranchLabel(feature) || feature.workflowName} · Contexte, Canvas et outils
+          </>
+        }
+      >
+        <div className="breadcrumb">
+          <button onClick={back} disabled={detailDirty}>
+            <ArrowLeft size={14} /> {feature.reviewTarget ? 'Vos relectures' : 'Vos sessions'}
           </button>
-        )}
-      </div>
-      <div className="feature-heading">
-        <div>
-          <div className="feature-title-row">
-            <h1>{feature.title}</h1>
-            <Badge {...featureStatus[feature.status]} />
-          </div>
-          {feature.reviewTarget && (
-            <p className="review-target">
-              {reviewTargetLabel(feature.reviewTarget)}
-              {feature.reviewTarget.kind === 'pull-request' && <> · {feature.reviewTarget.url}</>}
-            </p>
+          <ChevronRight size={12} />
+          <span>{feature.workflowName}</span>
+          {fil && (
+            <>
+              <button onClick={() => showModule('workspace')}>
+                <GitBranch size={13} />
+                {reviewSessionBranchLabel(feature) || 'Projet et Git'}
+              </button>
+              <button onClick={() => showModule('autopilot')}>Pilotage et budget</button>
+            </>
           )}
-          <div className="feature-meta">
-            <span>
-              <GitBranch size={14} />
-              {reviewSessionBranchLabel(feature) || 'Branche courante'}
-            </span>
-            <span>
-              <Clock3 size={13} />
-              {date(feature.updatedAt)}
-            </span>
-          </div>
-        </div>
-        <div className="session-heading-actions">
-          <button
-            className={`button small ${canvasOpen ? 'primary' : 'secondary'}`}
-            aria-pressed={canvasOpen}
-            disabled={canvasDirty}
-            onClick={() => {
-              setCanvasOpen(!canvasOpen);
-              reveal('work');
-            }}
-          >
-            <PanelsTopLeft size={16} />
-            Canvas{feature.canvases?.length ? ` · ${feature.canvases.length}` : ''}
-          </button>
-          <button
-            className="button secondary small"
-            aria-label="Personnaliser l’affichage"
-            title="Personnaliser l’affichage"
-            disabled={detailDirty}
-            onClick={() => setLayoutOpen(true)}
-          >
-            <LayoutDashboard size={15} />
-          </button>
-          {step && (
-            <button
-              className="button secondary small feature-jump-to-work"
-              disabled={detailDirty}
-              onClick={() => selectCard(feature.activeStepId || step.id)}
-            >
-              <ArrowDown size={15} />
-              {feature.status === 'completed' ? 'Voir le résultat' : 'Aller à l’étape en cours'}
+          {feature.discussionId && (
+            <button disabled={detailDirty} onClick={() => openDiscussion(feature.discussionId!)}>
+              <MessageSquare size={14} /> Discussion d’origine
             </button>
           )}
         </div>
-      </div>
-      <details className="feature-brief-disclosure">
-        <summary>
-          {feature.reviewTarget
-            ? 'Contexte complémentaire de la relecture'
-            : 'Objectif et contexte de la session'}
-        </summary>
-        <FeatureBrief feature={feature} state={state} />
-      </details>
+        <div className="feature-heading">
+          <div>
+            <div className="feature-title-row">
+              {!fil && <h1>{feature.title}</h1>}
+              <Badge {...featureStatus[feature.status]} />
+            </div>
+            {feature.reviewTarget && (
+              <p className="review-target">
+                {reviewTargetLabel(feature.reviewTarget)}
+                {feature.reviewTarget.kind === 'pull-request' && <> · {feature.reviewTarget.url}</>}
+              </p>
+            )}
+            {!fil && (
+              <div className="feature-meta">
+                <span>
+                  <GitBranch size={14} />
+                  {reviewSessionBranchLabel(feature) || 'Branche courante'}
+                </span>
+                <span>
+                  <Clock3 size={13} />
+                  {date(feature.updatedAt)}
+                </span>
+              </div>
+            )}
+          </div>
+          <div className="session-heading-actions">
+            <button
+              className={`button small ${canvasOpen ? 'primary' : 'secondary'}`}
+              aria-pressed={canvasOpen}
+              disabled={canvasDirty}
+              onClick={() => {
+                setCanvasOpen(!canvasOpen);
+                reveal('work');
+              }}
+            >
+              <PanelsTopLeft size={16} />
+              Canvas{feature.canvases?.length ? ` · ${feature.canvases.length}` : ''}
+            </button>
+            <button
+              className="button secondary small"
+              aria-label="Personnaliser l’affichage"
+              title="Personnaliser l’affichage"
+              disabled={detailDirty}
+              onClick={() => setLayoutOpen(true)}
+            >
+              <LayoutDashboard size={15} />
+            </button>
+            {step && (
+              <button
+                className="button secondary small feature-jump-to-work"
+                disabled={detailDirty}
+                onClick={() => selectCard(feature.activeStepId || step.id)}
+              >
+                <ArrowDown size={15} />
+                {feature.status === 'completed' ? 'Voir le résultat' : 'Aller à l’étape en cours'}
+              </button>
+            )}
+          </div>
+        </div>
+        <details className="feature-brief-disclosure">
+          <summary>
+            {feature.reviewTarget
+              ? 'Contexte complémentaire de la relecture'
+              : 'Objectif et contexte de la session'}
+          </summary>
+          <FeatureBrief feature={feature} state={state} />
+        </details>
+      </FilDisclosure>
       {!feature.reviewTarget &&
         (feature.ticketSource || devops.links.some((link) => link.featureId === feature.id)) && (
           <SessionDeliveryJourney
@@ -521,6 +568,14 @@ export function FeatureDetail({
                       navigate={navigate}
                       disabled={detailDirty}
                     />
+                  )}
+                  {fil && !step.attempts.at(-1)?.pair?.nativeConversation && (
+                    <div className="fil-brief">
+                      <p>
+                        {(feature.description || feature.title).slice(0, 650)}
+                        {feature.description.length > 650 && '…'}
+                      </p>
+                    </div>
                   )}
                   <StepPanel
                     configureTeam={() => {

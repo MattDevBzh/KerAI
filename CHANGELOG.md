@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.0 — Fil et Atelier
+
+- Crée une session avec une équipe de l’Atelier et garde son parcours à portée de main.
+- Consulte les changements à côté de la conversation et cherche tes sessions avec Ctrl+K ou ⌘K.
+- Conserve le thème de ton choix et retrouve l’interface Classique depuis les réglages. [Installation et compatibilité](docs/releases/v2.12.0.md).
+
 ## 2.11.1 — Relectures, brouillons et récupération des onglets
 
 - Retrouve les deux assistants de PR et conserve ta saisie quand un agent demande une réponse.

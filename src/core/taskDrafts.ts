@@ -10,6 +10,7 @@ export const taskDraftSchema = z
     title: z.string().max(200),
     description: z.string().max(500000),
     starter: z.enum(sessionStarters.map(({ id }) => id)),
+    teamWorkflowId: z.string().min(1).max(150).optional(),
     projectIds: z.array(z.string().min(1).max(150)).max(30),
     isolated: z.boolean(),
     permissionMode: nativePermissionModeSchema,
