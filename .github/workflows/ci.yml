@@ -1,0 +1,99 @@
+name: Validate KerAI and Feature Studio
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  copilot:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        cli: ['1.0.122', '1.0.125']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix "${{ runner.temp }}/copilot-catalog" --no-audit --no-fund @github/copilot@${{ matrix.cli }}
+      - run: npx vitest run tests/devops-cli-catalog.test.ts tests/native-runtime.test.ts tests/mcp-runtime.test.ts tests/native-test-runtime.test.ts tests/native-context-runtime.test.ts tests/images-runtime.test.ts tests/task-board-runtime.test.ts tests/canvas-runtime.test.ts tests/sdk2-runtime.test.ts tests/program-runtime.test.ts
+        env:
+          FEATURE_STUDIO_CATALOG_CLI: ${{ runner.temp }}/copilot-catalog/node_modules/.bin/copilot${{ runner.os == 'Windows' && '.cmd' || '' }}
+          FEATURE_STUDIO_EXPECTED_CLI: ${{ matrix.cli }}
+  windows-cli:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install chromium
+      - name: Package and verify the Windows extension
+        run: npm run package
+      - run: python scripts/verify-vsix.py --match-build --extract "${{ runner.temp }}/feature-studio-windows"
+      - name: Load the delivered package in VS Code on Windows
+        run: npm run test:extension
+        env:
+          FEATURE_STUDIO_EXTENSION_PATH: ${{ runner.temp }}/feature-studio-windows/extension
+          FEATURE_STUDIO_TEST_NAVIGATION: '1'
+          FEATURE_STUDIO_TEST_BROWSER_PROBE: '1'
+      - name: Verify navigation and task boards on Windows
+        # Keep browser profiles and the 5,000-journey disk fixture from competing for Windows I/O.
+        run: npx vitest run navigation- tests/task-board.test.ts --maxWorkers=1
+      - name: Verify session creation feedback on Windows
+        run: >-
+          npx playwright test tests/ui.spec.ts --grep "création Git sans équipe|création : activité" --workers=1
+      - name: Verify automatic workflow controls on Windows
+        run: npx playwright test tests/ui-autopilot.spec.ts tests/ui-correction-loop.spec.ts --workers=1
+      - run: npx vitest run tests/subplans.test.ts tests/native.test.ts tests/native-test-evidence.test.ts tests/native-patch.test.ts tests/team.test.ts tests/personal-review.test.ts tests/optional-steps.test.ts tests/core-store.test.ts tests/autopilot.test.ts tests/correction-loop.test.ts tests/correction-loop-service.test.ts tests/correction-loop-contract.test.ts tests/service.test.ts tests/conversation.test.ts tests/pair.test.ts tests/pair-service.test.ts tests/workflow-collaboration.test.ts tests/dashboard.test.ts tests/devops-tickets-api.test.ts tests/devops-controller.test.ts tests/pull-request-preparation.test.ts tests/pr-administration.test.ts tests/pr-session-context.test.ts tests/workspaces.test.ts tests/workspace-git.test.ts tests/recommended-answers.test.ts tests/workspace-service.test.ts tests/quests.test.ts tests/copilot-path.test.ts tests/copilot-launcher.test.ts tests/adapter.test.ts tests/discussions.test.ts tests/discussion-context.test.ts tests/core-registry.test.ts tests/registry-migration.test.ts tests/host-policy.test.ts tests/git-review.test.ts tests/git-read.test.ts tests/context.test.ts tests/kits.test.ts tests/devops-kit.test.ts tests/devops-inspector.test.ts tests/devops-delivery.test.ts tests/explorer.test.ts tests/credits.test.ts tests/cockpit-launcher.test.ts tests/account-credits-monitor.test.ts tests/theme-host.test.ts tests/startup.test.ts tests/task-drafts.test.ts tests/shortcut-icon.test.ts tests/rewards.test.ts tests/dragonball.test.ts tests/session-hq.test.ts tests/statistics.test.ts tests/images-documents.test.ts tests/specialist-kits.test.ts tests/proofs.test.ts
+      - name: Verify DevOps provider and evidence boundaries on Windows
+        run: npx vitest run tests/devops-workspace.test.ts tests/devops-operations.test.ts tests/devops-backlog.test.ts tests/diagnostic.test.ts tests/workstation.test.ts tests/workstation-presence.test.ts tests/workstation-docker.test.ts
+      - name: Verify workshop revision and protected deletion on Windows
+        run: npx vitest run tests/workshop.test.ts tests/catalogue-deletion.test.ts --maxWorkers=1
+      - name: Verify document import and specialist kits on Windows
+        run: npx playwright test tests/ui-document-kits.spec.ts tests/ui-kits.spec.ts tests/ui-workshop.spec.ts --workers=1
+      - name: Verify daily chat and fullscreen questions on Windows
+        run: npx playwright test tests/ui-first-session.spec.ts tests/ui-conversation.spec.ts tests/ui-hq-cinema.spec.ts --workers=1
+  validate:
+    # Keep browser dependencies stable when ubuntu-latest changes its base image.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Keep packaged extensions out of the source tree
+        run: |
+          if git ls-files -- '*.vsix' | grep -q .; then
+            echo "Keep VSIX files local to the test job."
+            exit 1
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - name: Verify real Docker and Podman containers
+        run: |
+          if ! command -v podman >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+          npx vitest run tests/workstation-containers-runtime.test.ts --maxWorkers=1
+        env:
+          KERAI_CONTAINER_SMOKE: '1'
+          KERAI_CONTAINER_SUDO: '1'
+      - run: npm run test:ui
+      - run: xvfb-run -a npm run test:extension
+        env:
+          FEATURE_STUDIO_TEST_NAVIGATION: '1'
+      - run: mkdir -p releases && npm run package
+      - run: python3 scripts/verify-vsix.py --match-build

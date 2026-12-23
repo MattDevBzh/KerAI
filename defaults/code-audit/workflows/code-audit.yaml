@@ -1,0 +1,97 @@
+{
+  "id": "code-audit",
+  "name": "Audit de code et restitution",
+  "description": "Contrat et couverture, dossier brut, deux restitutions, puis revue indépendante.",
+  "icon": "shield-check",
+  "steps": [
+    {
+      "id": "plan",
+      "name": "Contrat et plan d’audit",
+      "description": "Phase cadrage et plan uniquement.",
+      "agentId": "fs-audit-inspect",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "plan.md",
+      "dependsOn": [],
+      "initialContext": "Phase cadrage et plan uniquement. Définis périmètre, version, critères Cxx, inventaire et couverture à lire. Sépare les directives reçues des hypothèses et n’anticipe pas les conclusions.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "inspect",
+      "name": "Audit et dossier brut",
+      "description": "Phase audit.",
+      "agentId": "fs-audit-inspect",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "inspect.md",
+      "dependsOn": [
+        "plan"
+      ],
+      "initialContext": "Phase audit. Lis le périmètre convenu avec couverture effective, suis les contrats et rends les constats Axxx étayés, hypothèses séparées et limites. Conserve ce dossier comme référence commune.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "personal",
+      "name": "Guide personnel",
+      "description": "Phase restitution personnelle de l’audit.",
+      "agentId": "fs-doc-write",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "personal.md",
+      "dependsOn": [
+        "plan",
+        "inspect"
+      ],
+      "initialContext": "Phase restitution personnelle de l’audit. Adapte les explications au niveau du demandeur, conserve tous les identifiants, preuves, priorités et réserves du dossier brut. Aucun constat nouveau sans retour à l’audit.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "audience",
+      "name": "Restitution à l’auditoire",
+      "description": "Phase restitution pour un autre public.",
+      "agentId": "fs-doc-write",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "audience.md",
+      "dependsOn": [
+        "plan",
+        "inspect",
+        "personal"
+      ],
+      "initialContext": "Phase restitution pour un autre public. Clarifie la décision attendue et le niveau de ce public indépendamment du demandeur. Rends un document distinct, avec synthèse et correspondance complète des constats, sans changer leurs conclusions.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "review",
+      "name": "Relecture globale de l’audit",
+      "description": "Relis le dossier brut et les restitutions avec la référence audit-review de la compétence de relecture.",
+      "agentId": "fs-review",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "review.md",
+      "dependsOn": [
+        "plan",
+        "inspect",
+        "personal",
+        "audience"
+      ],
+      "initialContext": "Relis le dossier brut et les restitutions avec la référence audit-review de la compétence de relecture. Recontrôle les preuves déterminantes et distingue qualité des livrables et situation du code. Rends les limites de couverture, les corrections nécessaires et le verdict structuré.",
+      "askBeforeRun": true
+    }
+  ]
+}

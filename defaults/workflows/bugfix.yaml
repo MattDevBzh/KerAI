@@ -1,0 +1,73 @@
+{
+  "id": "bugfix",
+  "name": "Correction de bug",
+  "description": "Reproduction et cause, correction, régression puis revue indépendante.",
+  "icon": "layers",
+  "steps": [
+    {
+      "id": "diagnosis",
+      "name": "Diagnostic causal",
+      "description": "Établis la reproduction et les hypothèses réfutables.",
+      "agentId": "fs-debug",
+      "inheritAgent": true,
+      "policy": "tests",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "diagnosis.md",
+      "dependsOn": [],
+      "initialContext": "Établis la reproduction et les hypothèses réfutables. Distingue cause confirmée, hypothèse probable et information manquante. Propose le correctif ciblé et la régression qui le prouvera ; ne modifie pas encore le code de production."
+    },
+    {
+      "id": "dev",
+      "name": "Réalisation",
+      "description": "Implémente le plan validé et les tests utiles.",
+      "agentId": "fs-dev",
+      "inheritAgent": true,
+      "policy": "workspace-write",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "dev.md",
+      "dependsOn": [
+        "diagnosis"
+      ],
+      "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+    },
+    {
+      "id": "tests",
+      "name": "Vérification indépendante",
+      "description": "Confronte indépendamment les critères au résultat réel.",
+      "agentId": "fs-tests",
+      "inheritAgent": true,
+      "policy": "tests",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "tests.md",
+      "dependsOn": [
+        "diagnosis",
+        "dev"
+      ],
+      "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+    },
+    {
+      "id": "review",
+      "name": "Relecture finale",
+      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+      "agentId": "fs-review",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "review.md",
+      "dependsOn": [
+        "diagnosis",
+        "dev",
+        "tests"
+      ],
+      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+    }
+  ]
+}

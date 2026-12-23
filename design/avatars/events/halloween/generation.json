@@ -1,0 +1,102 @@
+[
+  {
+    "id": "frontend-developer",
+    "path": "frontend-developer.png",
+    "ok": true
+  },
+  {
+    "id": "qa-automation",
+    "path": "qa-automation.png",
+    "ok": true
+  },
+  {
+    "id": "backend-developer",
+    "path": "backend-developer.png",
+    "ok": true
+  },
+  {
+    "id": "software-architect",
+    "path": "software-architect.png",
+    "ok": true
+  },
+  {
+    "id": "qa-tester",
+    "path": "qa-tester.png",
+    "ok": true
+  },
+  {
+    "id": "infrastructure-engineer",
+    "path": "infrastructure-engineer.png",
+    "ok": true
+  },
+  {
+    "id": "security-engineer",
+    "path": "security-engineer.png",
+    "ok": true
+  },
+  {
+    "id": "technical-writer",
+    "path": "technical-writer.png",
+    "ok": true
+  },
+  {
+    "id": "devops-engineer",
+    "path": "devops-engineer.png",
+    "ok": true
+  },
+  {
+    "id": "data-engineer",
+    "path": "data-engineer.png",
+    "ok": true
+  },
+  {
+    "id": "database-administrator",
+    "path": "database-administrator.png",
+    "ok": true
+  },
+  {
+    "id": "sre-engineer",
+    "path": "sre-engineer.png",
+    "ok": true
+  },
+  {
+    "id": "cloud-architect",
+    "path": "cloud-architect.png",
+    "ok": true
+  },
+  {
+    "id": "data-scientist",
+    "path": "data-scientist.png",
+    "ok": true
+  },
+  {
+    "id": "ux-designer",
+    "path": "ux-designer.png",
+    "ok": true
+  },
+  {
+    "id": "code-reviewer",
+    "path": "code-reviewer.png",
+    "ok": true
+  },
+  {
+    "id": "product-owner",
+    "path": "product-owner.png",
+    "ok": true
+  },
+  {
+    "id": "support-engineer",
+    "path": "support-engineer.png",
+    "ok": true
+  },
+  {
+    "id": "business-analyst",
+    "path": "business-analyst.png",
+    "ok": true
+  },
+  {
+    "id": "release-manager",
+    "path": "release-manager.png",
+    "ok": true
+  }
+]

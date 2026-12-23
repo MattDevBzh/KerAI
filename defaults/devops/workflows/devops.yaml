@@ -1,0 +1,75 @@
+{
+  "id": "devops",
+  "name": "DevOps — du besoin au test vérifié",
+  "description": "Quatre responsabilités : plan, modification, revue et guide, vérification du test manuel.",
+  "icon": "workflow",
+  "steps": [
+    {
+      "id": "plan",
+      "name": "Challenge et plan CI/CD",
+      "description": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan.",
+      "agentId": "fs-devops-plan",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "plan.md",
+      "dependsOn": [],
+      "initialContext": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan. Définis cibles, identités, effets, critères et dispositif de test hors production."
+    },
+    {
+      "id": "implement",
+      "name": "Modifications locales",
+      "description": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux.",
+      "agentId": "fs-devops-implement",
+      "inheritAgent": true,
+      "policy": "workspace-write",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "implement.md",
+      "dependsOn": [
+        "plan"
+      ],
+      "initialContext": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux. Rends les effets du diff et les contrôles réellement observés."
+    },
+    {
+      "id": "review",
+      "name": "Relecture et guide de test",
+      "description": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés.",
+      "agentId": "fs-devops-review",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "review.md",
+      "dependsOn": [
+        "plan",
+        "implement"
+      ],
+      "initialContext": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés. Fournis paramètres, cibles, commandes manuelles, attendus, conditions d’arrêt et preuves. Termine par le verdict structuré."
+    },
+    {
+      "id": "validate",
+      "name": "Vérification du test manuel",
+      "description": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide.",
+      "agentId": "fs-devops-validate",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "validate.md",
+      "dependsOn": [
+        "plan",
+        "implement",
+        "review"
+      ],
+      "initialContext": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide. Un build vert seul ne vaut pas réussite métier.",
+      "requiredDevOpsEvidence": true,
+      "askBeforeRun": true
+    }
+  ]
+}

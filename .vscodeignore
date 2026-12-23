@@ -1,0 +1,12 @@
+**
+!package.json
+!README.md
+!LICENSE
+!CHANGELOG.md
+!THIRD_PARTY_NOTICES.md
+!dist/**
+!defaults/**
+!resources/**
+!docs/**
+dist/desktop/**
+dist/desktop-app/**

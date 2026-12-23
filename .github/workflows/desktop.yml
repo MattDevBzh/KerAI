@@ -1,0 +1,197 @@
+name: Validate KerAI Desktop
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      signed:
+        description: Build signed installers (requires signing secrets)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            platform: win
+            arch: x64
+            app: releases/desktop/win-unpacked/resources/app
+            executable: releases/desktop/win-unpacked/KerAI.exe
+          - os: macos-15
+            platform: mac
+            arch: arm64
+            app: releases/desktop/mac-arm64/KerAI.app/Contents/Resources/app
+            executable: releases/desktop/mac-arm64/KerAI.app/Contents/MacOS/KerAI
+          - os: macos-15-intel
+            platform: mac
+            arch: x64
+            app: releases/desktop/mac/KerAI.app/Contents/Resources/app
+            executable: releases/desktop/mac/KerAI.app/Contents/MacOS/KerAI
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    env:
+      KERAI_SIGNED_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.signed && '1' || '0' }}
+      KERAI_UPDATE_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.signed && vars.KERAI_UPDATE_URL || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install chromium
+      - name: Validate portable engine, import and native boundaries
+        run: npx vitest run tests/desktop-shell.test.ts tests/desktop-external-launch.test.ts tests/diagnostic.test.ts tests/workstation-containers.test.ts tests/workstation-docker.test.ts tests/desktop-tabs.test.ts tests/desktop-updater.test.ts tests/desktop-migration.test.ts tests/portable-studio-runtime.test.ts tests/view-migration-mirror.test.ts tests/copilot-launcher.test.ts tests/copilot-path.test.ts tests/canvas.test.ts --maxWorkers=2
+      - name: Validate desktop interface
+        # Limit concurrent Chromium connections to the local development server on Windows.
+        run: npx playwright test tests/ui-desktop.spec.ts tests/ui-canvas.spec.ts tests/ui-devops-operations.spec.ts tests/ui-devops-backlog.spec.ts tests/ui-navigation-layout.spec.ts tests/ui-themes.spec.ts tests/ui-diagnostic.spec.ts tests/ui-workstation.spec.ts --workers=${{ matrix.platform == 'win' && 1 || 2 }}
+      - run: npm run build:desktop
+      - run: node scripts/verify-desktop.mjs
+      - name: Exercise standalone Electron app
+        run: npm run test:desktop
+      - name: Build installers
+        run: npx electron-builder --config desktop/electron-builder.cjs --${{ matrix.platform }} --${{ matrix.arch }} --publish never
+        env:
+          CSC_LINK: ${{ inputs.signed && (matrix.platform == 'mac' && secrets.KERAI_MAC_CSC_LINK || secrets.KERAI_WIN_CSC_LINK) || '' }}
+          CSC_KEY_PASSWORD: ${{ inputs.signed && (matrix.platform == 'mac' && secrets.KERAI_MAC_CSC_KEY_PASSWORD || secrets.KERAI_WIN_CSC_KEY_PASSWORD) || '' }}
+          APPLE_ID: ${{ inputs.signed && secrets.KERAI_APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ inputs.signed && secrets.KERAI_APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ inputs.signed && secrets.KERAI_APPLE_TEAM_ID || '' }}
+      - name: Verify packaged files
+        run: node scripts/verify-desktop.mjs --app "${{ matrix.app }}" --packaged
+      - name: Exercise delivered executable
+        run: npm run test:desktop
+        env:
+          KERAI_DESKTOP_EXECUTABLE: ${{ matrix.executable }}
+      - name: Install a real update and restore tabs on Windows
+        if: matrix.platform == 'win'
+        run: node scripts/test-desktop-update.mjs
+      - run: node scripts/checksum-desktop.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kerai-desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            releases/desktop/KerAI-*
+            releases/desktop/SHA256SUMS
+            releases/desktop/BUILD.json
+            releases/desktop/UPDATE-TEST.json
+            releases/desktop/latest*.yml
+      - name: Preserve failed interface diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kerai-desktop-diagnostics-${{ matrix.platform }}-${{ matrix.arch }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  publish:
+    # Only the explicit release commit may publish these builds. Normal pushes, forks,
+    # pull requests and test dispatches retain their read-only validation behaviour.
+    if: >-
+      github.repository == 'MattDevBzh/KerAI' && github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: KerAI v2.14.0')
+    needs: desktop
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Match the release to the checked-out version
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(git log -1 --format=%s)" = "release: KerAI v$version"
+          test -s "docs/releases/v$version.md"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kerai-desktop-*
+          path: ${{ runner.temp }}/native
+      - name: Assemble verified Desktop installers and update feeds
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          native="$RUNNER_TEMP/native"
+          output="$RUNNER_TEMP/kerai"
+          mkdir "$output"
+          for target in win-x64 mac-arm64 mac-x64; do
+            dir="$native/kerai-desktop-$target"
+            (cd "$dir" && sha256sum -c SHA256SUMS)
+            jq -e --arg v "$VERSION" --arg s "$GITHUB_SHA" '.version == $v and .sourceCommit == $s' "$dir/BUILD.json"
+            cp "$dir/KerAI-$VERSION-$target."* "$output/"
+          done
+          jq -s '.' "$native"/kerai-desktop-{win-x64,mac-arm64,mac-x64}/BUILD.json > "$output/BUILD.json"
+          cp "$native/kerai-desktop-win-x64/UPDATE-TEST.json" "$output/"
+          jq -e --arg v "$VERSION" --arg s "$GITHUB_SHA" '.version == $v and .sourceCommit == $s and .installed and .autoRelaunched and .alreadyCurrent and .restoredTabs == 2' "$output/UPDATE-TEST.json"
+          node scripts/merge-desktop-updates.mjs "$VERSION" "$output" "$native"/kerai-desktop-{win-x64,mac-arm64,mac-x64}
+          if find "$output" -iname '*.vsix' -print -quit | grep -q .; then
+            echo "Only Desktop assets can be published."
+            exit 1
+          fi
+          for suffix in win-x64.exe win-x64.zip mac-arm64.dmg mac-arm64.zip mac-x64.dmg mac-x64.zip; do
+            test -s "$output/KerAI-$VERSION-$suffix"
+          done
+      - name: Require successful CI for this exact push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for _ in {1..150}; do
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA" --jq '.workflow_runs[0]')"
+            if [[ "$(jq -r '.status' <<<"$run")" == completed ]]; then
+              jq -e --arg s "$GITHUB_SHA" '.head_sha == $s and .conclusion == "success"' <<<"$run"
+              jq --arg desktop "$GITHUB_RUN_ID" '{sourceCommit:.head_sha,ci:.html_url,conclusion,desktopRun:$desktop}' <<<"$run" > "$RUNNER_TEMP/kerai/VALIDATION.json"
+              exit 0
+            fi
+            sleep 18
+          done
+          exit 1
+      - name: Verify the uploaded draft and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check_head() {
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          }
+          tag="v$VERSION"
+          output="$RUNNER_TEMP/kerai"
+          (cd "$output" && sha256sum -- * > SHA256SUMS)
+          check_head
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" |
+            jq -e --arg ref "refs/tags/$tag" --arg s "$GITHUB_SHA" 'all(.[] | select(.ref == $ref); .object.sha == $s)'
+          if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/release.json" 2>/dev/null; then
+            jq -e --arg s "$GITHUB_SHA" '.isDraft and .targetCommitish == $s' "$RUNNER_TEMP/release.json"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "KerAI $tag — Notifications et tâches" --notes-file "docs/releases/$tag.md"
+          fi
+          gh release upload "$tag" "$output"/* --clobber
+          mkdir -p "$RUNNER_TEMP/downloaded"
+          gh release download "$tag" --dir "$RUNNER_TEMP/downloaded"
+          cmp "$output/SHA256SUMS" "$RUNNER_TEMP/downloaded/SHA256SUMS"
+          (cd "$RUNNER_TEMP/downloaded" && sha256sum -c SHA256SUMS)
+          check_head
+          gh release edit "$tag" --draft=false --latest

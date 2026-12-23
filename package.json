@@ -1,0 +1,371 @@
+{
+  "name": "feature-studio",
+  "displayName": "Feature Studio",
+  "description": "Le cockpit visuel de vos features et sessions GitHub Copilot CLI.",
+  "version": "2.14.0",
+  "publisher": "MattDevBzh",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MattDevBzh/KerAI.git"
+  },
+  "engines": {
+    "vscode": "^1.110.0",
+    "node": ">=22.13.0"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "copilot",
+    "agents",
+    "workflow",
+    "features"
+  ],
+  "main": "./dist/extension.cjs",
+  "icon": "resources/icon.png",
+  "activationEvents": [
+    "onWebviewPanel:featureStudio",
+    "onStartupFinished",
+    "onWebviewPanel:featureStudio.dashboard"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "La consultation reste disponible. Les agents et les scripts nécessitent un espace de travail approuvé."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "featureStudio",
+          "title": "Feature Studio",
+          "icon": "resources/team.svg"
+        }
+      ]
+    },
+    "views": {
+      "featureStudio": [
+        {
+          "id": "featureStudio.launcher",
+          "name": "Cockpit",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "featureStudio.open",
+        "title": "Feature Studio : ouvrir le cockpit",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "featureStudio.newFeature",
+        "title": "Feature Studio : nouvelle session"
+      },
+      {
+        "command": "featureStudio.installKit",
+        "title": "Feature Studio : installer le kit Copilot utilisateur"
+      },
+      {
+        "command": "featureStudio.migrateUserKit",
+        "title": "Feature Studio : migrer les agents et skills vers le compte utilisateur"
+      },
+      {
+        "command": "featureStudio.analyzeSession",
+        "title": "Feature Studio : analyser une session"
+      },
+      {
+        "command": "featureStudio.openDedicated",
+        "title": "Feature Studio : ouvrir la fenêtre dédiée"
+      },
+      {
+        "command": "featureStudio.createWindowsShortcut",
+        "title": "Feature Studio : créer le raccourci Windows"
+      },
+      {
+        "command": "featureStudio.openDashboard",
+        "title": "Feature Studio : ouvrir la Tour de contrôle"
+      },
+      {
+        "command": "featureStudio.exportDesktopData",
+        "title": "Feature Studio : exporter les préférences vers KerAI Desktop"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "featureStudio.open",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Feature Studio",
+      "properties": {
+        "featureStudio.appearance.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "jardin-clair",
+            "jardin-sombre",
+            "papier-clair",
+            "papier-sombre",
+            "guilde-clair",
+            "guilde-sombre",
+            "halloween",
+            "azure-clair",
+            "noob",
+            "matrix",
+            "dragonball"
+          ],
+          "enumDescriptions": [
+            "Suivre VS Code, avec priorité au contraste élevé.",
+            "Jardin des idées — clair, porcelaine et feuillage.",
+            "Jardin des idées — sombre, pin et lumière dorée.",
+            "Papier vivant — clair, papier crème et cobalt.",
+            "Papier vivant — sombre, ardoise et pervenche.",
+            "Guilde pixel — clair, ivoire et menthe.",
+            "Guilde pixel — sombre, indigo et lavande.",
+            "Halloween — événement sombre, avec vingt costumes d’agents.",
+            "Azure — clair, surfaces blanches et une couleur franche par groupe de navigation.",
+            "Noob — récompense débloquée à 5 trophées.",
+            "Matrix — récompense débloquée à 70 trophées.",
+            "Dragon Ball — thème secret à découvrir, avec vingt costumes et un dojo."
+          ],
+          "default": "auto",
+          "scope": "application",
+          "description": "Apparence du cockpit, enregistrée dans les réglages personnels de VS Code."
+        },
+        "featureStudio.cliPath": {
+          "type": "string",
+          "default": "auto",
+          "scope": "machine",
+          "description": "auto (ou vide) : détecter Copilot CLI dans le PATH de VS Code puis les installations utilisateur npm, MSI, WinGet ou .local/bin. Un chemin complet impose une installation précise. Les lanceurs intermédiaires de VS Code sont ignorés en mode automatique."
+        },
+        "featureStudio.defaultModel": {
+          "type": "string",
+          "default": "",
+          "description": "Identifiant exact du modèle. Vide = modèle par défaut du CLI."
+        },
+        "featureStudio.debugCli": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Afficher le diagnostic du processus Copilot (commande, arguments techniques, durée, code retour et stderr filtré) dans la sortie Feature Studio. Aucun prompt ni environnement complet n’est journalisé."
+        },
+        "featureStudio.timeoutMinutes": {
+          "type": "number",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 120,
+          "description": "Durée maximale d’une tentative."
+        },
+        "featureStudio.favoriteAgentIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "application",
+          "description": "Agents favoris, affichés en premier dans les catalogues et sélecteurs de Feature Studio."
+        },
+        "featureStudio.appearance.livingHq": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "Remplacer la bande des agents de chaque session par le QG vivant. Le détail de l’étape reste en dessous. Préférence personnelle commune à tous les projets."
+        },
+        "featureStudio.appearance.zoom": {
+          "type": [
+            "string",
+            "number"
+          ],
+          "enum": [
+            "auto",
+            80,
+            90,
+            100,
+            110,
+            125,
+            150,
+            175,
+            200
+          ],
+          "default": "auto",
+          "scope": "application",
+          "description": "Taille de toute l’interface Feature Studio. Auto adapte le zoom à la taille disponible dans la fenêtre ; un pourcentage fixe est conservé dans tous vos projets."
+        },
+        "featureStudio.appearance.sessionLayout": {
+          "type": "object",
+          "scope": "application",
+          "default": {
+            "order": [
+              "summary",
+              "work",
+              "devops",
+              "ticket",
+              "workspace",
+              "skipped",
+              "autopilot",
+              "team"
+            ],
+            "hidden": []
+          },
+          "additionalProperties": false,
+          "properties": {
+            "order": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "work",
+                  "devops",
+                  "ticket",
+                  "workspace",
+                  "skipped",
+                  "autopilot",
+                  "team"
+                ]
+              },
+              "uniqueItems": true,
+              "maxItems": 8
+            },
+            "hidden": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "summary",
+                  "work",
+                  "devops",
+                  "ticket",
+                  "workspace",
+                  "skipped",
+                  "autopilot",
+                  "team"
+                ]
+              },
+              "uniqueItems": true,
+              "maxItems": 8
+            }
+          },
+          "description": "Ordre et visibilité des modules de l’écran de session. Préférence personnelle commune à tous les projets, modifiable depuis Personnaliser l’affichage."
+        },
+        "featureStudio.appearance.navigation": {
+          "type": "object",
+          "scope": "application",
+          "default": {
+            "collapsed": false,
+            "width": 210
+          },
+          "additionalProperties": false,
+          "properties": {
+            "collapsed": {
+              "type": "boolean",
+              "default": false
+            },
+            "width": {
+              "type": "number",
+              "minimum": 170,
+              "maximum": 360,
+              "default": 210
+            }
+          },
+          "description": "Menu du cockpit : volet replié ou ouvert et largeur en pixels, en plus du rail. Préférence personnelle commune à tous les thèmes et projets."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs && vite build",
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "playwright test",
+    "test:extension": "node scripts/test-extension.mjs",
+    "check": "npm run typecheck && npm test && npm run build",
+    "package": "vsce package --no-dependencies --out releases/feature-studio-2.14.0.vsix",
+    "vscode:prepublish": "npm run build",
+    "format": "prettier --write \"src/**/*.ts\" \"webview/*.{ts,tsx,css,html}\" \"tests/*.ts\" \"scripts/*.{mjs,js}\" \"*.{json,ts}\" \".github/workflows/*.yml\" \".vscode/*.json\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"webview/*.{ts,tsx,css,html}\" \"tests/*.ts\" \"scripts/*.{mjs,js}\" \"*.{json,ts}\" \".github/workflows/*.yml\" \".vscode/*.json\"",
+    "smoke:mcp": "node scripts/run-mcp-smoke.mjs",
+    "avatars:pack": "node scripts/pack-avatars.mjs",
+    "logo:pack": "node scripts/pack-logo.mjs",
+    "smoke:native": "node scripts/run-native-smoke.mjs",
+    "smoke:subplans": "node scripts/run-subplan-smoke.mjs",
+    "smoke:context": "node scripts/run-native-context-smoke.mjs",
+    "benchmark:responsiveness": "node scripts/benchmark-responsiveness.mjs",
+    "benchmark:stabilisation": "node scripts/benchmark-stabilisation.mjs",
+    "benchmark:state": "node scripts/benchmark-state.mjs",
+    "benchmark:transfer": "node scripts/benchmark-transfer.mjs",
+    "build:desktop": "node scripts/build-desktop.mjs",
+    "dev:desktop": "npm run build:desktop && node scripts/start-desktop.mjs",
+    "start:desktop": "node scripts/start-desktop.mjs",
+    "package:desktop": "npm run build:desktop && electron-builder --config desktop/electron-builder.cjs --publish never",
+    "test:desktop": "node scripts/test-desktop.mjs",
+    "benchmark:diagnostic": "node scripts/benchmark-diagnostic.mjs"
+  },
+  "dependencies": {
+    "@microsoft/copilot-sdk": "2.0.12",
+    "@pdf-lib/fontkit": "1.1.1",
+    "@xmldom/xmldom": "0.8.15",
+    "diff": "9.0.0",
+    "docx": "9.13.0",
+    "electron-updater": "6.8.11",
+    "fflate": "0.8.3",
+    "ignore": "7.0.5",
+    "image-size": "2.0.4",
+    "jsonc-parser": "3.3.1",
+    "lucide-react": "^0.468.0",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "1.64.0",
+    "pngjs": "7.0.0",
+    "pptxgenjs": "4.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "yaml": "^2.8.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/vscode": "^1.110.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^4.0.0",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "esbuild": "^0.25.0",
+    "gifenc": "^1.0.3",
+    "prettier": "3.6.2",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.0",
+    "vitest": "^5.0.4",
+    "vscode-jsonrpc": "10.0.0"
+  },
+  "overrides": {
+    "pptxgenjs": {
+      "image-size": "$image-size"
+    },
+    "@microsoft/copilot-sdk": {
+      "zod": "$zod"
+    }
+  }
+}

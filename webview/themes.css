@@ -1,0 +1,723 @@
+/* Only native appearance consumes VS Code colors. Every surface uses studio tokens. */
+html[data-studio-theme-effective='noob'],
+html[data-studio-theme='noob']:not([data-studio-theme-effective]),
+.theme-preview-noob {
+  --bg: #f6f0dc;
+  --side: #eee5c9;
+  --panel: #fffdf3;
+  --panel-soft: #eee4bd;
+  --fg: #2c3d48;
+  --muted: #616151;
+  --border: #c5b68e;
+  --input-border: #897a58;
+  --coral: #326788;
+  --on-accent: #fff;
+  --accent-hover: #24516e;
+  --apricot: #795016;
+  --lavender: #715483;
+  --green: #326443;
+  --error: #a52e35;
+  color-scheme: light;
+}
+html[data-studio-theme-effective='matrix'],
+html[data-studio-theme='matrix']:not([data-studio-theme-effective]),
+.theme-preview-matrix {
+  --bg: #07130c;
+  --side: #091a10;
+  --panel: #10251a;
+  --panel-soft: #163321;
+  --fg: #dfffe8;
+  --muted: #9bc6a7;
+  --border: #3b6549;
+  --input-border: #77a587;
+  --coral: #91f5aa;
+  --on-accent: #092314;
+  --accent-hover: #b3ffc6;
+  --apricot: #e5d98f;
+  --lavender: #afdbd2;
+  --green: #a3f1a5;
+  --error: #ffb4ab;
+  color-scheme: dark;
+}
+:root {
+  --input-fg: var(--vscode-input-foreground, var(--fg));
+  --placeholder: var(--vscode-input-placeholderForeground, var(--muted));
+  --focus: var(--vscode-focusBorder, var(--apricot));
+  --link: var(--vscode-textLink-foreground, var(--apricot));
+  --on-accent: #202322;
+  --accent-hover: #f4b6a1;
+  --error: var(--vscode-errorForeground, #ffaaa5);
+  --success-bg: color-mix(in srgb, var(--green) 9%, var(--panel));
+  --error-bg: color-mix(in srgb, var(--error) 9%, var(--panel));
+}
+html[data-studio-theme-effective='auto'] body.vscode-light {
+  --link: var(--vscode-textLink-foreground, #82501b);
+  --focus: var(--vscode-focusBorder, #82501b);
+  --on-accent: #ffffff;
+  --accent-hover: #963d2d;
+  --coral: #a5402e;
+  --error: var(--vscode-errorForeground, #a12e32);
+  --apricot: #82501b;
+  --lavender: #6a4c92;
+  --green: #296446;
+  color-scheme: light;
+}
+html[data-studio-theme-effective='auto']:has(body.vscode-light),
+html[data-studio-theme-effective='auto']:has(body.vscode-high-contrast-light) {
+  color-scheme: light;
+}
+html[data-studio-theme-effective='jardin-clair'],
+html[data-studio-theme='jardin-clair']:not([data-studio-theme-effective]),
+.theme-preview-jardin-clair {
+  --bg: #f1f5ec;
+  --side: #e9efe4;
+  --panel: #fcfdf6;
+  --panel-soft: #e2edda;
+  --fg: #233e30;
+  --muted: #4a6047;
+  --border: #bdcdb5;
+  --input-border: #657e5b;
+  --coral: #3d6c51;
+  --on-accent: #ffffff;
+  --accent-hover: #30573f;
+  --apricot: #755017;
+  --lavender: #684c86;
+  --green: #31603e;
+  --error: #a12e32;
+  color-scheme: light;
+}
+
+html[data-studio-theme-effective='jardin-sombre'],
+html[data-studio-theme='jardin-sombre']:not([data-studio-theme-effective]),
+.theme-preview-jardin-sombre {
+  --bg: #132b26;
+  --side: #122620;
+  --panel: #1c3930;
+  --panel-soft: #244236;
+  --fg: #edf4e8;
+  --muted: #b9cebe;
+  --border: #4c6b59;
+  --input-border: #819f85;
+  --coral: #c7d58a;
+  --on-accent: #243020;
+  --accent-hover: #d9e8a3;
+  --apricot: #edca8b;
+  --lavender: #d2bfed;
+  --green: #b6dba5;
+  --error: #ffb1ad;
+  color-scheme: dark;
+}
+
+html[data-studio-theme-effective='papier-clair'],
+html[data-studio-theme='papier-clair']:not([data-studio-theme-effective]),
+.theme-preview-papier-clair {
+  --bg: #f1ece2;
+  --side: #eee8dc;
+  --panel: #fffaf0;
+  --panel-soft: #e9e1d0;
+  --fg: #253046;
+  --muted: #5f5c52;
+  --border: #c2b69e;
+  --input-border: #82735c;
+  --coral: #3156ad;
+  --on-accent: #ffffff;
+  --accent-hover: #25448f;
+  --apricot: #755017;
+  --lavender: #684c86;
+  --green: #31603e;
+  --error: #a12e32;
+  color-scheme: light;
+}
+
+html[data-studio-theme-effective='papier-sombre'],
+html[data-studio-theme='papier-sombre']:not([data-studio-theme-effective]),
+.theme-preview-papier-sombre {
+  --bg: #20242b;
+  --side: #24282e;
+  --panel: #2c3139;
+  --panel-soft: #343a42;
+  --fg: #f3eee4;
+  --muted: #bdc0bd;
+  --border: #515862;
+  --input-border: #8e95a1;
+  --coral: #aab8fa;
+  --on-accent: #1f2740;
+  --accent-hover: #c3cdff;
+  --apricot: #edca8b;
+  --lavender: #d2bfed;
+  --green: #aed7ba;
+  --error: #ffb1ad;
+  color-scheme: dark;
+}
+
+html[data-studio-theme-effective='guilde-clair'],
+html[data-studio-theme='guilde-clair']:not([data-studio-theme-effective]),
+.theme-preview-guilde-clair {
+  --bg: #f0f3ed;
+  --side: #e8eee5;
+  --panel: #fbfdf6;
+  --panel-soft: #dce9df;
+  --fg: #29334b;
+  --muted: #4e5c70;
+  --border: #b3c5b9;
+  --input-border: #657a6f;
+  --coral: #4c5db0;
+  --on-accent: #ffffff;
+  --accent-hover: #3c4c94;
+  --apricot: #755017;
+  --lavender: #684c86;
+  --green: #31603e;
+  --error: #a12e32;
+  color-scheme: light;
+}
+
+html[data-studio-theme-effective='guilde-sombre'],
+html[data-studio-theme='guilde-sombre']:not([data-studio-theme-effective]),
+.theme-preview-guilde-sombre {
+  --bg: #171a30;
+  --side: #17182c;
+  --panel: #222741;
+  --panel-soft: #2d334e;
+  --fg: #e8e8ff;
+  --muted: #b7bddd;
+  --border: #505b7d;
+  --input-border: #8492b8;
+  --coral: #b3a6f5;
+  --on-accent: #242039;
+  --accent-hover: #cdc3ff;
+  --apricot: #edca8b;
+  --lavender: #c1b2ff;
+  --green: #8ad9b7;
+  --error: #ffb1ad;
+  color-scheme: dark;
+}
+
+html[data-studio-theme-effective='halloween'],
+html[data-studio-theme='halloween']:not([data-studio-theme-effective]),
+.theme-preview-halloween {
+  --bg: #170f24;
+  --side: #21152f;
+  --panel: #291b39;
+  --panel-soft: #352345;
+  --fg: #fff0dc;
+  --muted: #d1b4d7;
+  --border: #715185;
+  --input-border: #a887b3;
+  --coral: #ffb26b;
+  --on-accent: #2b1536;
+  --accent-hover: #ffc68e;
+  --apricot: #ffcf8b;
+  --lavender: #c7a4ff;
+  --green: #c5e586;
+  --error: #ffb1ad;
+  color-scheme: dark;
+}
+html[data-studio-theme-effective]:not([data-studio-theme-effective='auto']),
+html[data-studio-theme]:not([data-studio-theme='auto']):not([data-studio-theme-effective]) {
+  --input-fg: var(--fg);
+  --placeholder: var(--muted);
+  --focus: var(--coral);
+  --link: var(--coral);
+}
+/* Following VS Code preserves its high-contrast palette and interactive outlines. */
+html[data-studio-theme-effective='auto'] body.vscode-high-contrast,
+html[data-studio-theme-effective='auto'] body.vscode-high-contrast-light {
+  --coral: var(--vscode-textLink-foreground, var(--fg));
+  --apricot: var(--vscode-textLink-foreground, var(--fg));
+  --lavender: var(--vscode-textLink-foreground, var(--fg));
+  --green: var(--vscode-textLink-foreground, var(--fg));
+  --on-accent: var(--vscode-editor-background, var(--bg));
+  --accent-hover: var(--coral);
+  --focus: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder, var(--fg)));
+}
+.appearance-card {
+  margin-bottom: 24px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.theme-choice {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+}
+.theme-choice input {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--coral);
+  z-index: 1;
+}
+.theme-choice-content {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 9px;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  background: var(--bg);
+  height: 100%;
+}
+.theme-choice:hover .theme-choice-content {
+  background: var(--panel-soft);
+}
+.theme-choice.selected .theme-choice-content {
+  border-color: var(--coral);
+  box-shadow: inset 0 0 0 1px var(--coral);
+}
+.theme-choice:has(input:focus-visible) .theme-choice-content {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.theme-choice input:focus-visible {
+  outline: none;
+}
+.theme-grid:disabled .theme-choice {
+  cursor: wait;
+}
+.theme-preview {
+  display: flex;
+  height: 72px;
+  margin-right: 28px;
+  overflow: hidden;
+  border: 1px solid var(--input-border);
+  border-radius: 5px;
+  background: var(--bg);
+  pointer-events: none;
+}
+.theme-preview-sidebar {
+  width: 25%;
+  background: var(--side);
+  border-right: 1px solid var(--border);
+  padding: 10px 7px;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.theme-preview-sidebar i {
+  height: 4px;
+  background: var(--muted);
+  border-radius: 2px;
+}
+.theme-preview-sidebar i:first-child {
+  background: var(--coral);
+}
+.theme-preview-workspace {
+  flex: 1;
+  padding: 10px;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+}
+.theme-preview-workspace > i {
+  height: 5px;
+  width: 65%;
+  background: var(--fg);
+  border-radius: 2px;
+}
+.theme-preview-workspace > span {
+  display: flex;
+  gap: 6px;
+}
+.theme-preview-workspace > span i {
+  flex: 1;
+  height: 28px;
+  background: var(--panel);
+  border: 1px solid var(--input-border);
+  border-top: 3px solid var(--coral);
+  border-radius: 3px;
+}
+.theme-preview-workspace > span i:last-child {
+  border-top-color: var(--green);
+}
+.theme-choice-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.theme-choice-title strong {
+  flex: 1;
+}
+.theme-choice-title > svg:last-child {
+  color: var(--coral);
+  flex-shrink: 0;
+}
+.theme-choice-description {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.theme-help,
+.theme-contrast-note {
+  margin-top: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 12px;
+}
+.theme-contrast-note {
+  color: var(--fg);
+  border-left: 3px solid var(--focus);
+  padding-left: 12px;
+}
+.theme-feedback {
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--green);
+}
+.theme-feedback[role='alert'] {
+  color: var(--error);
+}
+@container studio (max-width: 650px) {
+  .theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .theme-choice-content {
+    padding: 10px;
+  }
+  .theme-choice-description {
+    font-size: 12px;
+  }
+  .theme-preview {
+    margin-right: 20px;
+    height: 62px;
+  }
+  .theme-preview-sidebar {
+    padding: 8px 4px;
+  }
+  .theme-preview-workspace {
+    padding: 8px 6px;
+  }
+}
+@media (forced-colors: active) {
+  .theme-choice.selected .theme-choice-content {
+    outline: 2px solid Highlight;
+  }
+  .theme-preview {
+    forced-color-adjust: auto;
+  }
+}
+
+/* The webview injects native body/markdown defaults; set the cockpit's own surfaces. */
+body {
+  color: var(--fg);
+  background: var(--bg);
+}
+kbd {
+  color: var(--fg);
+  background: var(--panel-soft);
+  border-color: var(--input-border);
+}
+blockquote {
+  color: var(--fg);
+  background: var(--panel-soft);
+  border-color: var(--lavender);
+}
+/* The automatic swatch shows the editor even when the cockpit has its own palette. */
+.theme-preview-auto {
+  --bg: var(--vscode-editor-background, #181b1c);
+  --side: var(--vscode-sideBar-background, #1d2021);
+  --panel: var(--vscode-editorWidget-background, #202425);
+  --fg: var(--vscode-foreground, #e8e7e2);
+  --muted: var(--vscode-descriptionForeground, #a3aaa8);
+  --border: var(--vscode-panel-border, #353b3b);
+  --input-border: var(--vscode-input-border, #7b8b87);
+  --coral: var(--vscode-textLink-foreground, #eea58f);
+  --green: #9fc3ac;
+}
+body.vscode-light .theme-preview-auto {
+  --green: #296446;
+}
+
+/* Each universe changes the scenery and materials around the original agent cards. */
+.main-shell {
+  position: relative;
+  isolation: isolate;
+}
+html[data-studio-theme-family='noob'] {
+  --radius: 7px;
+}
+html[data-studio-theme-family='noob'] .main-shell {
+  background-image:
+    linear-gradient(#4579aa16 1px, transparent 1px),
+    linear-gradient(90deg, #4579aa16 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+html[data-studio-theme-family='noob']
+  :is(.library-card, .settings-card, .session-card, .reward-next) {
+  box-shadow: 3px 4px 0 #c6b98e42;
+  border-radius: 4px 12px 5px 9px;
+}
+html[data-studio-theme-family='noob'] .page-heading h1 {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: #e9cc69;
+  text-decoration-thickness: 5px;
+  text-underline-offset: 7px;
+}
+html[data-studio-theme-family='noob'] .nav-item.active {
+  background: #f2dfa0;
+  color: #2c3d48;
+  border-radius: 2px 8px 3px 2px;
+}
+.noob-note {
+  position: absolute;
+  top: 24px;
+  right: 100px;
+  width: 130px;
+  height: 115px;
+  background: #e2bd4c;
+  transform: rotate(8deg);
+  box-shadow: 4px 7px 0 #57451b44;
+}
+.noob-note::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 32px;
+  width: 70px;
+  height: 22px;
+  background: #8da0aa99;
+  transform: rotate(-13deg);
+}
+html[data-studio-theme-family='matrix'] {
+  --radius: 4px;
+}
+html[data-studio-theme-family='matrix'] .main-shell {
+  background-image: linear-gradient(#7acc9020 1px, transparent 1px);
+  background-size: 100% 48px;
+}
+html[data-studio-theme-family='matrix'] :is(.page-heading h1, .eyebrow, .nav-heading) {
+  font-family: ui-monospace, monospace;
+}
+html[data-studio-theme-family='matrix'] :is(.library-card, .settings-card, .session-card) {
+  border-radius: 4px;
+  box-shadow: inset 0 1px #72d39222;
+}
+.matrix-rain {
+  height: 100%;
+  display: flex;
+  justify-content: space-around;
+  color: #8affad;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 15%, #000 70%, transparent);
+}
+.matrix-rain span {
+  white-space: pre;
+  font:
+    20px/1.8 ui-monospace,
+    monospace;
+  animation: matrix-drift 14s linear infinite;
+}
+@keyframes matrix-drift {
+  from {
+    transform: translateY(-65%);
+  }
+  to {
+    transform: translateY(15%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .matrix-rain span {
+    animation: none;
+  }
+}
+.theme-scenery {
+  position: absolute;
+  top: 55px;
+  right: 0;
+  width: min(550px, 60%);
+  height: 270px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  color: var(--coral);
+  opacity: 0.22;
+}
+.theme-scenery svg {
+  width: 100%;
+  height: 100%;
+}
+.theme-collection-note {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 0 0 18px;
+}
+.theme-event-note {
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 18px;
+  background: var(--panel-soft);
+  color: var(--fg);
+  font-size: 12px;
+  line-height: 1.6;
+}
+html[data-studio-theme-family='jardin'] {
+  --radius: 20px;
+}
+html[data-studio-theme-family='jardin'] .page-heading h1,
+html[data-studio-theme-family='papier'] .page-heading h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+html[data-studio-theme-family='jardin'] :is(.library-card, .settings-card, .session-card) {
+  border-radius: 18px 18px 28px 18px;
+  box-shadow: 0 7px 24px color-mix(in srgb, var(--green) 6%, transparent);
+}
+html[data-studio-theme-family='jardin'] .nav-item.active {
+  border-radius: 6px 18px 6px 18px;
+}
+html[data-studio-theme-family='jardin'] .library-card {
+  background-image: radial-gradient(
+    ellipse at 100% 0,
+    color-mix(in srgb, var(--green) 9%, transparent),
+    transparent 65%
+  );
+}
+html[data-studio-theme-family='papier'] {
+  --radius: 5px;
+}
+html[data-studio-theme-family='papier'] .main-shell {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 31px,
+    color-mix(in srgb, var(--border) 16%, transparent) 31px 32px
+  );
+}
+html[data-studio-theme-family='papier'] :is(.library-card, .settings-card, .session-card) {
+  border-radius: 5px;
+  box-shadow: 3px 4px 0 color-mix(in srgb, var(--border) 30%, transparent);
+}
+html[data-studio-theme-family='papier'] .nav-item.active {
+  border-radius: 0;
+  box-shadow: inset 3px 0 var(--coral);
+}
+.paper-sheet {
+  position: absolute;
+  width: 150px;
+  height: 190px;
+  background: var(--panel);
+  border: 1px solid currentColor;
+  right: 0;
+  top: -60px;
+  transform: rotate(24deg);
+}
+.paper-sheet.second {
+  right: 14px;
+  transform: rotate(13deg);
+}
+.paper-stamp {
+  position: absolute;
+  right: 150px;
+  top: 25px;
+  padding: 9px 16px;
+  border: 2px solid currentColor;
+  transform: rotate(-9deg);
+  font:
+    11px/1.6 ui-monospace,
+    monospace;
+  letter-spacing: 2px;
+}
+html[data-studio-theme-family='guilde'] {
+  --radius: 3px;
+}
+html[data-studio-theme-family='guilde'] .main-shell {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 14%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 14%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+html[data-studio-theme-family='guilde'] :is(.library-card, .settings-card, .session-card) {
+  border-radius: 3px;
+  border-width: 2px;
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--border) 30%, transparent);
+}
+html[data-studio-theme-family='guilde'] :is(.button, .nav-item, .workspace-card) {
+  border-radius: 3px;
+}
+html[data-studio-theme-family='guilde'] :is(.eyebrow, .nav-heading) {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 1px;
+}
+.pixel-mountain {
+  position: absolute;
+  width: 220px;
+  height: 140px;
+  right: 30px;
+  top: 0;
+  background: currentColor;
+  clip-path: polygon(
+    0 100%,
+    0 60%,
+    15% 60%,
+    15% 40%,
+    35% 40%,
+    35% 20%,
+    50% 20%,
+    50% 0,
+    65% 0,
+    65% 35%,
+    80% 35%,
+    80% 65%,
+    100% 65%,
+    100% 100%
+  );
+}
+.pixel-mountain.second {
+  right: 200px;
+  transform: scale(0.65);
+  color: var(--green);
+}
+.pixel-stars {
+  position: absolute;
+  right: 290px;
+  top: 20px;
+  font: 24px/1.5 monospace;
+}
+html[data-studio-theme-family='event'] {
+  --radius: 14px;
+}
+html[data-studio-theme-family='event'] .main-shell {
+  background-image: radial-gradient(ellipse at 100% 0, #a1553429, transparent 55%);
+}
+html[data-studio-theme-family='event'] .page-heading h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 400;
+}
+html[data-studio-theme-family='event'] :is(.library-card, .settings-card, .session-card) {
+  border-radius: 14px 14px 6px 6px;
+  box-shadow:
+    0 5px 0 #0c081533,
+    0 0 25px #a76ce610;
+  background-image: radial-gradient(ellipse at 100% 0, #824aa31a, transparent 60%);
+}
+html[data-studio-theme-family='event'] .library-card {
+  border-top: 3px solid var(--coral);
+}
+html[data-studio-theme-family='event'] .brand-mark {
+  filter: drop-shadow(0 0 8px #ffb26b44);
+}
+html[data-studio-theme-family='event'] .nav-item.active {
+  box-shadow:
+    inset 3px 0 var(--coral),
+    0 0 14px #ffb26b12;
+}
+@container studio (max-width: 650px) {
+  .theme-scenery {
+    opacity: 0.12;
+    width: 60%;
+    height: 160px;
+  }
+  .paper-stamp {
+    display: none;
+  }
+}

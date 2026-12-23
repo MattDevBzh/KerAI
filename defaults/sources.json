@@ -1,0 +1,208 @@
+{
+  "reviewedAt": "2026-12-08",
+  "scope": "Entrypoints and selected methods reviewed as data. No external skill activated, dependency installed, hook imported or external script executed. Original KerAI instructions; existing Microsoft adaptation retains its license and original attribution.",
+  "sources": [
+    {
+      "repository": "obra/superpowers",
+      "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+      "committedAt": "2026-11-03T22:17:07Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/systematic-debugging/SKILL.md",
+          "url": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/systematic-debugging/SKILL.md"
+        },
+        {
+          "path": "skills/verification-before-completion/SKILL.md",
+          "url": "https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/verification-before-completion/SKILL.md"
+        }
+      ],
+      "retained": "Diagnostic causal et preuves avant conclusion.",
+      "notImported": "Procédures rendues proportionnées ; pas de re-test à chaque message ni de restauration forcée du travail."
+    },
+    {
+      "repository": "anthropics/skills",
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "committedAt": "2026-12-04T17:28:56Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/frontend-design/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design/SKILL.md"
+        },
+        {
+          "path": "skills/pptx/SKILL.md",
+          "url": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/pptx/SKILL.md"
+        }
+      ],
+      "retained": "Direction visuelle intentionnelle, états réels et inspection du rendu.",
+      "notImported": "Aucun script Office ni dépendance amont importé ; exports KerAI et limites visuelles explicites."
+    },
+    {
+      "repository": "github/awesome-copilot",
+      "commit": "ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268",
+      "committedAt": "2026-12-08T05:41:08Z",
+      "reviewedFiles": [
+        {
+          "path": "agents/principal-software-engineer.agent.md",
+          "url": "https://github.com/github/awesome-copilot/blob/ddc1b0bf3722e2e08edf8178bf9a53b7b72f3268/agents/principal-software-engineer.agent.md"
+        }
+      ],
+      "retained": "Arbitrages de conception et pragmatisme.",
+      "notImported": "Pas de persona de célébrité, de publication automatique d’issue ni de catalogue d’outils générique."
+    },
+    {
+      "repository": "microsoft/azure-skills",
+      "commit": "2863dac2d3dfe067dfa7cee58fc202dc2044fe16",
+      "committedAt": "2026-12-07T21:36:23Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/azure-validate/SKILL.md",
+          "url": "https://github.com/microsoft/azure-skills/blob/2863dac2d3dfe067dfa7cee58fc202dc2044fe16/skills/azure-validate/SKILL.md"
+        }
+      ],
+      "retained": "Contrôles Azure ciblés, identité/rôle/scope et séparation aperçu/application.",
+      "notImported": "Adaptation existante conservée sous MIT ; orchestration azure-prepare/deploy et scripts amont non importés."
+    },
+    {
+      "repository": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "committedAt": "2026-11-12T17:48:47Z",
+      "reviewedFiles": [
+        {
+          "path": "plugins/audit-context-building/skills/audit-context-building/SKILL.md",
+          "url": "https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/plugins/audit-context-building/skills/audit-context-building/SKILL.md"
+        }
+      ],
+      "retained": "Comprendre invariants, hypothèses non garanties et chaînes d’appels avant les constats.",
+      "notImported": "Pas de plugin de sous-agents ni de prétention à un scan de vulnérabilités complet."
+    },
+    {
+      "repository": "vercel-labs/agent-skills",
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "committedAt": "2026-11-20T19:19:46Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/react-best-practices/SKILL.md",
+          "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices/SKILL.md"
+        }
+      ],
+      "retained": "Éviter cascades, coût inutile et état dérivé ; mesurer le rendu.",
+      "notImported": "Pas de 70 règles chargées globalement ; les règles Next.js restent hors des webviews génériques."
+    },
+    {
+      "repository": "addyosmani/agent-skills",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "committedAt": "2026-12-03T05:46:18Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/performance-optimization/SKILL.md",
+          "url": "https://github.com/addyosmani/agent-skills/blob/57d90c8b288b6d87787e6451f24af6e095ef4488/skills/performance-optimization/SKILL.md"
+        }
+      ],
+      "retained": "Référence mesurée, profilage, variance et comparaison dans les mêmes conditions.",
+      "notImported": "Pas de budget universel arbitraire ou de rollback du travail humain."
+    },
+    {
+      "repository": "mattpocock/skills",
+      "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "committedAt": "2026-12-07T11:11:55Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/engineering/code-review/SKILL.md",
+          "url": "https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/code-review/SKILL.md"
+        },
+        {
+          "path": "skills/engineering/tdd/SKILL.md",
+          "url": "https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/engineering/tdd/SKILL.md"
+        },
+        {
+          "path": "skills/productivity/grilling/SKILL.md",
+          "url": "https://github.com/mattpocock/skills/blob/b2fb44151ea2afdfc7a15b5928eff495285e2dc4/skills/productivity/grilling/SKILL.md"
+        }
+      ],
+      "retained": "Revue besoin/conventions, tests aux frontières publiques et décisions dans leur ordre de dépendance.",
+      "notImported": "Pas d’interview exhaustive obligatoire, de tracker imposé ni de délégation native."
+    },
+    {
+      "repository": "wshobson/agents",
+      "commit": "e66c24f24d475dff3d34cc3042038b4003ced44e",
+      "committedAt": "2026-12-02T14:59:18Z",
+      "reviewedFiles": [
+        {
+          "path": "plugins/agent-teams/agents/team-debugger.md",
+          "url": "https://github.com/wshobson/agents/blob/e66c24f24d475dff3d34cc3042038b4003ced44e/plugins/agent-teams/agents/team-debugger.md"
+        }
+      ],
+      "retained": "Hypothèses confirmables et réfutables, chaîne causale, preuves contraires.",
+      "notImported": "Pas de modèle Opus imposé, d’outils de messagerie d’équipe ou de confiance chiffrée artificielle."
+    },
+    {
+      "repository": "addyosmani/web-quality-skills",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "committedAt": "2026-08-24T21:07:33Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/web-quality-audit/SKILL.md",
+          "url": "https://github.com/addyosmani/web-quality-skills/blob/afa8da942115f2961fdbfa80807ea0b232ff6c00/skills/web-quality-audit/SKILL.md"
+        }
+      ],
+      "retained": "Parcours réels, accessibilité manuelle et automatique, distinction score/expérience.",
+      "notImported": "Pas de Lighthouse ou Chrome DevTools MCP installé silencieusement ; SEO seulement si pertinent."
+    },
+    {
+      "repository": "steipete/agent-scripts",
+      "commit": "e060719f310c9b519d3956f2dab009e1fc8902f3",
+      "committedAt": "2026-12-04T22:28:07Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/skill-cleaner/SKILL.md",
+          "url": "https://github.com/steipete/agent-scripts/blob/e060719f310c9b519d3956f2dab009e1fc8902f3/skills/skill-cleaner/SKILL.md"
+        }
+      ],
+      "retained": "Déduplication et descriptions précises ; distinguer inventaire disponible et réellement chargé.",
+      "notImported": "Pas de lecture des journaux personnels ni d’installation des outils de maintenance Mac."
+    },
+    {
+      "repository": "mitsuhiko/agent-stuff",
+      "commit": "0865c849befd2021490679f96a8dee58c84ac857",
+      "committedAt": "2026-09-27T21:10:38Z",
+      "reviewedFiles": [
+        {
+          "path": "skills/librarian/SKILL.md",
+          "url": "https://github.com/mitsuhiko/agent-stuff/blob/0865c849befd2021490679f96a8dee58c84ac857/skills/librarian/SKILL.md"
+        }
+      ],
+      "retained": "Références versionnées et travail isolé des sources de référence.",
+      "notImported": "Cache global et script checkout non importés : KerAI possède déjà ses workspaces et ses lecteurs."
+    },
+    {
+      "repository": "VoltAgent/awesome-claude-code-subagents",
+      "commit": "ed74d115b7fb7026a22a4f816a8e3250f425e3b4",
+      "committedAt": "2026-11-02T06:50:02Z",
+      "reviewedFiles": [
+        {
+          "path": "categories/04-quality-security/code-reviewer.md",
+          "url": "https://github.com/VoltAgent/awesome-claude-code-subagents/blob/ed74d115b7fb7026a22a4f816a8e3250f425e3b4/categories/04-quality-security/code-reviewer.md"
+        }
+      ],
+      "retained": "Comparaison des responsabilités revue/qualité/architecture.",
+      "notImported": "Profil générique non importé : outils d’écriture pour une revue, seuils universels et longue checklist sans contrat KerAI."
+    },
+    {
+      "repository": "affaan-m/ECC",
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "committedAt": "2026-11-20T01:13:45Z",
+      "reviewedFiles": [
+        {
+          "path": "agents/planner.md",
+          "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/agents/planner.md"
+        },
+        {
+          "path": "skills/eval-harness/SKILL.md",
+          "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/eval-harness/SKILL.md"
+        }
+      ],
+      "retained": "Critères de capacité/régression et séparation des contrôles déterministes de la qualité des réponses.",
+      "notImported": "Aucun hook ni auto-apprentissage importé ; les tests du moteur ne deviennent pas un score de qualité du modèle."
+    }
+  ]
+}

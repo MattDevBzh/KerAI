@@ -1,0 +1,58 @@
+{
+  "id": "documentation",
+  "name": "Documentation technique",
+  "description": "Un rédacteur garde le fil des sources au document ; un éditeur vérifie indépendamment.",
+  "icon": "book-open",
+  "steps": [
+    {
+      "id": "research",
+      "name": "Sources et plan du document",
+      "description": "Phase recherche et plan uniquement.",
+      "agentId": "fs-doc-write",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "research.md",
+      "dependsOn": [],
+      "initialContext": "Phase recherche et plan uniquement. Constitue le registre des sources réellement lues, clarifie le public et propose la structure et les critères de qualité. Attends l’acceptation avant le document complet.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "write",
+      "name": "Rédaction du document",
+      "description": "Phase rédaction.",
+      "agentId": "fs-doc-write",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "write.md",
+      "dependsOn": [
+        "research"
+      ],
+      "initialContext": "Phase rédaction. Produis le document complet selon le plan accepté, avec exemples, références et limites. Ne répète pas les questions déjà résolues.",
+      "askBeforeRun": true
+    },
+    {
+      "id": "review",
+      "name": "Relecture et sources",
+      "description": "Relis indépendamment le document contre les sources.",
+      "agentId": "fs-doc-review",
+      "inheritAgent": true,
+      "policy": "read-only",
+      "model": "",
+      "skills": [],
+      "maxAttempts": 0,
+      "artifact": "review.md",
+      "dependsOn": [
+        "research",
+        "write"
+      ],
+      "initialContext": "Relis indépendamment le document contre les sources. Rends la version corrigée justifiée par les preuves, une annexe des contrôles et les limites, sans prétendre avoir inspecté un export non vu.",
+      "askBeforeRun": true
+    }
+  ]
+}
