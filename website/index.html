@@ -38,7 +38,7 @@
     </nav>
   </div>
 </header>
-<main id="contenu">
+<main id="contenu" tabindex="-1">
   <section class="hero" aria-labelledby="titre">
     <div class="wrap intro">
       <div class="pitch">
@@ -82,11 +82,11 @@
         <button type="button" aria-pressed="false" data-image="jardin.png" data-alt="Dans le QG, Pixel présente sur un tableau les tâches terminées et celles qui restent à faire."><span>04</span>Suivre le travail<small>Ouvre le QG pour voir qui travaille et ce qui reste à faire. Reviens dans le fil pour examiner les fichiers modifiés.</small></button>
       </div>
       <figure>
-        <a id="zoom-in" href="equipe.png" aria-label="Agrandir la capture">
+        <a id="zoom-in" href="equipe.png" aria-label="Agrandir la capture" aria-describedby="description">
           <img id="preview" src="equipe.png" alt="Le plan de Merlin attend ta validation. Le parcours de cinq étapes reste visible à droite." width="1440" height="910">
           <svg aria-hidden="true"><use href="#zoom"/></svg>
         </a>
-        <figcaption>Captures avec des données de démonstration <span>·</span> <button type="button" id="expand">Agrandir</button></figcaption>
+        <figcaption><span class="sr-only" id="description" role="status"></span>Captures avec des données de démonstration <span>·</span> <a id="expand" href="equipe.png">Agrandir</a></figcaption>
       </figure>
     </div>
   </section>
@@ -112,7 +112,7 @@
     <div><p class="kicker">Installation</p><h2 id="start">Ta première session.</h2><a class="guide" href="https://github.com/MattDevBzh/KerAI/blob/main/docs/DESKTOP.md">Guide complet <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
     <ol>
       <li><h3>Installe KerAI Desktop</h3><p>Sur Windows, lance le fichier EXE. Sur Mac, ouvre le DMG et glisse KerAI dans Applications. Pour identifier ton processeur, ouvre le menu Apple puis « À propos de ce Mac ».</p></li>
-      <li><h3>Connecte GitHub Copilot</h3><p>Installe <a href="https://git-scm.com/downloads">Git</a> et <a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli">GitHub Copilot CLI</a> 1.0.122 ou plus récent, compatible avec le protocole 4. Dans un terminal, exécute <code>copilot login</code>.</p></li>
+      <li><h3>Connecte GitHub Copilot</h3><p>Installe <a href="https://git-scm.com/downloads">Git</a> et <a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli">GitHub Copilot CLI</a> en version 1.0.122 ou ultérieure. Le CLI doit prendre en charge le protocole 4. Dans un terminal, exécute <code>copilot login</code>.</p></li>
       <li><h3>Choisis un projet</h3><p>Dans les réglages de KerAI, clique sur « Vérifier les outils et le compte ». Ouvre un dépôt local, sélectionne « Nouvelle session » et décris ton besoin.</p></li>
     </ol>
   </section>

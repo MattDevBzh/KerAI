@@ -60,3 +60,14 @@ test('Refuse un lien externe ou un fichier manquant, vide ou en cours de transfe
   }
   assert.throws(() => render('{{other}}', fixture()), /Variable/);
 });
+test('La visite propose deux liens directs vers la capture et un texte accessible', () => {
+  const html = render(template, fixture());
+  const first = html.match(/<img id="preview" src="([^"]+)"/)?.[1];
+  assert.ok(first);
+  for (const id of ['zoom-in', 'expand']) {
+    assert.ok(html.includes('<a id="' + id + '" href="' + first + '"'));
+  }
+  assert.match(html, /aria-describedby="description"/);
+  assert.match(html, /id="description" role="status"/);
+  assert.match(html, /<main id="contenu" tabindex="-1">/);
+});

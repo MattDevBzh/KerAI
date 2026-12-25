@@ -20,12 +20,15 @@ for (const [id, delta] of [
 
 const choices = document.querySelectorAll('.choices button');
 const preview = document.querySelector('#preview');
-const link = document.querySelector('#zoom-in');
+const links = document.querySelectorAll('#zoom-in, #expand');
+const description = document.querySelector('#description');
+description.textContent = preview.alt;
 for (const option of choices) {
   option.addEventListener('click', () => {
     choices.forEach((button) => button.setAttribute('aria-pressed', String(button === option)));
-    preview.src = link.href = option.dataset.image;
-    preview.alt = option.dataset.alt;
+    preview.src = option.dataset.image;
+    for (const link of links) link.href = option.dataset.image;
+    description.textContent = preview.alt = option.dataset.alt;
   });
 }
 const dialog = document.querySelector('dialog');
@@ -38,8 +41,7 @@ function openShot(event) {
   dialog.showModal();
   large.parentElement.scrollTo(0, 0);
 }
-link.addEventListener('click', openShot);
-document.getElementById('expand').addEventListener('click', openShot);
+for (const link of links) link.addEventListener('click', openShot);
 document.getElementById('close-shot').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (event) => {
   if (event.target === dialog) dialog.close();
