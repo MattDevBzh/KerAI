@@ -2,6 +2,8 @@
 
 KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows et macOS. Tu peux y créer des sessions Copilot, travailler en solo ou en pair, relire les changements et suivre les validations dans la Tour de contrôle. Tu modifies le code dans l’éditeur de ton choix.
 
+**Compatible exclusivement avec GitHub Copilot.** Les agents passent par GitHub Copilot CLI. Les connexions GitHub et Azure DevOps servent à consulter les tickets, les PR et les pipelines. Elles ne remplacent pas un accès à Copilot.
+
 ## Installation
 
 | Système                     | Version v2.14.0                                                                                              |
@@ -10,7 +12,7 @@ KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows 
 | macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-arm64.dmg) |
 | macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-x64.dmg)           |
 
-**Connecte-toi à GitHub avec un compte qui a accès au dépôt privé.** Pour remplacer une installation qui affiche déjà 2.14.0, ferme KerAI et installe manuellement le paquet de ta plateforme.
+**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](#outils-requis). Si tu remplaces une installation qui affiche déjà 2.14.0, ferme KerAI et réinstalle le paquet manuellement.
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. [Onglets et mises à jour](TABS-AND-UPDATES.md).
 

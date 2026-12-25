@@ -2,9 +2,13 @@
 
 # KerAI Desktop
 
-**Ton équipe d’agents Copilot dans une application autonome pour Windows et macOS.** Gère tes sessions, ton contexte et tes validations dans KerAI. Ouvre tes dépôts, tes worktrees et leurs fichiers dans l’éditeur de ton choix.
+**Compatible exclusivement avec GitHub Copilot.** KerAI Desktop pilote tes agents avec GitHub Copilot CLI. Aucun autre fournisseur d’agents n’est pris en charge.
+
+Sur Windows et macOS, gère tes sessions, leur contexte et les validations dans KerAI. Ouvre tes dépôts, tes worktrees et leurs fichiers dans l’éditeur de ton choix.
 
 Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerAI rend visibles les instructions, les permissions et les preuves de chaque agent. Tu peux personnaliser les parcours et emporter ta méthode dans un kit.
+
+[Découvrir KerAI en images](https://mattdevbzh.github.io/KerAI/) · [Guide de démarrage](docs/DESKTOP.md) · [Licence MIT](LICENSE)
 
 ## Télécharger KerAI Desktop
 
@@ -14,7 +18,7 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 | Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-arm64.dmg) |
 | Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-x64.dmg)           |
 
-**Connecte-toi à GitHub avec un compte qui a accès au dépôt privé.** Pour remplacer une installation qui affiche déjà 2.14.0, ferme KerAI et installe manuellement le paquet de ta plateforme.
+**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](docs/DESKTOP.md#outils-requis). Si tu remplaces une installation qui affiche déjà 2.14.0, ferme KerAI et réinstalle le paquet manuellement.
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. [Onglets et mises à jour](docs/TABS-AND-UPDATES.md).
 
@@ -48,7 +52,7 @@ Le Dashboard rassemble les décisions en attente et les changements depuis ta de
 
 ## Onglets et mises à jour
 
-Ctrl/Cmd+clic ou clic molette pour ouvrir tes écrans dans des onglets, détachement en fenêtres, épinglage et restauration au redémarrage. Pour cette distribution privée, télécharge l’installateur depuis GitHub. [Guide des onglets et mises à jour](docs/TABS-AND-UPDATES.md).
+Ouvre un écran dans un onglet avec Ctrl/Cmd+clic ou un clic molette. Tu peux détacher tes onglets, les épingler et les retrouver au redémarrage. Sur Windows, KerAI peut télécharger les nouvelles versions stables en arrière-plan. Sur Mac, l’installation reste manuelle. [Guide des onglets et mises à jour](docs/TABS-AND-UPDATES.md).
 
 ## Poste de dev, tous tes projets au même endroit
 

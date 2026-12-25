@@ -1,0 +1,68 @@
+name: KerAI Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'resources/icon.png'
+      - 'docs/screenshots/qg-cinema/jardin.png'
+      - 'webview/public/qg/guilde.png'
+      - 'webview/public/avatars/software-architect/idle.png'
+      - 'webview/public/avatars/backend-developer/idle.png'
+      - 'webview/public/avatars/code-reviewer/idle.png'
+      - '.github/workflows/pages.yml'
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    if: github.repository == 'MattDevBzh/KerAI' && (github.event_name == 'release' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && 'main' || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: node --test website/site.test.mjs
+      - name: Install WebP encoder
+        run: |
+          if ! command -v cwebp; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends webp
+          fi
+      - name: Build from the latest published release
+        run: node website/build.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: artifacts/site
+          retention-days: 1
+
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

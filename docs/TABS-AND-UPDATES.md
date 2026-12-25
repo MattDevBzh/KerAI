@@ -29,7 +29,7 @@ Cette navigation concerne l’application Desktop. L’extension conserve les pa
 
 ## Mises à jour Windows
 
-**Pour la distribution privée, télécharge manuellement [l’installateur](DESKTOP.md#installation) depuis GitHub avec un compte autorisé.** Le programme de mise à jour ne reprend pas ta connexion au navigateur. Une réédition qui porte le même numéro nécessite aussi une installation manuelle.
+Pour une première installation, télécharge [l’installateur Windows](DESKTOP.md#installation) depuis GitHub. Le téléchargement est public. Si tu remplaces une version par une réédition portant le même numéro, ferme KerAI et réinstalle-la manuellement.
 
 Avec un canal accessible, KerAI recherche une mise à jour après le démarrage, toutes les six heures et au retour de veille.
 
@@ -47,4 +47,4 @@ Le canal par défaut vise les versions de `MattDevBzh/KerAI`. Le client utilise 
 
 Le build produit `latest.yml` pour Windows et `latest-mac.yml` pour chaque architecture Mac. Avant publication, fusionner les deux manifestes Mac avec `scripts/merge-desktop-updates.mjs VERSION OUTPUT INPUT...`. Le script vérifie version, taille et SHA-512 de chaque binaire et exige les deux architectures Mac ainsi que l’EXE Windows.
 
-Publier tous les installateurs, ZIP, blockmaps et manifestes dans le brouillon de la même version, puis publier la version dans le dépôt privé une fois la CI et les téléchargements vérifiés. Ne pas remplacer un manifeste stable par celui d’une préversion ou d’une seule architecture.
+Publier tous les installateurs, ZIP, blockmaps et manifestes dans le brouillon de la même version, puis publier la version sur GitHub une fois la CI et les téléchargements vérifiés. Ne pas remplacer un manifeste stable par celui d’une préversion ou d’une seule architecture.

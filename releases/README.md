@@ -2,6 +2,8 @@
 
 ## KerAI Desktop
 
+**Compatible exclusivement avec GitHub Copilot.** Les agents utilisent GitHub Copilot CLI.
+
 Avec la version **v2.14.0**, la cloche regroupe les demandes de tes sessions et d’Azure DevOps. Transforme une demande en tâche ou crée une tâche personnelle. [Guide des notifications](../docs/NOTIFICATIONS.md)
 
 | Système             | Téléchargement                                                                                           |
@@ -10,7 +12,7 @@ Avec la version **v2.14.0**, la cloche regroupe les demandes de tes sessions et 
 | macOS Apple Silicon | [DMG arm64](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-arm64.dmg)      |
 | macOS Intel         | [DMG x64](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-x64.dmg)          |
 
-**Connecte-toi à GitHub avec un compte qui a accès au dépôt privé.** Pour remplacer une installation qui affiche déjà 2.14.0, ferme KerAI et installe manuellement le paquet de ta plateforme.
+**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](../docs/DESKTOP.md#outils-requis). Si tu remplaces une installation qui affiche déjà 2.14.0, ferme KerAI et réinstalle le paquet manuellement.
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement.
 

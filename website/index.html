@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0e1c">
+  <title>KerAI Desktop — Tes agents GitHub Copilot sur Windows et Mac</title>
+  <meta name="description" content="Compatible exclusivement avec GitHub Copilot. Compose ton équipe, suis les changements et valide chaque étape dans KerAI Desktop pour Windows et macOS.">
+  <link rel="canonical" href="https://mattdevbzh.github.io/KerAI/">
+  <meta property="og:title" content="KerAI Desktop — Tes agents codent. Tu gardes la main.">
+  <meta property="og:description" content="Compatible exclusivement avec GitHub Copilot. Découvre KerAI en images et télécharge la version Windows ou Mac.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mattdevbzh.github.io/KerAI/">
+  <meta property="og:image" content="https://mattdevbzh.github.io/KerAI/kerai.png">
+  <link rel="icon" href="icon.png">
+  <link rel="preload" href="dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1 3.8 10.2 2.5v8.7H1zm10.6-1.5L23 .7v10.5H11.6zM1 12.6h9.2v8.8L1 20.1zm10.6 0H23v10.7l-11.4-1.7z"/></symbol>
+    <symbol id="mac" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M17.1 12.7c0-2 1.6-3 1.7-3.1-1-1.5-2.6-1.7-3.2-1.7-1.4-.2-2.7.8-3.4.8-.7 0-1.8-.8-2.9-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .7 1.1 1.6 2.2 2.8 2.1 1.1 0 1.6-.7 3-.7s2-1 2.7-2.1c.8-1.2 1.2-2.4 1.2-2.5-.1 0-2.3-.9-2.3-3.9ZM14.8 6.4c.6-.8 1.1-1.8 1-2.9-1 .1-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.5 2.9-1.5Z" transform="translate(-2 -2) scale(1.16)"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="zoom" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+</svg>
+<header id="haut">
+  <div class="wrap bar">
+    <a class="brand" href="#haut"><img src="icon.png" alt="" width="42" height="42">KerAI</a>
+    <nav aria-label="Navigation principale">
+      <a href="#demo">L’interface</a>
+      <a href="#telecharger">Télécharger</a>
+      <a href="#installation">Installation</a>
+      <a class="repo" href="https://github.com/MattDevBzh/KerAI" aria-label="KerAI sur GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.08.55-.17.55-.38v-1.49c-2.23.49-2.7-.94-2.7-.94-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.88.31-1.59.83-2.15-.08-.21-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.66 7.66 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.91.08 2.12.52.56.83 1.27.83 2.15 0 3.07-1.87 3.74-3.66 3.94.29.25.55.74.55 1.49v2.19c0 .21.15.47.55.38A8 8 0 0 0 8 0Z"/></svg><span>GitHub</span></a>
+    </nav>
+  </div>
+</header>
+<main id="contenu">
+  <section class="hero" aria-labelledby="titre">
+    <div class="wrap intro">
+      <div class="pitch">
+        <p class="exclusive"><svg viewBox="0 0 32 26" aria-hidden="true"><rect x="4" y="6" width="24" height="18" rx="8"/><rect x="5" y="2" width="10" height="9" rx="4" transform="rotate(10 10 6)"/><rect x="17" y="2" width="10" height="9" rx="4" transform="rotate(-10 22 6)"/><path d="M12 15v4m8-4v4M1 12v6m30-6v6"/></svg><span>Compatible exclusivement avec <strong>GitHub Copilot</strong></span></p>
+        <h1 id="titre">Tes agents codent.<br><em>Tu gardes la main.</em></h1>
+        <p class="lead">Dans KerAI Desktop, compose ton équipe d’agents, relis le code et valide les étapes qui comptent. Garde ton éditeur préféré.</p>
+        <div class="actions">
+          <a class="primary" href="#telecharger"><svg aria-hidden="true"><use href="#download"/></svg>Télécharger KerAI</a>
+          <a class="tour" href="#demo">Voir l’interface <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <p class="platform">Windows et macOS <span>·</span> {{version}} <span>·</span> Licence MIT</p>
+      </div>
+      <div class="stage" role="group" aria-label="Découvre trois rôles de l’équipe de démonstration">
+        <div class="bubble" aria-live="polite">
+          <b id="speaker">Pixel · Développement</b>
+          <p id="quote">Le plan est validé. Je passe au code !</p>
+        </div>
+        <div class="trio">
+          <button type="button" aria-label="Merlin, conception" aria-pressed="false" data-title="Merlin · Conception" data-line="Voici mon plan. Tu veux le modifier ?"><img src="merlin.png" alt=""></button>
+          <button type="button" aria-label="Pixel, développement" aria-pressed="true" data-title="Pixel · Développement" data-line="Le plan est validé. Je passe au code !"><img src="pixel.png" alt=""></button>
+          <button type="button" aria-label="Shinobi, relecture" aria-pressed="false" data-title="Shinobi · Relecture" data-line="J’ai repéré un cas limite dans le diff."><img src="shinobi.png" alt=""></button>
+        </div>
+        <div class="controls">
+          <button type="button" aria-label="Agent précédent" id="prev"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <span>Rencontre l’équipe</span>
+          <button type="button" aria-label="Agent suivant" id="next"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="wrap demo" id="demo" aria-labelledby="visite">
+    <div class="section-head">
+      <div><p class="kicker">Dans l’application</p><h2 id="visite">Du besoin à la relecture.</h2></div>
+      <p>Un bug à corriger ? Démarre un chat. Pour une évolution plus large, répartis le travail entre plusieurs agents.</p>
+    </div>
+    <div class="showcase">
+      <div class="choices" role="group" aria-label="Choisir une capture">
+        <button type="button" aria-pressed="true" data-image="equipe.png" data-alt="Le plan de Merlin attend ta validation. Le parcours de cinq étapes reste visible à droite."><span>01</span>Valider un plan<small>Relis la proposition et les critères de réussite. Demande une correction avant de passer au code.</small></button>
+        <button type="button" aria-pressed="false" data-image="atelier.png" data-alt="L’Atelier propose des équipes pour corriger un bug, réaliser une fonctionnalité ou relire du code."><span>02</span>Composer une équipe<small>Choisis un parcours, ajuste l’ordre des étapes et réutilise cette équipe sur un autre projet.</small></button>
+        <button type="button" aria-pressed="false" data-image="agents.png" data-alt="Le catalogue affiche cinq agents, leurs rôles et les outils qui leur sont confiés."><span>03</span>Configurer les agents<small>Donne à chaque agent ses instructions, ses compétences et les accès utiles à sa mission.</small></button>
+        <button type="button" aria-pressed="false" data-image="jardin.png" data-alt="Dans le QG, Pixel présente sur un tableau les tâches terminées et celles qui restent à faire."><span>04</span>Suivre le travail<small>Ouvre le QG pour voir qui travaille et ce qui reste à faire. Reviens dans le fil pour examiner les fichiers modifiés.</small></button>
+      </div>
+      <figure>
+        <a id="zoom-in" href="equipe.png" aria-label="Agrandir la capture">
+          <img id="preview" src="equipe.png" alt="Le plan de Merlin attend ta validation. Le parcours de cinq étapes reste visible à droite." width="1440" height="910">
+          <svg aria-hidden="true"><use href="#zoom"/></svg>
+        </a>
+        <figcaption>Captures avec des données de démonstration <span>·</span> <button type="button" id="expand">Agrandir</button></figcaption>
+      </figure>
+    </div>
+  </section>
+  <dialog aria-label="Capture de KerAI en grand">
+    <button id="close-shot" aria-label="Fermer la capture" type="button"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <div><img id="large" alt=""></div>
+  </dialog>
+  <section id="telecharger" aria-labelledby="download-title">
+    <div class="wrap">
+      <p class="kicker">KerAI Desktop · {{version}}</p>
+      <h2 id="download-title">Choisis ta version.</h2>
+      <p class="requirement"><strong>Compatible exclusivement avec GitHub Copilot.</strong> Le téléchargement est public. Pour lancer les agents, il te faut Git, GitHub Copilot CLI et un compte avec accès à Copilot.</p>
+      <div class="files">
+        <a href="{{windows}}"><svg aria-hidden="true"><use href="#windows"/></svg><span>Windows<small>x64 · EXE · {{windowsSize}}</small></span><svg aria-hidden="true"><use href="#download"/></svg></a>
+        <a href="{{silicon}}"><svg aria-hidden="true"><use href="#mac"/></svg><span>Mac Apple Silicon<small>M1 et suivantes · DMG · {{siliconSize}}</small></span><svg aria-hidden="true"><use href="#download"/></svg></a>
+        <a href="{{intel}}"><svg aria-hidden="true"><use href="#mac"/></svg><span>Mac Intel<small>x64 · DMG · {{intelSize}}</small></span><svg aria-hidden="true"><use href="#download"/></svg></a>
+      </div>
+      <p class="security">Windows peut afficher une alerte SmartScreen, car l’installateur n’a pas de signature publique. Les applications Mac ont une signature ad hoc, sans notarisation Apple.</p>
+      <div class="links"><a href="{{sums}}">Empreintes SHA-256</a><a href="{{release}}">Notes de version</a><a href="https://github.com/MattDevBzh/KerAI/releases">Autres versions</a></div>
+    </div>
+  </section>
+  <section class="wrap setup" id="installation" aria-labelledby="start">
+    <div><p class="kicker">Installation</p><h2 id="start">Ta première session.</h2><a class="guide" href="https://github.com/MattDevBzh/KerAI/blob/main/docs/DESKTOP.md">Guide complet <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <ol>
+      <li><h3>Installe KerAI Desktop</h3><p>Sur Windows, lance le fichier EXE. Sur Mac, ouvre le DMG et glisse KerAI dans Applications. Pour identifier ton processeur, ouvre le menu Apple puis « À propos de ce Mac ».</p></li>
+      <li><h3>Connecte GitHub Copilot</h3><p>Installe <a href="https://git-scm.com/downloads">Git</a> et <a href="https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli">GitHub Copilot CLI</a> 1.0.122 ou plus récent, compatible avec le protocole 4. Dans un terminal, exécute <code>copilot login</code>.</p></li>
+      <li><h3>Choisis un projet</h3><p>Dans les réglages de KerAI, clique sur « Vérifier les outils et le compte ». Ouvre un dépôt local, sélectionne « Nouvelle session » et décris ton besoin.</p></li>
+    </ol>
+  </section>
+</main>
+<footer><div class="wrap">
+  <a class="brand" href="#haut"><img src="icon.png" alt="" width="32" height="32">KerAI</a>
+  <span>Un projet de <a href="https://github.com/MattDevBzh">MattDevBzh</a></span>
+  <a href="https://github.com/MattDevBzh/KerAI/blob/main/LICENSE">Licence MIT</a>
+  <a href="https://github.com/MattDevBzh/KerAI">Code source</a>
+</div></footer>
+</body>
+</html>
