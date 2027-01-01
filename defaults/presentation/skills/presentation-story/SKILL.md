@@ -1,8 +1,7 @@
 ---
 name: "presentation-story"
-description: "Cadrer une présentation, analyser ses sources et construire une trame adaptée séparément à l’auditoire et au présentateur."
+description: "Construire uniquement le brief, le registre Fxxx/Sxxx et la trame Dxx minutée avant de rédiger les diapositives."
 ---
-
 
 # Du document à une histoire utile
 
@@ -13,3 +12,5 @@ Lis les sources accessibles ; tiens [le registre commun](references/source-regis
 Produis une trame D01… : message, faits Fxxx, exemple ou visuel réellement disponible, transition, durée et effet attendu. Additionne les temps avec les questions. Ne promets pas un visuel non produit.
 
 Rends brief et trame dans une même étape à valider avant le support. Les registres seront réutilisés pour le support et le guide, qui restent deux livrables distincts. Aucune commande ni modification du document source.
+
+Teste le fil en lisant uniquement les messages successifs. Si deux messages sont interchangeables, clarifie le lien ou regroupe-les. Donne une place à la principale objection avant la décision. Prévois une version courte en indiquant le détour qu’on peut supprimer sans perdre la démonstration.

@@ -1,13 +1,13 @@
 {
   "id": "code-audit",
   "name": "Audit de code et restitution",
-  "description": "Contrat et couverture, dossier brut, deux restitutions, puis revue indépendante.",
+  "description": "Un périmètre à examiner en lecture seule. Dossier brut, deux restitutions par public et vérification indépendante.",
   "icon": "shield-check",
   "steps": [
     {
       "id": "plan",
       "name": "Contrat et plan d’audit",
-      "description": "Phase cadrage et plan uniquement.",
+      "description": "Définis version, périmètre, critères Cxx et plan de lecture. Distingue examen ciblé et lecture exhaustive. Arrête-toi au mandat, sans anticiper de constats.",
       "agentId": "fs-audit-inspect",
       "inheritAgent": true,
       "policy": "read-only",
@@ -16,13 +16,20 @@
       "maxAttempts": 0,
       "artifact": "plan.md",
       "dependsOn": [],
-      "initialContext": "Phase cadrage et plan uniquement. Définis périmètre, version, critères Cxx, inventaire et couverture à lire. Sépare les directives reçues des hypothèses et n’anticipe pas les conclusions.",
-      "askBeforeRun": true
+      "initialContext": "Phase cadrage et plan uniquement. Fixe version, racines, critères Cxx et exclusions. Relie chaque propriété à son point d’entrée et à une observation qui la contredirait. Propose la couverture et arrête-toi au mandat.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-audit-inspect",
+        "ids": [
+          "audit-method",
+          "canvas-authoring"
+        ]
+      }
     },
     {
       "id": "inspect",
       "name": "Audit et dossier brut",
-      "description": "Phase audit.",
+      "description": "Livre le dossier brut avec couverture effective et constats Axxx étayés par critère Cxx. Distingue impact, priorité et confiance.",
       "agentId": "fs-audit-inspect",
       "inheritAgent": true,
       "policy": "read-only",
@@ -33,13 +40,19 @@
       "dependsOn": [
         "plan"
       ],
-      "initialContext": "Phase audit. Lis le périmètre convenu avec couverture effective, suis les contrats et rends les constats Axxx étayés, hypothèses séparées et limites. Conserve ce dossier comme référence commune.",
-      "askBeforeRun": true
+      "initialContext": "Phase audit. Suis les contrats acceptés et vérifie les chemins qui réfuteraient chaque hypothèse. Livre le dossier brut avec couverture effective, constats Axxx reliés aux Cxx, priorité, confiance et limites. Indique le point de reprise en cas de lecture partielle.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-audit-inspect",
+        "ids": [
+          "audit-inspect"
+        ]
+      }
     },
     {
       "id": "personal",
       "name": "Guide personnel",
-      "description": "Phase restitution personnelle de l’audit.",
+      "description": "Repars du dossier brut. Explique au demandeur les mécanismes et les corrections en conservant tous les constats et leurs réserves.",
       "agentId": "fs-doc-write",
       "inheritAgent": true,
       "policy": "read-only",
@@ -52,12 +65,18 @@
         "inspect"
       ],
       "initialContext": "Phase restitution personnelle de l’audit. Adapte les explications au niveau du demandeur, conserve tous les identifiants, preuves, priorités et réserves du dossier brut. Aucun constat nouveau sans retour à l’audit.",
-      "askBeforeRun": true
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-doc-write",
+        "ids": [
+          "doc-write"
+        ]
+      }
     },
     {
       "id": "audience",
       "name": "Restitution à l’auditoire",
-      "description": "Phase restitution pour un autre public.",
+      "description": "Repars du dossier brut pour cet autre public. Rends un document distinct axé sur les conséquences et la décision, avec correspondance complète des constats.",
       "agentId": "fs-doc-write",
       "inheritAgent": true,
       "policy": "read-only",
@@ -71,7 +90,13 @@
         "personal"
       ],
       "initialContext": "Phase restitution pour un autre public. Clarifie la décision attendue et le niveau de ce public indépendamment du demandeur. Rends un document distinct, avec synthèse et correspondance complète des constats, sans changer leurs conclusions.",
-      "askBeforeRun": true
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-doc-write",
+        "ids": [
+          "doc-write"
+        ]
+      }
     },
     {
       "id": "review",

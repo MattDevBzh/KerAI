@@ -8,6 +8,10 @@ describe('optional starter suggestions', () => {
   it('abstains when ambiguous, keeps the request small and rejects custom prompt fields', () => {
     expect(localStarter('Corriger le libellé')).toBe('single');
     expect(localStarter('Audit et documentation')).toBeUndefined();
+    expect(localStarter('Modifier le pipeline CI/CD')).toBe('devops');
+    expect(localStarter('Documenter un pipeline')).toBeUndefined();
+    expect(localStarter('Petite modification relue')).toBe('quick-change');
+    expect(localStarter('Recette renforcée du panier')).toBe('quality-feature');
     expect(() =>
       parseMessage({
         type: 'suggestStarter',

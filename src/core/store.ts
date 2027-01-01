@@ -290,6 +290,19 @@ const feature: z.ZodType<Feature> = z
     discussionId: z.string().uuid().optional(),
     instructions: z.array(instructionSchema).max(100).optional(),
     creationRequestId: z.string().uuid().optional(),
+    missionBinding: z
+      .object({
+        schema: z.literal(1),
+        id: z.string().uuid(),
+        lot: z.string().uuid(),
+        owner: z.string().uuid(),
+        target: z.string().length(64),
+        branch: z.string().min(1),
+        head: z.string().min(1),
+        version: z.number().int().positive(),
+      })
+      .strict()
+      .optional(),
     ticketSource: ticketSourceSnapshotSchema.optional(),
     teamLockedAt: z.string().optional(),
     descriptionRevision: z.number().int().nonnegative().optional(),

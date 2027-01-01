@@ -1,11 +1,13 @@
-# Résultat et périmètre
+# Plan de réalisation
 
-## Faits et décisions
+## Personne concernée, action et résultat visible
 
-## Critères observables
+## Situation actuelle, exclusions, hypothèses et choix acceptés
 
-## Tranches, fichiers et contrats
+| Critère | Situation et geste | Effet attendu | Effet interdit | Preuve |
+| --- | --- | --- | --- | --- |
+| AC01 | | | | |
 
-## Vérifications et risques
+## Première tranche utile, contrats et fichiers repérés
 
-## Décision restante / prochaine tranche
+## Risques, reprise et décision restante

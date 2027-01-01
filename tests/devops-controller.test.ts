@@ -994,3 +994,50 @@ it('publishes the pending confirmation and a local commit failure, then allows a
     head: 'c'.repeat(40),
   });
 });
+
+it('relit la référence distante après perte de réponse et redémarrage sans doubler le push', async () => {
+  const { controller, options, delivery } = await fixture();
+  delivery.previewPush = async (remote) => ({
+    snapshot,
+    preview: {
+      kind: 'push',
+      remote,
+      head: snapshot.head,
+      branch: snapshot.branch,
+      title: 'Envoyer',
+      fingerprint: snapshot.fingerprint,
+      paths: [],
+    },
+  });
+  delivery.push = vi.fn(async () => {
+    throw Error('réponse perdue');
+  });
+  const run = vi.spyOn(delivery, 'run').mockImplementation(async (args) => ({
+    code: 0,
+    stderr: '',
+    stdout:
+      args[0] === 'ls-remote'
+        ? snapshot.head + '\trefs/heads/' + snapshot.branch
+        : snapshot.remoteUrl!,
+  }));
+  const send = async (c: DevOpsController) => {
+    await c.handle({ type: 'deliveryPreviewPush', remote: 'origin' });
+    await c.handle({ type: 'deliveryExecute', kind: 'push', fingerprint: snapshot.fingerprint });
+  };
+  await send(controller);
+  expect(controller.deliveryReceipts()[0].observed).toBeUndefined();
+  await controller.dispose();
+  const again = new DevOpsController(options);
+  await again.initialize();
+  await send(again);
+  expect(run).toHaveBeenCalledWith([
+    'ls-remote',
+    '--heads',
+    '--',
+    'origin',
+    'refs/heads/' + snapshot.branch,
+  ]);
+  expect(delivery.push).toHaveBeenCalledTimes(1);
+  expect(again.deliveryReceipts()[0].observed).toBe(snapshot.head);
+  await again.dispose();
+});

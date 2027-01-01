@@ -436,6 +436,8 @@ export class GitHubDevOps extends AzureDevOps {
     const detail: PrInspection = {
       id,
       head,
+      sourceBranch:
+        pr.head?.repo?.id && pr.head.repo.id === pr.base?.repo?.id ? text(pr.head.ref) : undefined,
       description: text(pr.body),
       fetchedAt: new Date().toISOString(),
       checks: [],
@@ -497,7 +499,40 @@ export class GitHubDevOps extends AzureDevOps {
         if (list.length === 100) detail.warnings.push('Commentaires partiels (100 par catégorie).');
       }
     });
-    if (obj.parse(await this.api(route)).head?.sha !== head)
+    if (pr.merge_commit_sha && pr.base?.sha) {
+      try {
+        detail.assessment = await (
+          await import('./ForgeObservation')
+        ).inspectGitHubCandidate(
+          this.config,
+          id,
+          pr,
+          parts[4].status === 'fulfilled' ? parts[4].value : null,
+          (suffix) => this.api(this.repositoryRoute() + suffix),
+          () =>
+            this.api('graphql', {
+              query: `query KerAIMergeEntry($owner:String!,$repo:String!,$pr:Int!){
+            repository(owner:$owner,name:$repo){
+              pullRequest(number:$pr){number headRefOid baseRefOid mergeQueueEntry{
+                id state baseCommit{oid} headCommit{oid} pullRequest{number}
+              }}
+            }}`,
+              variables: { owner: this.config.organization, repo: this.config.repository, pr: id },
+            }),
+        );
+      } catch {
+        detail.warnings.push(
+          'Compatibilité inconnue · protections ou fusion de test inaccessibles.',
+        );
+      }
+    }
+    const refreshed = obj.parse(await this.api(route));
+    if (
+      refreshed.head?.sha !== head ||
+      refreshed.state !== pr.state ||
+      refreshed.base?.sha !== pr.base?.sha ||
+      refreshed.merge_commit_sha !== pr.merge_commit_sha
+    )
       throw new Error('La PR a changé pendant la lecture. Actualise.');
     return detail;
   }

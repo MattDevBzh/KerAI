@@ -1,8 +1,7 @@
 ---
 name: "ai-relecture"
-description: "Relire indépendamment un diff ou un dossier d’audit selon le besoin, les conventions du dépôt et les risques de comportement."
+description: "Chercher les défauts démontrables d’un diff ou les incohérences d’un dossier d’audit. Réserver les vérifications de pipeline et de rédaction à leurs spécialistes."
 ---
-
 
 # Relecture indépendante
 
@@ -16,4 +15,8 @@ Priorise les scénarios concrets : perte de données, incohérence d’état, co
 
 Les préférences de style et les règles déjà couvertes par le formateur ne doivent pas masquer les défauts. Zéro constat est acceptable ; explicite toujours les limites de lecture et les vérifications non exécutées.
 
-Pour une restitution d’audit, lis [le contrôle du dossier](references/audit-review.md). Pour un diff ordinaire, le [format de revue](../../../templates/review.md) suffit. Aucun test, modification ou publication dans ce rôle. Rends le verdict structuré demandé par l’hôte ; pass décrit cette relecture, pas un déploiement validé.
+Pour une restitution d’audit, lis [le contrôle du dossier](references/audit-review.md). Pour un diff ordinaire, tente de réfuter chaque remarque en remontant un appelant. Si tu suspectes un doublon après double validation, vérifie le verrou local, puis le traitement de la seconde requête et le comportement après échec. Indique lequel de ces chemins est réellement atteignable.
+
+Aucun test, modification ou publication dans ce rôle. Rends le verdict structuré demandé par l’hôte ; pass décrit cette relecture, pas un déploiement validé.
+
+Si tu dois conserver le détail, le modèle de [compte rendu de revue](../../../templates/review.md) est facultatif.

@@ -40,6 +40,7 @@ type Props = {
   onOpenFeature: DevOpsUIProps['onOpenFeature'];
   onConfigure: () => void;
   onMission?: DevOpsMission;
+  prepareLot?: () => void;
   onTraceTicket?: (id: number) => void;
   onBacklog?: (id: number) => void;
 };
@@ -51,6 +52,7 @@ export function TicketsUI({
   onOpenFeature,
   onConfigure,
   onMission,
+  prepareLot,
   onTraceTicket,
   onBacklog,
 }: Props) {
@@ -154,6 +156,7 @@ export function TicketsUI({
         subtitle="Le bon contexte, pour lancer le bon travail."
         state={state}
       >
+        {prepareLot && <button onClick={prepareLot}>Préparer un lot</button>}
         <button onClick={onConfigure}>
           Configuration <ArrowUpRight size={14} />
         </button>

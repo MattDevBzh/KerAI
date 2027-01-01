@@ -1,11 +1,14 @@
-# Attendu et observé
+# Diagnostic
 
-## Reproduction et environnement
+## Attendu et première divergence
 
-## Hypothèses, preuves favorables et contraires
+## Version, données, séquence minimale et fréquence
 
-## Expériences et résultats réels
+## Témoin sain et facteur isolé
 
-## Cause établie ou probable
+| Hypothèse | Prédiction | Observation contraire | Contrôle tenté | Résultat |
+| --- | --- | --- | --- | --- |
 
-## Correction proposée et régression
+## Cause confirmée, probable ou indéterminée
+
+## Prochain contrôle et régression à transmettre

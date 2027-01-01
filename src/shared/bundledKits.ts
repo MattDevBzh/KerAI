@@ -9,9 +9,9 @@ export const bundledKits: BundledKitDefinition[] = [
   {
     id: 'copilot',
     name: 'Construire et corriger',
-    version: '2.0.0',
+    version: '3.0.0',
     description:
-      'Du petit changement à la feature vérifiée : diagnostic, réalisation, tests et regard indépendant.',
+      'Choisir entre une petite évolution, un diagnostic, une fonctionnalité ou une revue. Relier chaque résultat à ses tests et à sa version.',
     roots: [
       'workflow:single',
       'workflow:quick-change',
@@ -26,17 +26,17 @@ export const bundledKits: BundledKitDefinition[] = [
   {
     id: 'interface',
     name: 'Interface et expérience',
-    version: '2.0.0',
+    version: '3.0.0',
     description:
-      'Une direction visuelle, des états utiles, une interface accessible et une recette réelle.',
+      'Partir d’une référence, réaliser les états de l’écran puis vérifier l’interaction au clavier et sur plusieurs largeurs.',
     roots: ['workflow:interface', 'agent:fs-navigator'],
   },
   {
     id: 'devops',
     name: 'CI/CD et livraison',
-    version: '2.0.0',
+    version: '3.0.0',
     description:
-      'Quatre spécialistes pour les pipelines et leurs preuves, avec les profils de livraison et de PR.',
+      'Préparer et relire le pipeline, puis contrôler le test manuel sur le bon commit. Préparer séparément la livraison et les PR.',
     roots: [
       'workflow:devops',
       'agent:fs-delivery',
@@ -47,25 +47,25 @@ export const bundledKits: BundledKitDefinition[] = [
   {
     id: 'documentation',
     name: 'Documenter et transmettre',
-    version: '2.0.0',
+    version: '3.0.0',
     description:
-      'Des sources au document : un rédacteur conserve le fil, un éditeur contrôle les faits et la clarté.',
+      'Établir les faits, rédiger pour une tâche précise et vérifier que le lecteur peut la mener à terme.',
     roots: ['workflow:documentation'],
   },
   {
     id: 'presentation',
     name: 'Présenter et convaincre',
-    version: '2.0.0',
+    version: '3.0.0',
     description:
-      'Une trame sourcée, un support projeté, un guide personnel et leur contrôle croisé.',
+      'Construire une trame minutée, des diapositives et un guide oral. Contrôler les chiffres et les réponses aux objections.',
     roots: ['workflow:presentation'],
   },
   {
     id: 'code-audit',
     name: 'Auditer et décider',
-    version: '2.0.0',
+    version: '3.0.0',
     description:
-      'Un audit traçable, deux restitutions adaptées et une revue indépendante des constats.',
+      'Suivre les contrats dans le code, documenter la couverture et expliquer les mêmes constats à deux publics.',
     roots: ['workflow:code-audit'],
   },
 ];

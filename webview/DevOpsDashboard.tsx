@@ -16,6 +16,7 @@ export function DevOpsDashboard({
   onOpenFeature: DevOpsUIProps['onOpenFeature'];
   onConfigure: () => void;
   onMission?: DevOpsMission;
+  prepareLot?: () => void;
   onTraceTicket?: (id: number) => void;
   onBacklog?: (id: number) => void;
 }) {

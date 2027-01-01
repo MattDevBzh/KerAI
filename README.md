@@ -10,19 +10,21 @@ Pars d’un besoin et avance étape par étape, du cadrage à la relecture. KerA
 
 [Découvrir KerAI en images](https://mattdevbzh.github.io/KerAI/) · [Guide de démarrage](docs/DESKTOP.md) · [Licence MIT](LICENSE)
 
+**Nouveau dans la 3.2** · [Préparer un lot et suivre les agents](docs/KERAI-V3.md) · [Découvrir les 20 rôles de l’Atelier](docs/ATELIER-V3.md)
+
 ## Télécharger KerAI Desktop
 
-| Système                               | Version `v2.14.0`                                                                                            |
+| Système                               | Version `v3.2.0`                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-win-x64.exe)    |
-| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-arm64.dmg) |
-| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)                 | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/KerAI-3.2.0-win-x64.exe)    |
+| Mac avec puce Apple (M1 et suivantes) | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/KerAI-3.2.0-mac-arm64.dmg) |
+| Mac avec processeur Intel             | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/KerAI-3.2.0-mac-x64.dmg)           |
 
-**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](docs/DESKTOP.md#outils-requis). Si tu remplaces une installation qui affiche déjà 2.14.0, ferme KerAI et réinstalle le paquet manuellement.
+**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](docs/DESKTOP.md#outils-requis). Ferme KerAI avant de lancer une mise à jour manuelle.
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. [Onglets et mises à jour](docs/TABS-AND-UPDATES.md).
 
-[Version 2.14.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.14.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/SHA256SUMS) · [Notes de version](docs/releases/v2.14.0.md)
+[Version 3.2.0](https://github.com/MattDevBzh/KerAI/releases/tag/v3.2.0) · [Empreintes SHA-256](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/SHA256SUMS) · [Notes de version](docs/releases/v3.2.0.md)
 
 ## Découvrir Fil
 
@@ -68,13 +70,13 @@ Dans **Applications → Poste de dev**, retrouve les projets de la machine, leur
 
 Un espace commun pour **Azure DevOps et GitHub** : listes compactes, vues de tickets enregistrées, PR personnelles ou à relire, contrôles liés au commit et discussions sélectionnables. Prépare une session de cadrage, de correction ou de diagnostic CI avec une demande modifiable. Consulte les changements fichier par fichier et conserve un dossier de livraison daté. Les écritures distantes restent soumises à confirmation. [Découvrir le nouvel espace DevOps](docs/DEVOPS.md)
 
-## L’Atelier 2
+## L’Atelier 3
 
-**20 agents, 28 skills, 6 kits, 11 parcours et 10 modèles Canvas.** Le cadrage et le plan sont réunis, le diagnostic et le design ont leurs spécialistes, et les rédacteurs partagés gardent des relecteurs indépendants. Les méthodes ont été réécrites à partir du fonctionnement actuel de KerAI et d’une revue de 14 dépôts de référence.
+**20 agents, 28 skills, 6 kits, 11 parcours et 10 modèles Canvas.** Chaque rôle précise ce qu’il reçoit, ce qu’il vérifie et ce qu’il transmet. Le même spécialiste peut changer de méthode au fil des étapes. Pour une présentation, il prépare successivement une trame, un support puis un guide oral. Un éditeur indépendant confronte ensuite les trois documents aux sources.
 
-Cette version majeure renouvelle le catalogue fourni et ses identifiants. Elle est conçue pour repartir d’un Atelier neuf : les anciennes personnalisations gardent leur priorité et ne sont pas converties automatiquement. Sauvegarde-les avant de repartir de zéro. Aucun profil personnel n’est effacé à la mise à jour.
+Les profils fournis sont actifs sur un catalogue neuf. Les copies personnelles et celles du projet peuvent prendre la priorité. Installer un kit crée une copie éditable. Aucune réinitialisation automatique n’est effectuée.
 
-[Le récapitulatif illustré](docs/atelier-v2/atelier-v2.html) · [Les six kits](docs/KITS.md) · [Les sources et adaptations](defaults/PROVENANCE.md)
+[Choisir un parcours](defaults/kit/GUIDE-QUOTIDIEN.md) · [Les six kits](docs/KITS.md) · [Revue des 20 rôles, sources et cas d’essai](docs/ATELIER-V3.md)
 
 ## Canvas avec Copilot
 

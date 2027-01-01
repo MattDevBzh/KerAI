@@ -10,7 +10,7 @@ import {
   safePath,
   files,
   userKitMarkdown,
-  avatarSchema,
+  agentMetadataSchema,
   type RegistryData,
 } from '../core/registry';
 import { validateWorkflow } from '../core/workflow';
@@ -28,21 +28,16 @@ import type {
 import type { AgentProfile, SkillInfo, Workflow } from '../shared/types';
 import { isSensitivePath } from './PolicyEngine';
 import { canonicalCaseless } from './UnicodeCaseFold';
-import { ROAST_LEVELS } from '../shared/roast';
 
 const hash = (value: Buffer | string) => createHash('sha256').update(value).digest('hex');
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/);
-const agentSchema = z.object({
+const agentSchema = agentMetadataSchema.extend({
   name: z.string().min(1).max(500),
   description: z.string().max(500),
   skills: z.array(id).max(100).default([]),
   tools: z.array(z.string().max(100)).max(30).default(['read', 'search', 'edit']),
   model: z.string().max(500).optional(),
-  avatar: avatarSchema.optional(),
-  nickname: z.string().max(80).optional(),
-  emptyContextByDefault: z.boolean().optional(),
-  discussionAgent: z.boolean().optional(),
-  roastLevel: z.enum(ROAST_LEVELS).optional(),
+  reasoning: z.string().max(500).optional(),
 });
 const splitMarkdown = (content: string) => {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/.exec(content);
@@ -206,23 +201,6 @@ export class KitService {
     if (old && old.sha256 !== file.sha256) throw Error(`Ressources incompatibles : ${target}`);
     entries.set(target, file);
   }
-  private async support(entries: Map<string, KitFile>, root: string) {
-    let prefix = root === this.registry.defaultsPath ? 'kit' : 'feature-studio/kit';
-    if (!(await files(root, prefix)).length) {
-      root = this.registry.defaultsPath;
-      prefix = 'kit';
-    }
-    // The original kit uses shared templates outside skill folders. Carry its passive support files.
-    for (const folder of ['templates', 'scripts'])
-      for (const file of await files(root, `${prefix}/${folder}`))
-        await this.addFile(
-          entries,
-          root,
-          file,
-          `feature-studio/kit/${relative(prefix, file).replaceAll('\\', '/')}`,
-        );
-    await this.addFile(entries, root, `${prefix}/SOURCES.md`, 'feature-studio/kit/SOURCES.md');
-  }
   async compose(metadata: KitMetadata, roots: KitRef[]): Promise<KitBundle> {
     return this.composeFromRegistry(
       kitMetadataSchema.parse(metadata),
@@ -238,7 +216,6 @@ export class KitService {
     const selected = resolveKitSelection(kitNodes(data), roots);
     if (selected.errors.length) throw Error(selected.errors.join('\n'));
     const entries = new Map<string, KitFile>();
-    const originalSupport = new Set<string>();
     for (const ref of selected.refs) {
       const [kind, identifier] = ref.split(':');
       if (kind === 'workflow') {
@@ -274,10 +251,24 @@ export class KitService {
               `skills/${identifier}/${relative(dirname(source), file).replaceAll('\\', '/')}`,
               true,
             );
-        if (identifier.startsWith('ai-') || identifier === 'fs-review') originalSupport.add(root);
+        // A template follows its profile, including when a skill is renamed. Never
+        // sweep unrelated personal templates or scripts into a portable selection.
+        const entry = entries.get(
+          kind === 'agent' ? `agents/${identifier}.agent.md` : `skills/${identifier}/SKILL.md`,
+        );
+        for (const target of entry ? localReferences(entry) : []) {
+          if (!target.startsWith('feature-studio/kit/templates/')) continue;
+          validatePath(target);
+          if (root === this.registry.defaultsPath) {
+            await this.addFile(entries, root, target.slice('feature-studio/'.length), target);
+            if (!entries.has('feature-studio/kit/SOURCES.md'))
+              await this.addFile(entries, root, 'kit/SOURCES.md', 'feature-studio/kit/SOURCES.md');
+          } else if (root === this.registry.userPath) {
+            await this.addFile(entries, root, target, target);
+          }
+        }
       }
     }
-    for (const root of originalSupport) await this.support(entries, root);
     // Include explicitly linked, portable local references; arbitrary project files are never swept in.
     await this.references(entries);
     return validateKit({

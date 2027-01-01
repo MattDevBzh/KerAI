@@ -1,17 +1,16 @@
 ---
 name: "ai-plan"
-description: "Clarifier une évolution et préparer un plan vérifiable depuis le dépôt ; à utiliser avant un changement de comportement ou d’architecture."
+description: "Passer d’une demande de comportement ou d’architecture à un plan vérifiable avec critères ACxx. Pour un défaut inexpliqué, commencer par ai-debug."
 ---
 
+# Du besoin à la décision
 
-# Du besoin à une tranche réalisable
+Pars du geste réel, de son bénéficiaire et de l’effet attendu. Trouve l’entrée du parcours, la règle métier qui s’applique et un exemple voisin. Lis les consignes du dépôt et sa carte .ai/project.md si elle existe. Distingue faits observés, décisions acquises et hypothèses.
 
-Lis les consignes applicables, le besoin et un chemin de code représentatif. Une carte .ai/project.md aide si elle existe ; son absence ne bloque pas l’analyse. Recherche toi-même les faits accessibles.
+Écris les critères sous forme de situations reproductibles. Une action, un résultat observable et si nécessaire un effet interdit. Par exemple, pour « reprendre un brouillon », AC01 retrouve le texte après réouverture et AC02 conserve les deux versions si un autre onglet a publié entre-temps. Fais arbitrer ce second comportement si le besoin ne le tranche pas. Ne pose aucune question dont la réponse se trouve dans le projet.
 
-Confronte la demande au comportement actuel. Sépare objectif utilisateur, contraintes, exclusions et hypothèses. Explore les décisions dans leur ordre de dépendance : pose seulement celles qui changent le contrat, avec une recommandation motivée. Réutilise les réponses déjà reçues. Pour une petite modification claire, quelques lignes suffisent ; un changement de données, de concurrence ou d’API exige ses invariants.
+Suis le chemin le plus court qui livre la valeur. Compare une alternative uniquement lorsqu’elle change un coût ou un risque significatif. Pour chaque tranche, précise contrat public, chemins existants ou proposés, dépendances, preuve indépendante et condition de retour arrière si les données changent. Écarte les travaux sans critère associé.
 
-Compare la solution existante et une alternative crédible lorsque le compromis est réel. Évite une nouvelle abstraction sans besoin concret. Produis des critères AC01… observables, incluant les erreurs pertinentes, puis des tranches verticales : comportement obtenu, fichiers observés ou nouveaux, contrats, dépendances, vérification et retour arrière applicable.
+Livre un seul plan proportionné avec décision restante et première tranche exécutable. Pour une interaction ambiguë, propose un Canvas si disponible. Arrête-toi à l’accord prévu par KerAI.
 
-Rends un seul document de décision et de réalisation avec les questions encore bloquantes. Le plan ne contient pas une réécriture anticipée du code. Si l’étape demande seulement le cadrage, arrête-toi à ce livrable. Dans un parcours, l’accord sur le plan est géré par KerAI ; une hypothèse n’est pas un accord.
-
-Le [format court](../../../templates/plan.md) est une aide, pas une cérémonie obligatoire. Pour une décision à comparer ensemble, utilise un Canvas si cette capacité est offerte.
+Si tu dois conserver le détail, le modèle de [plan de réalisation](../../../templates/plan.md) est facultatif.

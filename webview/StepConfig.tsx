@@ -142,7 +142,7 @@ export function StepConfig({
         <span>Demander un contexte humain avant exécution automatique</span>
       </label>
       {step.inheritAgent && profile ? (
-        <AgentProfileSummary agent={profile} state={state} native={native} />
+        <AgentProfileSummary agent={profile} step={step} state={state} native={native} />
       ) : (
         <fieldset className="skill-options">
           <legend>Skills pour cette étape</legend>

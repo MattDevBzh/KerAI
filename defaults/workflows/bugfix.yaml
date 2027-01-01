@@ -1,13 +1,13 @@
 {
   "id": "bugfix",
   "name": "Correction de bug",
-  "description": "Reproduction et cause, correction, régression puis revue indépendante.",
+  "description": "Un défaut ou une lenteur dont la cause reste à établir. Conserver le même cas du diagnostic à la relecture.",
   "icon": "layers",
   "steps": [
     {
       "id": "diagnosis",
       "name": "Diagnostic causal",
-      "description": "Établis la reproduction et les hypothèses réfutables.",
+      "description": "Réduis le cas à la première divergence.",
       "agentId": "fs-debug",
       "inheritAgent": true,
       "policy": "tests",
@@ -16,12 +16,12 @@
       "maxAttempts": 0,
       "artifact": "diagnosis.md",
       "dependsOn": [],
-      "initialContext": "Établis la reproduction et les hypothèses réfutables. Distingue cause confirmée, hypothèse probable et information manquante. Propose le correctif ciblé et la régression qui le prouvera ; ne modifie pas encore le code de production."
+      "initialContext": "Réduis le cas à la première divergence. Compare un témoin sain, réfute une cause concurrente et transmets la reproduction, la cause étayée ou l’inconnue décisive, puis le test de régression. Arrête-toi avant le correctif."
     },
     {
       "id": "dev",
       "name": "Réalisation",
-      "description": "Implémente le plan validé et les tests utiles.",
+      "description": "Repars du diagnostic accepté.",
       "agentId": "fs-dev",
       "inheritAgent": true,
       "policy": "workspace-write",
@@ -32,12 +32,12 @@
       "dependsOn": [
         "diagnosis"
       ],
-      "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+      "initialContext": "Repars du diagnostic accepté. Préserve données, identité et séquence. Montre si possible la régression avant correction puis sur le même scénario après. Corrige la cause avec le plus petit diff cohérent. Si les observations contredisent le diagnostic, explique-le."
     },
     {
       "id": "tests",
       "name": "Vérification indépendante",
-      "description": "Confronte indépendamment les critères au résultat réel.",
+      "description": "Rejoue le cas du diagnostic et un cas voisin qui doit rester sain.",
       "agentId": "fs-tests",
       "inheritAgent": true,
       "policy": "tests",
@@ -49,12 +49,12 @@
         "diagnosis",
         "dev"
       ],
-      "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+      "initialContext": "Rejoue le cas du diagnostic et un cas voisin qui doit rester sain. Vérifie que le test peut détecter le défaut. Pour une lenteur, compare des mesures dans les mêmes conditions. Indique les essais réussis, échecs et limites."
     },
     {
       "id": "review",
       "name": "Relecture finale",
-      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+      "description": "Relis le chemin du symptôme jusqu’à la cause.",
       "agentId": "fs-review",
       "inheritAgent": true,
       "policy": "read-only",
@@ -67,7 +67,7 @@
         "dev",
         "tests"
       ],
-      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+      "initialContext": "Relis le chemin du symptôme jusqu’à la cause. Vérifie que le correctif préserve le cas voisin, y compris en erreur ou reprise. Compare diagnostic, diff et preuves actuelles avant le verdict structuré."
     }
   ]
 }

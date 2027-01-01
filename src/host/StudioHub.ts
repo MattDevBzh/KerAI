@@ -65,12 +65,24 @@ export class StudioHub extends EventEmitter {
       .then((entry) => {
         this.entries.set(key, entry);
         this.statuses[key] = { status: 'ready' };
-        entry.service.globalGuard = () => {
+        entry.service.globalGuard = (coordinated = false) => {
+          const slot = entry.service.supervisorSlot;
+          if (slot && !coordinated)
+            throw Error(
+              'Copie réservée par le superviseur. Suspends le mandat avant une reprise manuelle.',
+            );
           if (
             [...this.entries.values()].some(
               (other) =>
                 other !== entry &&
-                (other.service.state.workspaceOperation ||
+                !(
+                  coordinated &&
+                  slot &&
+                  other.service.supervisorSlot &&
+                  slot.write !== other.service.supervisorSlot.write
+                ) &&
+                (other.service.supervisorSlot ||
+                  other.service.state.workspaceOperation ||
                   allFeatures(other.service.state.features).some(
                     (feature) => feature.autopilot?.status === 'running',
                   )),

@@ -1,12 +1,11 @@
 ---
 name: "doc-write"
-description: "Planifier et rédiger un document technique ou une restitution adaptée à son public, à partir de sources traçables."
+description: "Rédiger selon un plan accepté ou adapter un dossier d’audit à un public précis. Préserver le lien entre faits, exemples et sources."
 ---
-
 
 # Écrire pour une tâche et un lecteur
 
-Le contexte de l’étape fixe le livrable : plan, document, guide personnel ou restitution pour un public. Dans une étape de plan, définis public, usage, profondeur, structure, exemples, sources et critères ; ne rédige pas encore le document final. Réutilise les décisions déjà acceptées.
+Repars du plan ou du dossier brut. Réutilise les décisions déjà acceptées et choisis un lecteur concret. Dans une procédure, donne l’état de départ, un exemple filé et un signal observable à chaque point où le lecteur pourrait se tromper. Indique comment reprendre après un échec sans perdre les étapes acquises.
 
 Choisis la forme selon l’usage : tutoriel pour apprendre en pratiquant, procédure pour accomplir une tâche, référence pour retrouver un contrat, explication pour comprendre. Ne mélange pas ces besoins sans navigation claire. Commence par ce que le lecteur doit pouvoir faire ou décider.
 

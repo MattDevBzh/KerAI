@@ -1,13 +1,13 @@
 {
   "id": "quality-feature",
   "name": "Feature avec recette et contre-exemples",
-  "description": "Six étapes, avec preuves visuelles et contre-exemples conservés dans des campagnes distinctes.",
+  "description": "Une fonctionnalité à risque avec trois contrôles distincts avant revue. Prévoir le navigateur, le reporter et les commandes de recette.",
   "icon": "layers",
   "steps": [
     {
       "id": "plan",
       "name": "Cadrage et plan",
-      "description": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues.",
+      "description": "Définis les critères ACxx et le plan comme pour une évolution complète.",
       "agentId": "fs-plan",
       "inheritAgent": true,
       "policy": "read-only",
@@ -16,12 +16,12 @@
       "maxAttempts": 0,
       "artifact": "plan.md",
       "dependsOn": [],
-      "initialContext": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues. Réutilise les réponses reçues. Arrête-toi au plan pour son acceptation."
+      "initialContext": "Définis les critères ACxx et le plan comme pour une évolution complète. Répartis les preuves attendues entre tests fonctionnels, recette visuelle et contre-exemples. Vérifie les prérequis, fixe les états à comparer et arrête-toi au plan."
     },
     {
       "id": "dev",
       "name": "Réalisation",
-      "description": "Implémente le plan validé et les tests utiles.",
+      "description": "Implémente la tranche acceptée en préservant les contrats voisins.",
       "agentId": "fs-dev",
       "inheritAgent": true,
       "policy": "workspace-write",
@@ -32,12 +32,12 @@
       "dependsOn": [
         "plan"
       ],
-      "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+      "initialContext": "Implémente la tranche acceptée en préservant les contrats voisins. Écris les tests utiles et vérifie le diff final. Relie chaque ACxx au résultat, aux preuves actuelles ou à une limite. Signale à la qualité un cas à éprouver."
     },
     {
       "id": "tests",
       "name": "Vérification indépendante",
-      "description": "Confronte indépendamment les critères au résultat réel.",
+      "description": "Éprouve les contrats applicatifs et les effets persistants. Livre les résultats fonctionnels et les données de reprise pour la recette.",
       "agentId": "fs-tests",
       "inheritAgent": true,
       "policy": "tests",
@@ -49,12 +49,19 @@
         "plan",
         "dev"
       ],
-      "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+      "initialContext": "Vérifie les contrats fonctionnels et les effets persistants. Prépare des données reproductibles pour les campagnes suivantes. Livre seulement les résultats de cette étape et les limites.",
+      "skillScope": {
+        "agentId": "fs-tests",
+        "ids": [
+          "ai-tdd",
+          "ai-verifier"
+        ]
+      }
     },
     {
       "id": "visual",
       "name": "Recette visuelle",
-      "description": "Campagne visual : réalise les parcours réels, captures et traces dans le navigateur isolé.",
+      "description": "Observe l’application réelle au clavier et aux largeurs retenues. Recueille les captures, les traces et le rapport visual de cette tentative.",
       "agentId": "fs-tests",
       "inheritAgent": true,
       "policy": "tests",
@@ -67,13 +74,21 @@
         "dev",
         "tests"
       ],
-      "initialContext": "Campagne visual : réalise les parcours réels, captures et traces dans le navigateur isolé. Utilise studio_run_test avec le rapport visual configuré. Un prérequis manquant ne vaut pas réussite.",
-      "requiredQuality": "visual"
+      "initialContext": "Campagne visual. Observe les états significatifs et les transitions au clavier sur l’application réelle. Relie captures et traces aux critères avec studio_run_test et le rapport visual. Note la version servie si connue et les prérequis absents.",
+      "requiredQuality": "visual",
+      "skillScope": {
+        "agentId": "fs-tests",
+        "ids": [
+          "ai-verifier",
+          "web-quality",
+          "navigation-verification"
+        ]
+      }
     },
     {
       "id": "counterexamples",
       "name": "Contre-exemples",
-      "description": "Campagne counterexample : repars des critères et cherche indépendamment limites, erreurs et reprises qui les réfutent.",
+      "description": "Fais varier une condition à risque, réduis le cas à une séquence rejouable et contrôle la reprise. Recueille le rapport counterexample de cette tentative.",
       "agentId": "fs-tests",
       "inheritAgent": true,
       "policy": "tests",
@@ -87,13 +102,13 @@
         "tests",
         "visual"
       ],
-      "initialContext": "Campagne counterexample : repars des critères et cherche indépendamment limites, erreurs et reprises qui les réfutent. Utilise le rapport counterexample configuré ; ne modifie ni production ni assertions pour masquer un défaut.",
+      "initialContext": "Campagne counterexample. Choisis pour chaque risque une condition qui pourrait réfuter le critère, notamment une interruption ou une réponse tardive. Réduis le cas, contrôle la reprise et recueille le rapport counterexample via studio_run_test. Garde le produit intact.",
       "requiredQuality": "counterexample"
     },
     {
       "id": "review",
       "name": "Relecture finale",
-      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+      "description": "Relis le diff et les trois campagnes.",
       "agentId": "fs-review",
       "inheritAgent": true,
       "policy": "read-only",
@@ -108,7 +123,7 @@
         "visual",
         "counterexamples"
       ],
-      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+      "initialContext": "Relis le diff et les trois campagnes. Vérifie qu’après la dernière correction les preuves pertinentes concernent encore le même état. Distingue couverture manquante et anomalie avant le verdict structuré."
     }
   ]
 }

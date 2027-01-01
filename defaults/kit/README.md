@@ -1,9 +1,9 @@
-# Atelier KerAI 2
+# Atelier KerAI 3
 
-Le catalogue fourni est la source de référence : 20 agents, 28 compétences, 11 parcours et 10 modèles Canvas. Les six kits assemblent leurs dépendances communes ; ils ne créent plus un second jeu d’agents ai-*.
+Les six kits réunissent 20 agents, 28 compétences et 11 parcours. Les 10 modèles Canvas servent à préparer un choix, suivre un travail ou comparer des preuves.
 
-Les profils fonctionnent immédiatement dans KerAI. Installer un kit le copie dans le catalogue personnel ; un conflit avec un fichier personnel reste visible et n’est pas écrasé. Les profils spécialisés utilisent les capacités de KerAI : les copier seuls dans un autre hôte ne fournit pas ces outils.
+Commence par le [guide quotidien](GUIDE-QUOTIDIEN.md). Choisis un parcours selon le résultat recherché et les risques. Chaque étape précise son livrable. Quand le même agent change de rôle au cours d’un parcours, KerAI peut sélectionner une partie de ses compétences pour cette étape.
 
-Cette refonte assume une rupture de catalogue. Pour un départ neuf, utiliser un profil utilisateur propre après sauvegarde. Aucun script ne supprime automatiquement les anciennes sessions ou personnalisations.
+Sur un profil neuf, les définitions fournies sont utilisables directement. Installer un kit en copie les fichiers dans le catalogue personnel. Une copie personnalisée ou un profil du dépôt peut ensuite prendre la priorité. Aucune réinitialisation automatique ne supprime les anciennes sessions.
 
-Les modèles sont choisis parmi ceux réellement disponibles au compte Copilot. Aucun modèle, accès externe ou sous-agent natif n’est imposé par ces profils.
+Les outils disponibles dépendent de la session et des autorisations de l’hôte. Un profil copié ailleurs ne fournit ni navigateur, ni collecteur de preuves, ni accès au dépôt. Aucun modèle ou service externe supplémentaire n’est imposé.

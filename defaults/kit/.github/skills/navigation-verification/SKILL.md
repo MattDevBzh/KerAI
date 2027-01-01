@@ -1,6 +1,12 @@
 ---
 name: navigation-verification
-description: "Vérifier les critères métier d’un parcours KerAI sans confondre arrivée à l’écran, reçu de navigation et acceptation."
+description: "Éprouver le résultat métier après un rejeu KerAI sur une recette figée. Distinguer une panne d’accès d’un critère fonctionnel non satisfait."
 ---
 
-Attends les validations prévues du plan et du code. Rejoue la révision et les paramètres figés. Contrôle les critères métier indépendamment des conditions d’arrivée du Navigateur. Collecte des captures réelles par studio_browser_capture, avec mêmes viewport et état pour l’avant/après. Les reçus hôtes, tests et acceptations humaines sont des preuves différentes. En cas d’échec, rapporte l’étape, le résultat réel et les prérequis sans réparer silencieusement la recette. Propose au Navigateur une contribution si l’accès a changé. N’ajoute aucun outil, endpoint ou reporter au projet cible pour utiliser cette navigation. Comptabilise les échecs et les réparations et ne déduis aucune économie fournisseur du nombre de caractères.
+# Vérifier après l’arrivée
+
+Reprends la révision, le rôle, l’identité et les paramètres acceptés pour cette tentative. Si le scénario dépend de l’ordre des actions, vérifie que le reçu confirme les transitions requises. Une arrivée reconnue directement ne couvre pas ce chemin.
+
+Teste séparément l’effet métier. Par exemple, après « sauvegarder », attends le retour de l’interface puis rouvre la même fiche et vérifie la valeur persistée. Si la navigation échoue avant l’action, indique le point de blocage. Si l’arrivée réussit et que la valeur est fausse, conserve le cas et transmets le défaut du produit.
+
+Pour comparer les états, utilise studio_browser_capture à dimensions et données constantes. Relie reçu, capture et résultat aux critères. Distingue tout contrôle restant et l’acceptation humaine. Ne répare pas la recette en cours de test. Transmets le changement d’accès au Navigateur. Aucun ajout de mécanisme de navigation, endpoint ou reporter au projet cible.

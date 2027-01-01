@@ -17,6 +17,21 @@ export const sessionStarters = [
     description: 'Clarifier le besoin, préparer le plan, développer, tester et relire.',
   },
   {
+    id: 'quick-change',
+    label: 'Petite évolution relue',
+    description: 'Un résultat déjà défini, un développeur et un relecteur indépendant.',
+  },
+  {
+    id: 'quality-feature',
+    label: 'Évolution avec recette renforcée',
+    description: 'Tests fonctionnels, recette visuelle et contre-exemples avec rapports KerAI.',
+  },
+  {
+    id: 'devops',
+    label: 'Modifier un pipeline CI/CD',
+    description: 'Planifier, modifier localement, relire et vérifier les preuves du test manuel.',
+  },
+  {
     id: 'code-review',
     label: 'Relire des changements',
     description: 'Une relecture indépendante des modifications existantes.',
@@ -79,6 +94,9 @@ export function localStarter(title: string): SessionStarterId | undefined {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
   const signals: [SessionStarterId, RegExp][] = [
+    ['devops', /\b(pipelines?|ci\/cd|azure pipelines|terraform|bicep|github actions)\b/],
+    ['quality-feature', /\b(recette renforcee|contre-exemples?)\b/],
+    ['quick-change', /\b(petite modification relue|changement cible relu)\b/],
     ['code-audit', /\b(audit|auditer)\b/],
     ['code-review', /\b(relire|relecture|review|pull request)\b/],
     ['documentation', /\b(documenter|documentation|readme)\b/],

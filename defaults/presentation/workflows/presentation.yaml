@@ -1,13 +1,13 @@
 {
   "id": "presentation",
   "name": "Présentation et préparation",
-  "description": "Une trame, deux livrables distincts et une relecture indépendante.",
+  "description": "De la décision attendue au support et à la répétition. Trois livrables distincts puis contrôle croisé.",
   "icon": "presentation",
   "steps": [
     {
       "id": "story",
       "name": "Brief et trame sourcée",
-      "description": "Phase brief et trame uniquement.",
+      "description": "Livre uniquement le brief et la trame Dxx minutée, avec faits Fxxx, sources Sxxx, objection principale et temps de questions. Arrête-toi pour validation.",
       "agentId": "fs-present-slides",
       "inheritAgent": true,
       "policy": "read-only",
@@ -16,13 +16,20 @@
       "maxAttempts": 0,
       "artifact": "story.md",
       "dependsOn": [],
-      "initialContext": "Phase brief et trame uniquement. Distingue profils auditoire et présentateur, fixe l’objectif et la durée, lis les sources et produis le registre Fxxx/Sxxx et la trame Dxx. Attends son acceptation avant le support.",
-      "askBeforeRun": true
+      "initialContext": "Phase brief et trame uniquement. Distingue auditoire et présentateur. Relie sources Sxxx, faits Fxxx et trame Dxx. Additionne durées et questions. Prévois l’objection décisive. Attends l’acceptation de la trame.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-present-slides",
+        "ids": [
+          "presentation-story",
+          "canvas-authoring"
+        ]
+      }
     },
     {
       "id": "slides",
       "name": "Support projeté",
-      "description": "Phase support.",
+      "description": "Livre uniquement le support Markdown selon la trame acceptée. Une section de niveau 2 par Dxx, avec un titre qui porte le message et une preuve lisible dans la salle.",
       "agentId": "fs-present-slides",
       "inheritAgent": true,
       "policy": "read-only",
@@ -33,13 +40,19 @@
       "dependsOn": [
         "story"
       ],
-      "initialContext": "Phase support. Produis uniquement les diapositives Markdown selon la trame acceptée, avec messages, faits et références. Les explications longues restent dans le guide séparé.",
-      "askBeforeRun": true
+      "initialContext": "Phase support. Livre uniquement les diapositives Markdown. Une section de niveau 2 par Dxx accepté avec message, preuve lisible et référence. Conserve les réserves qui changent l’interprétation. Soumets le support à la validation prévue avant le guide.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-present-slides",
+        "ids": [
+          "presentation-slides"
+        ]
+      }
     },
     {
       "id": "speaker",
       "name": "Guide du présentateur",
-      "description": "Phase guide personnel.",
+      "description": "Livre le guide oral personnel par Dxx, séparé du support. Prépare explications, transitions, réponses aux objections et variante courte.",
       "agentId": "fs-present-slides",
       "inheritAgent": true,
       "policy": "read-only",
@@ -51,13 +64,19 @@
         "story",
         "slides"
       ],
-      "initialContext": "Phase guide personnel. Produis un document séparé relié à chaque Dxx, avec fond à comprendre, formulation orale, transitions, temps, questions et inconnues.",
-      "askBeforeRun": true
+      "initialContext": "Phase guide personnel. Rédige un document distinct par sections Dxx, avec explication accessible au présentateur, transitions, minutage, objections et variante courte. Reprends les chiffres étayés. Signale les données sans source par Dxx et prépare une formulation prudente sans réécrire les diapositives.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-present-slides",
+        "ids": [
+          "presentation-speaker"
+        ]
+      }
     },
     {
       "id": "review",
       "name": "Contrôle croisé des livrables",
-      "description": "Relis sources, trame, support et guide.",
+      "description": "Compare chaque Dxx aux sources, à la trame, au support et au guide oral.",
       "agentId": "fs-doc-review",
       "inheritAgent": true,
       "policy": "read-only",
@@ -70,7 +89,7 @@
         "slides",
         "speaker"
       ],
-      "initialContext": "Relis sources, trame, support et guide. Vérifie chiffres, profils, temps et correspondances. Rends un rapport croisé avec corrections localisées ; ne fusionne pas les deux livrables. Signale si le rendu des exports reste non inspecté.",
+      "initialContext": "Compare chaque Dxx aux sources, à la trame, au support et au guide oral. Vérifie le temps total et les réponses aux objections. Livre un rapport croisé avec corrections localisées, sans fusionner les documents.",
       "askBeforeRun": true
     }
   ]

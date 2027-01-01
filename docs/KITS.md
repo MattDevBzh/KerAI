@@ -4,7 +4,7 @@ Un kit rassemble des parcours, des agents, des skills et leurs ressources. L’�
 
 Pour faire améliorer tout le catalogue par une IA externe puis réintégrer ses changements, utiliser **Réviser tout l’atelier** dans ce même écran : export ZIP lisible, comparaison avec les fichiers actuels, application avec sauvegarde et restauration depuis l’historique. [Guide de révision de l’atelier](REVISION-ATELIER.md).
 
-## Les six kits fournis — version 2.0.0
+## Les six kits fournis — version 3.0.0
 
 | Kit                       | Parcours                                                                  | Agents distincts |
 | ------------------------- | ------------------------------------------------------------------------- | ---------------- |
@@ -15,11 +15,25 @@ Pour faire améliorer tout le catalogue par une IA externe puis réintégrer ses
 | Présenter et convaincre   | Trame sourcée → support → guide personnel → revue                         | 2                |
 | Auditer et décider        | Cadrage et plan → audit brut → guide personnel → restitution → revue      | 3                |
 
-Le catalogue totalise **20 agents et 28 skills** : plusieurs kits partagent le même spécialiste, compté une seule fois à l’installation. Le contenu d’un kit est calculé à partir de ses parcours et de leurs dépendances déclarées, pas du préfixe du nom des fichiers. Les étapes conservent leurs objectifs et leurs livrables même quand elles utilisent le même agent.
+Le catalogue totalise **20 agents et 28 skills**. Plusieurs kits utilisent le même spécialiste. Une seule copie suffit à l’installation. Les parcours déterminent les agents nécessaires, puis KerAI résout leurs compétences et les références locales déclarées.
 
-Les profils fournis sont disponibles dès l’installation de KerAI. **Voir le kit → Installer ce kit** les copie dans le catalogue utilisateur Copilot. Les profils personnels gardent leur priorité. L’Atelier 2 assume une rupture de catalogue : les anciens profils et équipes personnalisés ne sont pas convertis ; prévoir un catalogue neuf pour retrouver exactement cette sélection. Aucune suppression de fichiers personnels n’a lieu à la mise à jour.
+Les profils fournis sont disponibles dès l’installation de KerAI. **Voir le kit → Installer ce kit** les copie dans le catalogue utilisateur Copilot. Pour retrouver les définitions de cette édition, utiliser un profil neuf. Les fichiers personnels existants gardent leur priorité et ne sont pas supprimés.
 
-[Décisions détaillées pour chaque ancien agent et skill](atelier-v2/decisions.json) · [Sources comparées](../defaults/PROVENANCE.md)
+### Une sélection de compétences par étape
+
+Par défaut, une étape héritée reprend les compétences de l’agent. La propriété facultative `skillScope` contient son `agentId` et les identifiants `ids` utiles à cette étape. Seules les compétences déjà associées au profil peuvent être sélectionnées. Un autre agent reprend ses propres compétences. Ni les outils, ni les permissions, ni les validations ne dépendent de ce filtre.
+
+| Parcours | Étape | Compétences proposées |
+| --- | --- | --- |
+| Présentation | Trame, puis support, puis guide | `presentation-story` et Canvas, puis `presentation-slides`, puis `presentation-speaker` |
+| Documentation | Recherche, puis rédaction | `doc-research`, puis `doc-write`, avec Canvas pour chaque phase |
+| Audit | Mandat, puis inspection, puis deux restitutions | `audit-method` et Canvas, puis `audit-inspect`, puis `doc-write` pour chaque public |
+| Recette renforcée | Tests, puis visuel, puis contre-exemples | Méthodes de test et de vérification, puis vérification et navigation web, puis les quatre méthodes du testeur |
+| Interface | Recette visuelle | `ai-verifier`, `web-quality` et `navigation-verification` |
+
+Le catalogue indique les compétences accessibles. La trace d’exécution permet de distinguer mise à disposition et invocation réelle. Le [guide quotidien](../defaults/kit/GUIDE-QUOTIDIEN.md) donne les prérequis par parcours.
+
+[Analyse par rôle et cas d’essai](ATELIER-V3.md) · [Sources comparées](../defaults/PROVENANCE.md) · [Historique de la version 2](atelier-v2/decisions.json)
 
 ## Composer un kit
 
@@ -27,7 +41,7 @@ Les profils fournis sont disponibles dès l’installation de KerAI. **Voir le k
 2. Coche les éléments à emporter. Un parcours ajoute ses agents et ses skills ; un agent ajoute ses skills ; les liens Markdown locaux vers d’autres skills sont aussi suivis. Une dépendance partagée n’apparaît qu’une fois.
 3. Les cases ajoutées automatiquement indiquent **Requis par…**. Retire le choix d’origine pour les libérer ; elles restent incluses si un autre élément en dépend. Le panier récapitule tes choix directs et les dépendances.
 4. Donne au kit un nom, un identifiant, une version et une description. Clique **Préparer l’export**.
-5. Consulte les instructions, les outils déclarés et **Voir tous les fichiers**. Le kit contient les dossiers complets des skills, avec scripts, références et licences. Les ressources partagées du kit Copilot sont emportées dans leur version disponible.
+5. Consulte les instructions, les outils déclarés et **Voir tous les fichiers**. Le kit contient les dossiers complets des skills, avec scripts, références et licences. Les modèles partagés explicitement liés suivent la sélection. Les autres fiches personnelles restent hors du kit.
 6. Clique **Exporter le fichier**, puis choisis la destination dans la boîte de dialogue VS Code. Une copie reste accessible dans **Mes kits enregistrés**. Des révisions différentes portant le même identifiant sont conservées séparément.
 
 L’export ne modifie pas les profils source. Il retire les chemins d’origine des workflows et leurs associations à des serveurs MCP locaux. Les commandes de tests, hooks, secrets stockés dans VS Code et autres réglages de machine ne sont pas exportés. Un lien local vers un fichier absent bloque l’export avec son chemin : place la ressource dans le dossier de la skill ou ajoute le profil correspondant. Les références mentionnées seulement en prose ou dans du code ne constituent pas un format de dépendance automatique.

@@ -60,6 +60,8 @@ jobs:
       - run: node scripts/verify-desktop.mjs
       - name: Exercise standalone Electron app
         run: npm run test:desktop
+      - name: Exercise supervision and recovery on disposable projects
+        run: npm run test:supervision
       - name: Build installers
         run: npx electron-builder --config desktop/electron-builder.cjs --${{ matrix.platform }} --${{ matrix.arch }} --publish never
         env:
@@ -103,7 +105,7 @@ jobs:
     # pull requests and test dispatches retain their read-only validation behaviour.
     if: >-
       github.repository == 'MattDevBzh/KerAI' && github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: KerAI v2.14.0')
+      github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'release: KerAI v3.2.0')
     needs: desktop
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -186,7 +188,7 @@ jobs:
           if gh release view "$tag" --json isDraft,targetCommitish > "$RUNNER_TEMP/release.json" 2>/dev/null; then
             jq -e --arg s "$GITHUB_SHA" '.isDraft and .targetCommitish == $s' "$RUNNER_TEMP/release.json"
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "KerAI $tag — Notifications et tâches" --notes-file "docs/releases/$tag.md"
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --title "KerAI Desktop $VERSION — Superviseur et Atelier 3" --notes-file "docs/releases/$tag.md"
           fi
           gh release upload "$tag" "$output"/* --clobber
           mkdir -p "$RUNNER_TEMP/downloaded"

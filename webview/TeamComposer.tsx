@@ -1,7 +1,11 @@
 import { SubplanCardVisual, SubplanMark, SubplanSettings, SubplanTeamButton } from './SubplanUI';
 import { searchText } from './Ergonomics';
 import { allFeatures, newSubplanStep, subplanIssues } from '../src/shared/subplans';
-import { inheritAgentProfile, inheritTeamProfiles } from '../src/shared/agentInheritance';
+import {
+  inheritAgentProfile,
+  inheritTeamProfiles,
+  resolveAgentProfile,
+} from '../src/shared/agentInheritance';
 import { AgentModelOverrides } from './AgentModelOverrides';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import {
@@ -197,10 +201,10 @@ export function TeamComposer({
   }
   const missingSkills = [
     ...new Set(
-      steps.flatMap((step) => [
-        ...step.skills,
-        ...(state.agents.find((agent) => agent.id === step.agentId)?.skills ?? []),
-      ]),
+      steps.flatMap((step) => {
+        const profile = state.agents.find((agent) => agent.id === step.agentId);
+        return profile ? resolveAgentProfile(step, profile).skills : step.skills;
+      }),
     ),
   ].filter((id) => !state.skills.some((skill) => skill.id === id));
   return (

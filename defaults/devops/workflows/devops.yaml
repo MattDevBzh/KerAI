@@ -1,13 +1,13 @@
 {
   "id": "devops",
   "name": "DevOps — du besoin au test vérifié",
-  "description": "Quatre responsabilités : plan, modification, revue et guide, vérification du test manuel.",
+  "description": "Un changement CI/CD à isoler, relire et vérifier sur un test lancé manuellement. Aucun déploiement par les agents.",
   "icon": "workflow",
   "steps": [
     {
       "id": "plan",
       "name": "Challenge et plan CI/CD",
-      "description": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan.",
+      "description": "Relie chaque événement au chemin autorisé et à l’effet interdit.",
       "agentId": "fs-devops-plan",
       "inheritAgent": true,
       "policy": "read-only",
@@ -16,12 +16,12 @@
       "maxAttempts": 0,
       "artifact": "plan.md",
       "dependsOn": [],
-      "initialContext": "Confronte le besoin au dépôt et réunis challenge, alternatives et plan. Définis cibles, identités, effets, critères et dispositif de test hors production."
+      "initialContext": "Relie chaque événement au chemin autorisé et à l’effet interdit. Compare les options utiles puis précise cibles, identités, risques, critères d’arrêt et reprise. Définis comment prouver l’isolation avant le test."
     },
     {
       "id": "implement",
       "name": "Modifications locales",
-      "description": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux.",
+      "description": "Modifie localement les fichiers approuvés.",
       "agentId": "fs-devops-implement",
       "inheritAgent": true,
       "policy": "workspace-write",
@@ -32,12 +32,12 @@
       "dependsOn": [
         "plan"
       ],
-      "initialContext": "Implémente le plan CI/CD approuvé uniquement dans les fichiers locaux. Rends les effets du diff et les contrôles réellement observés."
+      "initialContext": "Modifie localement les fichiers approuvés. Suis les modèles et leurs consommateurs. Transmets le diff et les effets avant et après sur succès, annulation et relance. Aucun lancement."
     },
     {
       "id": "review",
       "name": "Relecture et guide de test",
-      "description": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés.",
+      "description": "Relis le diff et les contrôles réellement visibles.",
       "agentId": "fs-devops-review",
       "inheritAgent": true,
       "policy": "read-only",
@@ -49,12 +49,12 @@
         "plan",
         "implement"
       ],
-      "initialContext": "Relis indépendamment le diff, puis prépare le guide de test adapté aux effets réellement observés. Fournis paramètres, cibles, commandes manuelles, attendus, conditions d’arrêt et preuves. Termine par le verdict structuré."
+      "initialContext": "Relis le diff et les contrôles réellement visibles. Rédige le guide d’essai hors production pour cette version, avec références à noter, cas négatif, seuil d’arrêt et reprise. Distingue la revue du test manuel à venir. Termine par le verdict structuré."
     },
     {
       "id": "validate",
       "name": "Vérification du test manuel",
-      "description": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide.",
+      "description": "Après le test manuel, appelle studio_devops_verify_test sans argument.",
       "agentId": "fs-devops-validate",
       "inheritAgent": true,
       "policy": "read-only",
@@ -67,7 +67,7 @@
         "implement",
         "review"
       ],
-      "initialContext": "Après le test manuel, confronte les références exactes du formulaire aux preuves hôtes et aux critères du guide. Un build vert seul ne vaut pas réussite métier.",
+      "initialContext": "Après le test manuel, appelle studio_devops_verify_test sans argument. Relie aux critères le commit, les étapes effectivement jouées, les tests et les artefacts. Signale les incohérences, les effets non vérifiables et le verdict structuré. Aucune relance.",
       "requiredDevOpsEvidence": true,
       "askBeforeRun": true
     }

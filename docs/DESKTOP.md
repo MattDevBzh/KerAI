@@ -6,23 +6,23 @@ KerAI Desktop est une application autonome pour tes dépôts locaux sur Windows 
 
 ## Installation
 
-| Système                     | Version v2.14.0                                                                                              |
+| Système                     | Version v3.2.0                                                                                              |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-win-x64.exe)    |
-| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-arm64.dmg) |
-| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/KerAI-2.14.0-mac-x64.dmg)           |
+| Windows 64 bits (x64)       | [Installateur EXE](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/KerAI-3.2.0-win-x64.exe)    |
+| macOS avec puce Apple       | [DMG Apple Silicon](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/KerAI-3.2.0-mac-arm64.dmg) |
+| macOS avec processeur Intel | [DMG Intel](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/KerAI-3.2.0-mac-x64.dmg)           |
 
-**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](#outils-requis). Si tu remplaces une installation qui affiche déjà 2.14.0, ferme KerAI et réinstalle le paquet manuellement.
+**Le téléchargement est public, sans connexion à GitHub.** Pour travailler avec les agents, il te faut [Git, GitHub Copilot CLI et un compte avec accès à Copilot](#outils-requis). Ferme KerAI avant de lancer une mise à jour manuelle.
 
 Les paquets macOS portent une signature ad hoc et sont distribués sans notarisation. L’installateur Windows est distribué sans signature publique. Gatekeeper ou SmartScreen peuvent afficher un avertissement. [Onglets et mises à jour](TABS-AND-UPDATES.md).
 
 Sur Windows, lance l’installateur pour ton compte, choisis le dossier d’installation, puis ouvre KerAI depuis le menu Démarrer ou le raccourci Bureau. Sur Mac, ouvre le DMG qui correspond à ta machine, glisse **KerAI.app** dans **Applications**, puis ouvre-la depuis le Finder. Tu peux vérifier le type de Mac dans ** → À propos de ce Mac**.
 
-Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 2.14.0](https://github.com/MattDevBzh/KerAI/releases/tag/v2.14.0)
+Les archives ZIP sont aussi proposées sur GitHub. Avec le ZIP Windows, décompresse l’archive entière dans un dossier local avant d’ouvrir `KerAI.exe`. Le profil de données reste dans ton compte Windows. [Fichiers 3.2.0](https://github.com/MattDevBzh/KerAI/releases/tag/v3.2.0)
 
 Pour vérifier l’empreinte du téléchargement, lance `shasum -a 256` suivi du chemin du fichier sur macOS, ou `Get-FileHash -Algorithm SHA256` suivi du chemin sur Windows. Compare le résultat à la ligne du paquet téléchargé.
 
-[SHA256SUMS 2.14.0](https://github.com/MattDevBzh/KerAI/releases/download/v2.14.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
+[SHA256SUMS 3.2.0](https://github.com/MattDevBzh/KerAI/releases/download/v3.2.0/SHA256SUMS) · [Guide Canvas](CANVAS.md)
 
 ### Outils requis
 

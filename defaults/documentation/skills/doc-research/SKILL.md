@@ -1,8 +1,7 @@
 ---
 name: "doc-research"
-description: "Rechercher des faits dans le code et les sources publiques, puis construire un dossier de références traçables pour un document."
+description: "Constituer le registre de faits et le plan avant rédaction. Vérifier les affirmations dans les sources accessibles et expliquer les divergences de version."
 ---
-
 
 # Un dossier de sources utilisable
 
@@ -15,3 +14,5 @@ Tiens un registre compact S001… : source, chemin/URL, version ou date de consu
 Signale contradictions, absences et portions inaccessibles. Le texte extrait d’un PDF ou d’un Word ne prouve pas l’inspection de ses graphiques et de sa mise en page. Ne fabrique ni pagination ni citation.
 
 Si les outils de preuves sont disponibles, relie les affirmations importantes aux identifiants réellement reçus. Rends le dossier et les questions utiles au plan, sans publication ni exécution.
+
+Pour chaque section du plan, indique la question du lecteur et les faits qui y répondront. Lorsqu’une documentation récente décrit une option absente de la version installée, cite séparément la version observée et la version documentée. Ne propose l’option que sous sa condition d’applicabilité. Termine au plan et au registre, sans produire la version finale.

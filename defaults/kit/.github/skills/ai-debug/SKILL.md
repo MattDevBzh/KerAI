@@ -1,17 +1,16 @@
 ---
 name: "ai-debug"
-description: "Diagnostiquer un bug, un test rouge ou une panne par reproduction et hypothèses réfutables avant de proposer la correction."
+description: "Isoler la cause d’une anomalie, d’un test rouge ou d’un échec intermittent avant correction. Utiliser une mesure comparative pour une lenteur."
 ---
 
+# Remonter à la première divergence
 
-# Diagnostic causal
+Capture l’attendu, le symptôme exact, la version, les entrées et les conditions du dernier succès. Compare le même scénario sain et défaillant. Réduis les étapes sans perdre le défaut. Pour un cas intermittent, donne le nombre d’échecs sur le nombre d’essais avec les conditions de chacun. Conserve identités et historique de navigation.
 
-Note attendu, observé, fréquence, environnement et dernière version connue correcte. Lis l’erreur complète utile et les changements récents. Consulte la carte du dépôt .ai/project.md si présente et le [journal de diagnostic](../../../templates/debug.md).
+Suis la donnée de l’entrée au résultat. Repère la première frontière où elle n’a plus la valeur prévue et vérifie aussi l’appelant. Pour les deux explications les plus crédibles, écris la prédiction, le fait qui l’infirmerait et le contrôle le moins coûteux qui les départage.
 
-Construis la plus petite reproduction qui distingue le défaut d’une erreur de fixture ou d’environnement. Exécute-la seulement si le rôle et la session autorisent cette commande ; sinon indique précisément la preuve manquante. Pour un parcours dépendant de l’historique, conserve état initial, identités et paramètres.
+Exemple pour une ligne absente après sauvegarde. Si la relecture depuis la source la retrouve, examine le filtre et l’état local. Si la source ne la retrouve pas, vérifie d’abord la cible, la réponse d’écriture et le moment de la lecture. Un rechargement réussi ne tranche pas à lui seul.
 
-Formule quelques hypothèses concurrentes. Pour chacune, donne une observation attendue si elle est vraie, ce qui l’invaliderait et l’expérience minimale. Examine aussi les preuves contraires. Suis la donnée entre ses points d’entrée et le symptôme ; lis les contrats des appelants. Une corrélation ou une intuition ne démontre pas la cause.
+Teste une variable à la fois avec les moyens permis. Écarte les erreurs de fixture, d’horloge et d’environnement. En cas d’impasse, conserve les résultats négatifs et indique la mesure manquante. Termine par une reproduction, le degré de certitude, le correctif proposé et le test qui le démontrerait. Aucune modification du produit pendant le diagnostic.
 
-Teste une hypothèse à la fois. Après des essais infructueux répétés, reviens au modèle causal au lieu d’empiler des correctifs ; conserve le journal des essais. Un incident externe, un problème de timing et un défaut du produit demandent des remèdes différents.
-
-Livre : reproduction réellement observée ou non établie, cause démontrée/probable, preuves et contradictions, correctif minimal proposé, régression qui le prouvera. Le diagnostic ne modifie pas le code de production. Une instrumentation locale doit rester autorisée, bornée et sans secrets.
+Si tu dois conserver le détail, le modèle de [journal de diagnostic](../../../templates/debug.md) est facultatif.

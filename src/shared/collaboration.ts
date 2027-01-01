@@ -77,6 +77,7 @@ export function featureStateKey(feature: Feature): string {
       model: step.model,
       reasoning: step.reasoning,
       skills: step.skills,
+      skillScope: step.skillScope,
       dependsOn: step.dependsOn,
       maxAttempts: step.maxAttempts,
       initialContext: step.initialContext,

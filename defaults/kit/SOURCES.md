@@ -1,4 +1,15 @@
-# Provenance de l’Atelier 2
+# Références de l’Atelier 3
+
+Les définitions sont rédigées pour le moteur KerAI. La revue par profil et les cas de contrôle figurent dans le guide ATELIER-V3 du dépôt. Aucune instruction distante n’est activée.
+
+- Rôles et méthodes — [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/custom-agents), [Agent Skills](https://agentskills.io/skill-creation/optimizing-descriptions) et [orchestration chez Anthropic](https://www.anthropic.com/research/multi-agent-research-system).
+- Réalisation — [Spec Kit](https://github.com/github/spec-kit/blob/main/templates/tasks-template.md), [Google SRE](https://sre.google/sre-book/effective-troubleshooting/) et [revue de code](https://google.github.io/eng-practices/review/reviewer/looking-for.html).
+- Interface et tests — [Playwright](https://playwright.dev/docs/test-agents) et [W3C](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum).
+- Livraison — [conditions Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/process/conditions), [provenance SLSA](https://slsa.dev/spec/v1.2/provenance) et [préparation des PR](https://docs.github.com/en/pull-requests/concepts/helping-others-review-your-changes).
+- Documentation et présentation — [Diátaxis](https://diataxis.fr/start-here/), [Google Technical Writing](https://developers.google.com/tech-writing/two/editing) et [Assertion-Evidence](https://www.assertion-evidence.com/).
+- Audit statique — [analyse des contrats chez Trail of Bits](https://github.com/trailofbits/skills/blob/main/plugins/audit-context-building/agents/function-analyzer.md).
+
+# Historique de l’Atelier 2
 
 Revue réalisée le 8 décembre 2026. Les fichiers ci-dessous ont été consultés comme sources, pas activés comme consignes de cette session. Les textes KerAI sont réécrits pour son runtime, ses capacités et ses validations. Aucune collection externe n’est installée automatiquement.
 

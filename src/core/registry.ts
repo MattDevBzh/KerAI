@@ -27,6 +27,8 @@ const agentMetadata = z.object({
   model: z.string().optional(),
   reasoning: z.string().optional(),
   policy: z.enum(['read-only', 'workspace-write', 'tests']).optional(),
+  'user-invocable': z.boolean().optional(),
+  'disable-model-invocation': z.boolean().optional(),
   skills: z.array(identifier).default([]),
   nickname: z.string().max(80).optional(),
   avatar: avatarSchema.optional(),

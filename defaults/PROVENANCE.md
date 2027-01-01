@@ -1,3 +1,7 @@
+# Provenance de l’Atelier 3
+
+La [revue par agent du 1er janvier 2027](../docs/ATELIER-V3.md) associe chaque source au choix retenu et à un scénario de contrôle. Les exemples sont fictifs. Les textes ont été adaptés à KerAI sans ajout de paquet, de permissions ni d’exécution distante. Le manifeste historique ci-dessous reste attaché à sa propre révision.
+
 # Provenance de l’Atelier 2
 
 Revue réalisée le 8 décembre 2026. Les fichiers ci-dessous ont été consultés comme sources, pas activés comme consignes de cette session. Les textes KerAI sont réécrits pour son runtime, ses capacités et ses validations. Aucune collection externe n’est installée automatiquement.

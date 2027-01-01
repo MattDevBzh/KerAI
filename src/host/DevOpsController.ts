@@ -70,9 +70,23 @@ const linkSchema = z
       .optional(),
   })
   .strict();
+import { createHash } from 'node:crypto';
+import type { DeliveryReceipt } from '../shared/supervisor';
+import type { DeliveryPreview } from '../shared/devops';
+const receiptSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['commit', 'push', 'pr', 'update']),
+  featureId: z.string().optional(),
+  at: z.string(),
+  head: z.string(),
+  branch: z.string(),
+  target: z.string().optional(),
+  observed: z.string().optional(),
+});
 const storedSchema = z
   .object({
     version: z.literal(1),
+    receipts: z.array(receiptSchema).optional(),
     prAdministration: prAdministrationRecordsSchema.optional(),
     operationsByRepository: z.record(z.string().max(700), operationsPreferencesSchema).optional(),
     backlogByProject: z.record(z.string().max(500), backlogPreferencesSchema).optional(),
@@ -143,6 +157,7 @@ export interface DevOpsControllerOptions {
   features: () => Array<{ id: string; title: string; ticketSource?: TicketSourceSnapshot }>;
   proofSources?: (featureId: string) => import('../shared/proofs').ProofEntry[];
   delivery?: DeliveryService;
+  delegation?: import('./DeliveryMandate').DeliveryMandate;
   http?: typeof fetch;
 }
 export class DevOpsController {
@@ -202,12 +217,131 @@ export class DevOpsController {
           devops: this.getState(),
         });
       },
+      beginUpdate: (pr, action) =>
+        this.beginEffect({
+          kind: 'update',
+          branch: pr.sourceBranch,
+          head: pr.sourceHead,
+          target: pr.targetBranch,
+          fingerprint: pr.id + ':' + pr.iteration + ':' + action,
+        }),
       save: () => this.save(),
       publish: () => this.publish(),
       mutate: (label, work) => this.withDeliveryMutation(label, work),
       assertTarget: () => this.guardTarget?.(),
       confirm: (title, detail) => this.options.confirm(title, detail),
     });
+  }
+  private receipts: DeliveryReceipt[] = [];
+  deliveryReceipts() {
+    return this.receipts.map((r) => ({ ...r }));
+  }
+  reviewLinks() {
+    if (!this.state.config || !this.state.authenticated) return [];
+    const repository = projectKey(this.state.config);
+    return this.state.links
+      .filter((l) => l.projectKey === repository)
+      .flatMap((l) => l.pullRequestIds.map((pr) => ({ featureId: l.featureId, repository, pr })));
+  }
+  async reviewForMission({
+    featureId,
+    repository,
+    pr,
+  }: {
+    featureId: string;
+    repository: string;
+    pr: number;
+  }) {
+    const assert = () => {
+      this.options.assertReadable?.();
+      if (
+        !this.reviewLinks().some(
+          (l) => l.featureId === featureId && l.repository === repository && l.pr === pr,
+        )
+      )
+        throw Error('Association de PR périmée.');
+    };
+    assert();
+    const detail = await this.api().inspectPullRequest(pr);
+    assert();
+    if (detail.id !== pr) throw Error('Réponse de la forge incohérente.');
+    return detail;
+  }
+  private receiptKey(
+    p: Pick<DeliveryPreview, 'head' | 'branch' | 'target' | 'remote'> & {
+      kind: DeliveryReceipt['kind'];
+      fingerprint?: string;
+    },
+  ) {
+    return createHash('sha256')
+      .update(
+        JSON.stringify([
+          this.delivery.root,
+          this.state.config && projectKey(this.state.config),
+          p.branch,
+          p.kind,
+          p.target,
+          p.head,
+          p.remote,
+          p.kind === 'commit' || p.kind === 'update' ? p.fingerprint : null,
+        ]),
+      )
+      .digest('hex');
+  }
+  private async beginEffect(
+    p: Pick<
+      DeliveryPreview,
+      'head' | 'branch' | 'target' | 'featureId' | 'fingerprint' | 'remote'
+    > & { kind: DeliveryReceipt['kind'] },
+  ) {
+    const featureId = this.state.deliverySession?.featureId ?? p.featureId;
+    const id = this.receiptKey(p);
+    const prior = this.receipts.find((r) => r.id === id);
+    if (prior && !prior.observed && p.kind === 'commit') {
+      const current = await this.delivery.inspect(this.state.config?.remote ?? 'origin');
+      if (current.head === p.head && current.fingerprint === p.fingerprint)
+        this.receipts = this.receipts.filter((r) => r !== prior);
+    }
+    if (prior && this.receipts.includes(prior) && p.kind !== 'update') {
+      if (!prior.observed && p.kind === 'push' && p.remote) {
+        const ref = 'refs/heads/' + p.branch;
+        const push = await this.delivery.run(['remote', 'get-url', '--push', '--all', p.remote]);
+        const fetch = await this.delivery.run(['remote', 'get-url', p.remote]);
+        if (
+          !push.code &&
+          !fetch.code &&
+          push.stdout.trim() === fetch.stdout.trim() &&
+          !push.stdout.trim().includes('\n')
+        ) {
+          const res = await this.delivery.run(['ls-remote', '--heads', '--', p.remote, ref]);
+          if (!res.code && res.stdout.trim() === p.head + '\t' + ref) {
+            prior.observed = p.head;
+            await this.save();
+          }
+        }
+      }
+      throw Error(
+        prior.observed
+          ? 'Opération déjà constatée. Actualise la livraison.'
+          : 'Résultat de la tentative précédente incertain. Vérifie les références avant toute reprise.',
+      );
+    }
+    const receipt: DeliveryReceipt = {
+      id,
+      kind: p.kind,
+      featureId,
+      branch: p.branch,
+      head: p.head,
+      target: p.target,
+      at: new Date().toISOString(),
+    };
+    this.receipts.push(receipt);
+    await this.save();
+    this.guardTarget?.();
+    return async (observed: string) => {
+      receipt.observed = observed;
+      await this.save();
+    };
   }
   getState(): DevOpsState {
     this.syncTicketLinks();
@@ -239,6 +373,7 @@ export class DevOpsController {
       temporary,
       JSON.stringify({
         version: 1,
+        receipts: this.receipts,
         prAdministration: this.administration.records,
         operationsByRepository: this.operationsByRepository,
         backlogByProject: this.backlogByProject,
@@ -249,7 +384,7 @@ export class DevOpsController {
         links: this.state.links,
         history: this.state.history,
       }),
-      { mode: 0o600, flag: 'wx' },
+      { mode: 0o600, flag: 'wx', flush: true },
     );
     await rename(temporary, this.file());
   }
@@ -362,6 +497,7 @@ export class DevOpsController {
       let deliveryFeatureId: string | undefined;
       try {
         const stored = storedSchema.parse(JSON.parse(await readFile(this.file(), 'utf8')));
+        this.receipts = stored.receipts ?? [];
         this.administration.records = stored.prAdministration ?? {};
         deliveryFeatureId = stored.deliveryFeatureId;
         this.state.config = stored.config;
@@ -489,6 +625,14 @@ export class DevOpsController {
     );
     this.state.existingPr = pr;
     if (pr) {
+      if (pr.sourceCommit && this.state.config) {
+        const id = this.receiptKey({ kind: 'pr', branch, head: pr.sourceCommit, target });
+        const prior = this.receipts.find((r) => r.id === id && !r.observed);
+        if (prior) {
+          prior.observed = '#' + pr.id;
+          await this.save();
+        }
+      }
       if (this.state.deliveryProgress?.kind === 'pr') {
         this.state.deliveryResults ??= {};
         this.state.deliveryResults.pr = {
@@ -555,12 +699,20 @@ export class DevOpsController {
   private existingTicketFeature(ticketId: number) {
     this.syncTicketLinks();
     const key = ticketProjectKey(this.state.config!);
-    return this.state.links.find(
+    const matches = this.state.links.filter(
       (link) =>
         link.ticketId === ticketId &&
         ticketLinkProjectKey(link) === key &&
         this.options.features().some((feature) => feature.id === link.featureId),
     );
+    if (matches.length > 1)
+      throw Error(
+        'Plusieurs sessions sont liées à ce ticket. Choisis la session et la branche dans Supervision.',
+      );
+    const link = matches[0];
+    if (link && (link.projectKey !== projectKey(this.state.config!) || !link.targetProjectId))
+      throw Error('Lien de ticket incomplet ou autre dépôt. Choisis la cible dans Supervision.');
+    return link;
   }
   private async searchTickets(filters: TicketFilters, more = false) {
     this.assertTicketScope();
@@ -603,6 +755,17 @@ export class DevOpsController {
       this.state.ticketSearch!.error = (error as Error).message;
       throw error;
     }
+  }
+  async supervisorTicket(id: number, repository: string) {
+    const valid = () =>
+      !!this.state.config &&
+      this.state.authenticated &&
+      projectKey(this.state.config) === repository;
+    if (!valid()) throw Error('Connexion ou dépôt source modifié.');
+    const ticket = await this.api().ticketDetail(id, this.state.ticketMetadata);
+    if (!valid() || ticket.id !== id || !ticket.revision || !ticket.snapshotId || !ticket.fetchedAt)
+      throw Error('Copie du ticket incomplète ou périmée.');
+    return { ticket, config: structuredClone(this.state.config!) };
   }
   private async loadTicket(id: number) {
     this.ticket(id);
@@ -1137,6 +1300,10 @@ export class DevOpsController {
           this.assertTicketScope(message.plan.sourceProjectKey);
           const existing = this.existingTicketFeature(message.ticketId);
           if (existing) {
+            if (existing.targetProjectId !== message.plan.targetProjectId)
+              throw Error(
+                'Le projet cible de la session existante diffère. Choisis une session dans Supervision.',
+              );
             this.state.ticketCreateResult = {
               requestId: message.plan.requestId,
               featureId: existing.featureId,
@@ -1349,6 +1516,20 @@ export class DevOpsController {
                 this.publish();
               }
               if (!preview) throw new Error('Aperçu de livraison manquant.');
+              const effect = preview;
+              const scope = () => ({
+                provider: this.state.config?.provider ?? ('azure-devops' as const),
+                repository: this.state.config ? projectKey(this.state.config) : '',
+                checkout: this.delivery.root,
+                featureId: this.state.deliverySession?.featureId ?? '',
+                preview: effect,
+              });
+              const claim = this.options.delegation?.claim(scope());
+              const authorize = (consume = false) => {
+                assertTarget?.();
+                claim?.(scope(), consume);
+              };
+              authorize();
               const detail = [
                 `Branche : ${preview.branch}`,
                 `Commit : ${preview.head}`,
@@ -1372,10 +1553,13 @@ export class DevOpsController {
                 .join('\n');
               this.state.deliveryProgress = {
                 kind: preview.kind,
-                message: 'Confirme l’action dans la boîte de dialogue KerAI pour continuer.',
+                message: claim
+                  ? 'Contrôle du mandat de livraison…'
+                  : 'Confirme l’action dans la boîte de dialogue KerAI pour continuer.',
               };
               this.publish();
               if (
+                !claim &&
                 !(await this.options.confirm(
                   preview.kind === 'commit'
                     ? 'Créer ce commit local ?'
@@ -1406,9 +1590,13 @@ export class DevOpsController {
               };
               this.publish();
               await this.assertSession();
-              assertTarget?.();
+              authorize();
               if (preview.kind === 'commit') {
-                const sha = await this.delivery.commit(preview);
+                const finish = await this.beginEffect(preview);
+                const sha = claim
+                  ? await this.delivery.commit(preview, () => authorize(true))
+                  : await this.delivery.commit(preview);
+                await finish(sha);
                 this.state.deliveryResults!.commit = {
                   status: 'success',
                   head: sha,
@@ -1420,7 +1608,10 @@ export class DevOpsController {
                   `Commit créé : ${sha}. Les autres fichiers indexés ont été conservés. Veux-tu pousser cette branche ? Utilise « Préparer le push ».`,
                 );
               } else if (preview.kind === 'push') {
-                await this.delivery.push(preview);
+                const finish = await this.beginEffect(preview);
+                if (claim) await this.delivery.push(preview, () => authorize(true));
+                else await this.delivery.push(preview);
+                await finish(preview.head);
                 this.state.deliveryResults!.push = {
                   status: 'success',
                   head: preview.head,
@@ -1446,7 +1637,16 @@ export class DevOpsController {
                   );
                 if (await this.findExistingPr(preview.branch, preview.target!)) return;
                 assertTarget?.();
+                const finish = await this.beginEffect(preview);
                 let pr;
+                if (claim) {
+                  if (
+                    (await this.api().branchHead(preview.branch)) !== preview.head ||
+                    (await this.api().branchHead(preview.target!)) !== preview.targetHead
+                  )
+                    throw Error('Références modifiées. Publication déléguée annulée.');
+                  authorize(true);
+                }
                 try {
                   pr = await this.api().createPullRequest({
                     branch: preview.branch,
@@ -1463,6 +1663,7 @@ export class DevOpsController {
                     () => undefined,
                   );
                   if (existing) {
+                    if (existing.sourceCommit === preview.head) await finish('#' + existing.id);
                     this.chat(
                       'assistant',
                       `Une PR existe pour ces branches : ${existing.url}. Vérifie-la avant de poursuivre.`,
@@ -1471,6 +1672,7 @@ export class DevOpsController {
                   }
                   throw error;
                 }
+                await finish('#' + pr.id);
                 this.state.existingPr = pr;
                 this.state.notices.push(...(pr.notices ?? []));
                 this.state.deliveryResults!.pr = {

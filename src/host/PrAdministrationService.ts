@@ -34,6 +34,10 @@ export interface PrAdministrationOptions {
     blocks: PrDiffBlock[];
     signal: AbortSignal;
   }) => Promise<{ proposal: PrAdminModelProposal; model?: string }>;
+  beginUpdate?: (
+    pr: PrAdminSnapshot,
+    action: string,
+  ) => Promise<(observed: string) => Promise<void>>;
   save: () => Promise<void>;
   publish: () => void;
   mutate: <T>(label: string, work: () => Promise<T>) => Promise<T>;
@@ -401,6 +405,8 @@ export class PrAdministrationService {
         throw new Error(
           'La PR a changé pendant la publication. Les actions restantes sont arrêtées.',
         );
+      const finish = await this.options.beginUpdate?.(current, action.id);
+      this.options.assertTarget?.();
       if (action.kind === 'comment')
         await this.publishComment(api, current, action, preview.threadStatus, actorId);
       else {
@@ -428,6 +434,7 @@ export class PrAdministrationService {
           );
         }
       }
+      await finish?.('#' + current.id + ' · ' + action.kind);
       preview.completed.push(action.id);
       this.state!.result = `${preview.completed.length} intervention(s) publiée(s).`;
       await this.options.save();

@@ -3,25 +3,25 @@ import { WorkflowEngine } from '../core/workflow';
 import type { AgentAdapter, AgentProfile, Feature, StudioSettings } from '../shared/types';
 import { redact } from './process';
 export async function runPrProse(input: {
-  feature: Feature;
+  feature: Pick<Feature, 'title'>;
   agent: AgentProfile;
   adapter: AgentAdapter;
   settings: StudioSettings;
   workspacePath: string;
   prompt: string;
-  prResponse: NonNullable<import('../shared/types').RunInput['prResponse']>;
+  prResponse?: NonNullable<import('../shared/types').RunInput['prResponse']>;
   signal: AbortSignal;
 }) {
   const feature = new WorkflowEngine().createFeature(
     {
-      id: 'pr-writing',
-      name: 'Rédaction de PR',
+      id: input.prResponse ? 'pr-writing' : 'supervisor',
+      name: input.prResponse ? 'Rédaction de PR' : 'Supervision',
       description: '',
       icon: 'git-pull-request',
       steps: [
         {
           id: 'write',
-          name: 'Rédiger les propositions',
+          name: input.prResponse ? 'Rédiger les propositions' : 'Faire le point',
           description: '',
           agentId: input.agent.id,
           policy: 'read-only',
@@ -49,6 +49,7 @@ export async function runPrProse(input: {
   const result = await input.adapter.run(
     {
       mode: 'discussion',
+      nativeReadOnly: true,
       prResponse: input.prResponse,
       feature,
       step: feature.steps[0],

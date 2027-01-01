@@ -250,7 +250,7 @@ async function quit() {
   application = undefined;
 }
 
-try {
+async function exerciseDesktop() {
   assert.ok(
     executablePath ? existsSync(executablePath) : existsSync(path.join(staged, 'package.json')),
     'Build the desktop app before running its smoke test.',
@@ -376,6 +376,18 @@ try {
     cockpit.getByRole('heading', { name: 'Smoke de KerAI', exact: true, level: 1 }),
   ).toBeVisible();
 
+  if (process.env.KERAI_TEST_SUPERVISION === '1' || process.argv.includes('--supervision')) {
+    progress('V3 supervision, atelier and persistent batch');
+    await (await import('./test-supervision.mjs')).testSupervision(cockpit, state, screenshot);
+    await quit();
+    application = await launch();
+    const reopened = await windowAt('/');
+    await expect.poll(async () => (await state(reopened)).supervisor.missions.length).toBe(2);
+    assert.equal((await state(reopened)).features.length, 3);
+    await quit();
+    console.log('Supervision smoke passed.');
+    return;
+  }
   progress('Canvas library, isolated interactive preview and persisted shared content');
   const canvases = await request(
     cockpit,
@@ -837,6 +849,9 @@ try {
   );
   assert.ok(JSON.parse(await readFile(indexFile, 'utf8')).windows.length);
   console.log('Desktop smoke passed (' + (executablePath ? 'packaged' : 'staged') + ').');
+}
+try {
+  await exerciseDesktop();
 } catch (error) {
   console.error('Desktop smoke failed during ' + stage, error);
   if (canvasDiagnostics.length) console.error('Canvas diagnostics', canvasDiagnostics);

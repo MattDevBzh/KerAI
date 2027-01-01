@@ -8,7 +8,15 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 
+const missions = process.env.KERAI_BENCHMARK_MISSIONS === '1';
 const cases = {
+  ...(missions
+    ? {
+        'BUG-58': ['supervisor', 'BUG-58'],
+        'US-43': ['supervisor', 'US-43'],
+        REPRISE: ['supervisor', 'isole une réponse perdue'],
+      }
+    : {}),
   C01: ['git-review', 'C01 shows only'],
   C02: ['ui', 'un brouillon de réglages survit au bandeau'],
   C03: ['diagnostic', 'C03 keeps the'],
@@ -40,6 +48,15 @@ const record = z
     requests: count.nullable(),
     switches: count.nullable(),
     errors: count.nullable(),
+    ...(missions
+      ? {
+          wrongTargets: count.nullable(),
+          interventions: z
+            .object({ business: count, permission: count, review: count, recovery: count })
+            .strict()
+            .nullable(),
+        }
+      : {}),
     nanoAiu: count.nullable(),
   })
   .strict()
@@ -60,6 +77,7 @@ const empty = {
   requests: null,
   switches: null,
   errors: null,
+  ...(missions ? { wrongTargets: null, interventions: null } : {}),
   nanoAiu: null,
 };
 const run = promisify(execFile);
@@ -201,6 +219,7 @@ if (mode === '--template' && !file) {
   } else results = await replay();
   const report = {
     schema: 1,
+    ...(missions ? { track: 'supervision-v3' } : {}),
     kind: human ? 'human' : 'component',
     at: new Date().toISOString(),
     machine: {

@@ -1,9 +1,11 @@
-# Objectif et décisions acquises
+# Reprise de la session
 
-## État et révision
+## Résultat demandé et décisions déjà acceptées
 
-## Résultat déjà produit
+## État de travail et changements à préserver
 
-## Preuves actuelles et limites
+## Comportement obtenu et cas à rejouer
 
-## Travail restant et prochaine action
+## Preuves encore valables et contrôles à refaire
+
+## Prochaine action, responsable et décision nécessaire

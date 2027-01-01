@@ -305,7 +305,7 @@ export class DeliveryService {
       } satisfies DeliveryPreview,
     };
   }
-  async commit(preview: DeliveryPreview) {
+  async commit(preview: DeliveryPreview, authorize?: () => void) {
     if (preview.kind !== 'commit') throw new Error('Aperçu de commit requis.');
     const filters = await this.filters();
     if ((await this.inspect()).fingerprint !== preview.fingerprint)
@@ -343,6 +343,7 @@ export class DeliveryService {
       lock = await open(indexPath + '.lock', 'wx', 0o600);
       if ((await this.inspect()).fingerprint !== preview.fingerprint)
         throw new Error('Le dépôt a changé pendant la préparation. Recrée l’aperçu.');
+      authorize?.();
       await this.git([
         ...filters,
         'update-ref',
@@ -400,10 +401,13 @@ export class DeliveryService {
       } satisfies DeliveryPreview,
     };
   }
-  async push(preview: DeliveryPreview) {
+  async push(preview: DeliveryPreview, authorize?: () => void) {
     if (preview.kind !== 'push' || !preview.remote) throw new Error('Aperçu de push requis.');
     if ((await this.inspect(preview.remote)).fingerprint !== preview.fingerprint)
       throw new Error('Le dépôt ou le remote a changé. Recrée l’aperçu.');
+    const urls = await this.git(['remote', 'get-url', '--push', '--all', preview.remote]);
+    if (urls.trim().split('\n').length !== 1) throw Error('Destination de push ambiguë.');
+    authorize?.();
     await this.git([
       '-c',
       'push.followTags=false',

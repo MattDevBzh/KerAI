@@ -1,8 +1,7 @@
 ---
 name: "ai-implement"
-description: "Réaliser une évolution ou un correctif autorisé, par tranches utiles, avec les vérifications disponibles et un bilan du diff."
+description: "Implémenter par tranche un comportement applicatif accepté et vérifier son diff. Réserver les effets de pipeline au parcours CI/CD."
 ---
-
 
 # Construire et vérifier
 
@@ -15,3 +14,5 @@ Ajoute les tests de comportement qui apportent une preuve utile. Pour un défaut
 Dans une session native, utilise les outils réellement proposés et les commandes locales autorisées. Dans un mode Studio restreint, utilise le runner configuré ; ne contourne pas son absence par un shell. Une commande de vérification ne donne aucun droit de publier, installer ou déployer. Ne répète pas un contrôle actuel sur les mêmes fichiers sans raison.
 
 Relis le diff final. Rends résultat, fichiers, critères couverts, commandes et résultats réellement vus, limites et prochaine décision. Si les preuves manquent, écris « non exécuté » ou « non établi ». En cas d’échec inexpliqué, applique le diagnostic au lieu d’affaiblir une assertion.
+
+Avant de conclure, parcours une opération interrompue puis reprise. Si une écriture peut être rejouée, vérifie par exemple qu’une réponse tardive ne remplace pas l’état plus récent. Si une nouvelle migration, un droit supplémentaire ou une modification de pipeline devient nécessaire, isole l’impact et le point à décider avant de l’engager.

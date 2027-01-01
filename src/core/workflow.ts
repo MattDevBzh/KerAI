@@ -42,6 +42,10 @@ export const workflowStepSchema = z
     description: z.string(),
     agentId: id,
     inheritAgent: z.boolean().optional(),
+    skillScope: z
+      .object({ agentId: id, ids: z.array(id).max(100) })
+      .strict()
+      .optional(),
     policy: z.enum(['read-only', 'workspace-write', 'tests']),
     requiredQuality: qualityKindSchema.optional(),
     requiredDevOpsEvidence: z.boolean().optional(),

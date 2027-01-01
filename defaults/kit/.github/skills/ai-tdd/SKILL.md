@@ -1,8 +1,7 @@
 ---
 name: "ai-tdd"
-description: "Concevoir et écrire des tests de comportement, notamment une régression avant correction ; exécuter selon les capacités autorisées du rôle."
+description: "Concevoir, écrire et éprouver un test de comportement ou une régression. À utiliser pour modifier la suite, y compris si le correctif existe déjà."
 ---
-
 
 # Des tests qui peuvent réellement contredire le code
 
@@ -16,4 +15,8 @@ Maîtrise horloge, aléatoire, réseau et nettoyage avec les mécanismes du proj
 
 Exécute via les capacités offertes : studio_run_test pour les rapports hôtes ; terminal natif pour les commandes autorisées. Une preuve automatique exige une commande reconnue et un résultat courant. Le rôle Qualité modifie tests et fixtures ; il transmet les correctifs de production au développeur.
 
-Rends la [matrice de tests](../../../templates/tests.md), le périmètre réellement exécuté, les échecs et les trous de couverture.
+Éprouve l’assertion mentalement. Un faux correctif qui renvoie toujours le premier résultat passerait-il ? Varie l’entrée ou vérifie un effet persistant. Pour une liste triée, utilise des données initialement dans le désordre, dont deux clés à égalité si l’ordre secondaire est contractuel.
+
+Rends critère, scénario, attendu indépendant, résultat observé, périmètre réellement exécuté et trous de couverture.
+
+Si tu dois conserver le détail, le modèle de [tableau de vérification](../../../templates/tests.md) est facultatif.

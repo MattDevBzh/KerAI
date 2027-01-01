@@ -44,6 +44,17 @@ export function inheritTeamProfiles<T extends WorkflowStep>(
   });
 }
 
+/** A phase can narrow the current profile, never grant it another skill. */
+export function phaseSkillIds(
+  step: Pick<WorkflowStep, 'inheritAgent' | 'skillScope'>,
+  agent: AgentProfile,
+): string[] {
+  const scope = step.inheritAgent && step.skillScope;
+  return scope && scope.agentId === agent.id
+    ? agent.skills.filter((id) => scope.ids.includes(id))
+    : [...agent.skills];
+}
+
 /** Historical feature definitions stay compatible until their team is explicitly edited. */
 export function resolveAgentProfile<T extends WorkflowStep>(step: T, agent: AgentProfile): T {
   const resolved = step.inheritAgent ? inheritAgentProfile(step, agent) : { ...step };
@@ -51,6 +62,8 @@ export function resolveAgentProfile<T extends WorkflowStep>(step: T, agent: Agen
     ...resolved,
     model: (resolved.model ?? agent.model)?.trim(),
     reasoning: (resolved.reasoning ?? agent.reasoning)?.trim(),
-    skills: step.inheritAgent ? [...agent.skills] : [...new Set([...agent.skills, ...step.skills])],
+    skills: step.inheritAgent
+      ? phaseSkillIds(step, agent)
+      : [...new Set([...agent.skills, ...step.skills])],
   };
 }

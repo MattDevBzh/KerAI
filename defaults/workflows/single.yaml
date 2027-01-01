@@ -1,13 +1,13 @@
 {
   "id": "single",
   "name": "Session libre",
-  "description": "Un ingénieur, un mini-plan approuvé et une réalisation avec vérifications proportionnées.",
+  "description": "Une question ou un changement borné avec un interlocuteur unique. Décider du mini-plan avant de modifier le projet.",
   "icon": "sparkles",
   "steps": [
     {
       "id": "session",
       "name": "Petite modification",
-      "description": "Propose un mini-plan proportionné à la demande et respecte son point d’accord humain avant les changements.",
+      "description": "Commence par distinguer une demande de conseil d’une demande de modification.",
       "agentId": "fs-dev",
       "inheritAgent": true,
       "policy": "workspace-write",
@@ -16,7 +16,7 @@
       "maxAttempts": 0,
       "artifact": "session.md",
       "dependsOn": [],
-      "initialContext": "Propose un mini-plan proportionné à la demande et respecte son point d’accord humain avant les changements. Réalise ensuite le travail autorisé, ses vérifications utiles et rends le résultat avec ses limites."
+      "initialContext": "Commence par distinguer une demande de conseil d’une demande de modification. Propose un mini-plan pour cette dernière et respecte le point d’accord humain. Livre le résultat, sa vérification et ce qui reste à confirmer."
     }
   ]
 }

@@ -2,7 +2,7 @@
   "name": "feature-studio",
   "displayName": "Feature Studio",
   "description": "Le cockpit visuel de vos features et sessions GitHub Copilot CLI.",
-  "version": "2.14.0",
+  "version": "3.2.0",
   "publisher": "MattDevBzh",
   "license": "MIT",
   "repository": {
@@ -293,7 +293,7 @@
     "test:ui": "playwright test",
     "test:extension": "node scripts/test-extension.mjs",
     "check": "npm run typecheck && npm test && npm run build",
-    "package": "vsce package --no-dependencies --out releases/feature-studio-2.14.0.vsix",
+    "package": "vsce package --no-dependencies --out releases/feature-studio-3.2.0.vsix",
     "vscode:prepublish": "npm run build",
     "format": "prettier --write \"src/**/*.ts\" \"webview/*.{ts,tsx,css,html}\" \"tests/*.ts\" \"scripts/*.{mjs,js}\" \"*.{json,ts}\" \".github/workflows/*.yml\" \".vscode/*.json\"",
     "format:check": "prettier --check \"src/**/*.ts\" \"webview/*.{ts,tsx,css,html}\" \"tests/*.ts\" \"scripts/*.{mjs,js}\" \"*.{json,ts}\" \".github/workflows/*.yml\" \".vscode/*.json\"",
@@ -311,6 +311,7 @@
     "dev:desktop": "npm run build:desktop && node scripts/start-desktop.mjs",
     "start:desktop": "node scripts/start-desktop.mjs",
     "package:desktop": "npm run build:desktop && electron-builder --config desktop/electron-builder.cjs --publish never",
+    "test:supervision": "node scripts/test-desktop.mjs --supervision",
     "test:desktop": "node scripts/test-desktop.mjs",
     "benchmark:diagnostic": "node scripts/benchmark-diagnostic.mjs"
   },

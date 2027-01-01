@@ -317,7 +317,9 @@ export class StudioService extends EventEmitter {
   projectDevOpsKey?: (projectId: string) => string | undefined;
   projectSettings?: (projectId: string) => StudioSettings | undefined;
   projectResolver?: (projectId: string) => StudioProject | undefined;
-  globalGuard?: () => void;
+  globalGuard?: (coordinated?: boolean) => void;
+  supervisorGuard?: (featureId: string) => void;
+  supervisorSlot?: { id: string; write: boolean };
   devopsProjectKey?: () => string | undefined;
   readonly registry: AgentRegistry;
   readonly kits: KitService;
@@ -341,7 +343,11 @@ export class StudioService extends EventEmitter {
   private scheduledSave?: Promise<void>;
   private disposed = false;
   private toolHosts = new Map<string, ToolHost | MultiProjectTools>();
-  private automation?: { featureId: string; done: Promise<void> };
+  private automation?: {
+    featureId: string;
+    done: Promise<void>;
+    guard?: (stepId?: string) => Promise<void>;
+  };
   private nativePermissionGrants = new Map<string, Map<string, Set<string>>>();
   private pendingNativePermissions = new Map<
     string,
@@ -683,6 +689,7 @@ export class StudioService extends EventEmitter {
   private continuationEpoch = new Map<string, number>();
   private continuations = new Set<string>();
   async continueAfterApproval(featureId: string, fromId: string, nextId: string): Promise<void> {
+    this.supervisorGuard?.(featureId);
     if (this.continuations.has(featureId)) return;
     const feature = this.engine.getFeature(featureId);
     const next = feature.steps.find((s) => s.id === nextId);
@@ -773,6 +780,7 @@ export class StudioService extends EventEmitter {
     ticketSource?: import('../shared/devopsTickets').TicketSourceSnapshot;
     worktreeChoice?: { baseRef: string; baseCommit: string; branchName: string };
     expectedCurrentBranch?: string;
+    missionBinding?: Feature['missionBinding'];
     missionTarget?: import('../shared/operationTarget').MissionTarget;
     assertMission?: () => void;
     title: string;
@@ -920,6 +928,7 @@ export class StudioService extends EventEmitter {
       feature.images = validateImages(input.images);
       feature.discussionId = input.discussionId;
       feature.creationRequestId = input.requestId;
+      if (input.missionBinding) feature.missionBinding = structuredClone(input.missionBinding);
       feature.ticketSource = input.ticketSource ? structuredClone(input.ticketSource) : undefined;
       feature.criteria = criteria.map((text) => ({
         id: randomUUID(),
@@ -1132,7 +1141,7 @@ export class StudioService extends EventEmitter {
     readOnly = false,
   ): Promise<T> {
     this.assertTrusted();
-    this.globalGuard?.();
+    this.globalGuard?.(automated && !!this.automation?.guard);
     if (this.active || this.workspaceTask)
       throw new Error('Attends la fin de l’opération en cours dans le cockpit.');
     if (this.automation && (!automated || this.automation.featureId !== featureId))
@@ -1603,6 +1612,8 @@ export class StudioService extends EventEmitter {
     const review = isReviewStep(feature, step);
     if (review) step.policy = 'read-only';
     const skillIds = step.skills;
+    // Keep prompt sections and native discovery aligned. An excluded skill isn't missing.
+    if (step.inheritAgent && step.skillScope) agent = { ...agent, skills: skillIds };
     const selected = launchSchema.parse(
       launch ?? {
         ...emptyLaunch(),
@@ -1915,6 +1926,7 @@ export class StudioService extends EventEmitter {
       featureId,
       'Tentative et points de restauration',
       async () => {
+        if (automated && this.automation?.guard) await this.automation.guard(stepId);
         await this.executeRun(
           featureId,
           stepId,
@@ -2005,6 +2017,14 @@ export class StudioService extends EventEmitter {
           chatAccess,
         )
       : (currentInput ?? this.prepareInput(featureId, stepId, feedback, resume, launch));
+    if (automated && this.automation?.guard) {
+      if (!this.supervisorSlot?.write && input.step.policy !== 'read-only')
+        throw Error('Écriture hors mandat.');
+      if (input.step.policy === 'read-only') input.nativeReadOnly = true;
+      input.agent = { ...input.agent, tools: input.agent.tools.filter((t) => t !== 'web') };
+      input.mcpServers = [];
+      input.settings = { ...input.settings, hooks: [], mcpServers: [] };
+    }
     if (changeAccess) {
       // A new native context must not replay old tool output or re-use old permissions.
       input.step.attempts = [];
@@ -2185,6 +2205,7 @@ export class StudioService extends EventEmitter {
       input.previousEventIds = pair.nativeConversation ? pair.nativeEventIds : undefined;
       input.mode = isWorkTurn(turn) || pair.nativeConversation ? undefined : 'discussion';
       input.nativeReadOnly =
+        Boolean(automated && this.automation?.guard && input.step.policy === 'read-only') ||
         isReviewStep(feature, input.step) ||
         (pair.nativeConversation && !isWorkTurn(turn)) ||
         Boolean(feature.workChat && chatReadOnly(input.agent));
@@ -2425,9 +2446,10 @@ export class StudioService extends EventEmitter {
         this.assertTrusted();
         if (controller.signal.aborted) throw new Error('Exécution annulée.');
         const scopeId = treePath(this.state.features, featureId)[0]?.id ?? featureId;
-        const grants = request.directory
-          ? this.nativePermissionGrants.get(scopeId)?.get(request.directory)
-          : undefined;
+        const grants =
+          request.directory && !this.supervisorSlot
+            ? this.nativePermissionGrants.get(scopeId)?.get(request.directory)
+            : undefined;
         if (
           request.rememberable &&
           (grants?.has(request.kind) || (request.workspaceRead && grants?.has('workspace-read')))
@@ -2722,6 +2744,11 @@ export class StudioService extends EventEmitter {
       }
       controller.signal.throwIfAborted();
       progress('connecting', 'Connexion à Copilot — aucun prompt envoyé.');
+      if (automated && this.automation?.guard) {
+        await this.automation.guard(stepId);
+        controller.signal.throwIfAborted();
+        if (feature.autopilot?.status !== 'running') throw Error('Pause avant envoi.');
+      }
       const result = await this.adapter.run(input, callbacks, controller.signal);
       if (this.active?.controller === controller) this.active.nativeSessionId = undefined;
       progress('finishing', 'Enregistrement du résultat et des vérifications.');
@@ -3640,6 +3667,7 @@ export class StudioService extends EventEmitter {
   }
   async setPermissionMode(featureId: string, raw: NativePermissionMode): Promise<void> {
     this.assertTrusted();
+    if (this.supervisorSlot) throw Error('Suspends le mandat avant de changer de permissions.');
     const mode = nativePermissionModeSchema.parse(raw),
       feature = this.engine.getFeature(featureId);
     if (!feature.execution || feature.archived)
@@ -3851,9 +3879,9 @@ export class StudioService extends EventEmitter {
     }
     this.publish();
   }
-  assertConfigurable(featureId?: string): void {
+  assertConfigurable(featureId?: string, coordinated = false): void {
     this.assertTrusted();
-    this.globalGuard?.();
+    this.globalGuard?.(coordinated);
     if (featureId) {
       const f = this.engine.getFeature(featureId);
       if (f.pendingTeam) throw new Error('Une composition attend la fin de l’appel en cours.');
@@ -4142,8 +4170,12 @@ export class StudioService extends EventEmitter {
       throw error;
     }
   }
-  async saveAutopilot(featureId: string, config: AutopilotConfig): Promise<void> {
-    this.assertConfigurable(featureId);
+  async saveAutopilot(
+    featureId: string,
+    config: AutopilotConfig,
+    coordinated = false,
+  ): Promise<void> {
+    this.assertConfigurable(featureId, coordinated);
     const feature = this.engine.getFeature(featureId),
       parsed = autopilotConfigSchema.parse(config);
     if (!feature.steps.length) throw new Error('Compose une équipe avant de configurer le pilote.');
@@ -4259,7 +4291,12 @@ export class StudioService extends EventEmitter {
     if (message.continueAutopilot) await this.startAutopilot(message.featureId);
   }
   private notifiedOptional = new Set<string>();
-  async startAutopilot(featureId: string): Promise<void> {
+  async startAutopilot(
+    featureId: string,
+    guard?: (stepId?: string) => Promise<void>,
+  ): Promise<void> {
+    if (!guard) this.supervisorGuard?.(featureId);
+    this.globalGuard?.(!!guard);
     this.assertTrusted();
     if (this.active || this.automation || this.workspaceTask)
       throw new Error('Une exécution ou un pilote est déjà actif.');
@@ -4274,7 +4311,7 @@ export class StudioService extends EventEmitter {
     const done = new Promise<void>((resolve) => {
       complete = resolve;
     });
-    this.automation = { featureId, done };
+    this.automation = { featureId, done, guard };
     feature.autopilot.status = 'running';
     feature.autopilot.resumeAfterInteraction = undefined;
     feature.autopilot.reason = undefined;
@@ -4291,13 +4328,19 @@ export class StudioService extends EventEmitter {
       await this.persist();
       while (!this.disposed && feature.autopilot.status === 'running') {
         this.assertTrusted();
+        if (guard) await guard();
         await this.observeCorrectionLoop(feature);
         if (feature.autopilot.status !== 'running') break;
-        this.answerRecommendedQuestions(feature);
+        if (!guard) this.answerRecommendedQuestions(feature);
         const action = nextAutopilotAction(feature);
         if (action.kind === 'pause') {
-          this.pauseAutopilot(featureId, action.reason);
-          if (action.questionStepId) feature.autopilot.resumeAfterInteraction = true;
+          this.pauseAutopilot(
+            featureId,
+            guard && action.questionStepId
+              ? 'Réponds aux questions dans le Fil puis renouvelle le mandat.'
+              : action.reason,
+          );
+          if (action.questionStepId && !guard) feature.autopilot.resumeAfterInteraction = true;
           if (action.optionalStepId) {
             feature.activeStepId = action.optionalStepId;
             feature.status = 'attention';

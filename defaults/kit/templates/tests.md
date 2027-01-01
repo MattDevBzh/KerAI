@@ -1,8 +1,10 @@
-# Critères et scénarios
+# Vérifications sur la version examinée
 
-| Critère | Préconditions / action | Attendu indépendant | Niveau | Preuve / résultat |
-| --- | --- | --- | --- | --- |
+## Candidat, données, environnement et campagne
 
-## Exécuté / non exécuté / obsolète
+| Critère | État initial et action | Attendu indépendant | Observé | Preuve et tentative | Statut |
+| --- | --- | --- | --- | --- | --- |
 
-## Limites et prochaine vérification
+## Cas exécutés, ignorés, en échec ou devenus obsolètes
+
+## Contre-exemple minimal, reprise et destinataire de la correction

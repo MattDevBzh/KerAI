@@ -1,13 +1,13 @@
 {
   "id": "documentation",
   "name": "Documentation technique",
-  "description": "Un rédacteur garde le fil des sources au document ; un éditeur vérifie indépendamment.",
+  "description": "Un document à écrire pour une tâche et un lecteur identifiés. Plan sourcé, rédaction complète et vérification éditoriale.",
   "icon": "book-open",
   "steps": [
     {
       "id": "research",
       "name": "Sources et plan du document",
-      "description": "Phase recherche et plan uniquement.",
+      "description": "Livre le registre de faits et de sources avec les divergences de version, puis le plan adapté au lecteur. Arrête-toi au plan pour validation.",
       "agentId": "fs-doc-write",
       "inheritAgent": true,
       "policy": "read-only",
@@ -16,13 +16,20 @@
       "maxAttempts": 0,
       "artifact": "research.md",
       "dependsOn": [],
-      "initialContext": "Phase recherche et plan uniquement. Constitue le registre des sources réellement lues, clarifie le public et propose la structure et les critères de qualité. Attends l’acceptation avant le document complet.",
-      "askBeforeRun": true
+      "initialContext": "Phase recherche et plan uniquement. Décris la tâche du lecteur. Produis le registre Sxxx et Fxxx, les divergences et le plan de lecture avec exemples prévus. Attends son acceptation.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-doc-write",
+        "ids": [
+          "doc-research",
+          "canvas-authoring"
+        ]
+      }
     },
     {
       "id": "write",
       "name": "Rédaction du document",
-      "description": "Phase rédaction.",
+      "description": "Livre le document complet selon le plan accepté. Pour une procédure, accompagne le lecteur de son état initial au résultat reconnaissable avec une erreur fréquente et sa reprise.",
       "agentId": "fs-doc-write",
       "inheritAgent": true,
       "policy": "read-only",
@@ -33,13 +40,20 @@
       "dependsOn": [
         "research"
       ],
-      "initialContext": "Phase rédaction. Produis le document complet selon le plan accepté, avec exemples, références et limites. Ne répète pas les questions déjà résolues.",
-      "askBeforeRun": true
+      "initialContext": "Phase rédaction. Produis le document Markdown complet selon le plan retenu. Relie chaque point décisif à une source et guide le lecteur avec un exemple, un résultat observable et une reprise adaptée.",
+      "askBeforeRun": true,
+      "skillScope": {
+        "agentId": "fs-doc-write",
+        "ids": [
+          "doc-write",
+          "canvas-authoring"
+        ]
+      }
     },
     {
       "id": "review",
       "name": "Relecture et sources",
-      "description": "Relis indépendamment le document contre les sources.",
+      "description": "Vérifie que le lecteur peut atteindre le résultat annoncé.",
       "agentId": "fs-doc-review",
       "inheritAgent": true,
       "policy": "read-only",
@@ -51,7 +65,7 @@
         "research",
         "write"
       ],
-      "initialContext": "Relis indépendamment le document contre les sources. Rends la version corrigée justifiée par les preuves, une annexe des contrôles et les limites, sans prétendre avoir inspecté un export non vu.",
+      "initialContext": "Vérifie que le lecteur peut atteindre le résultat annoncé. Recontrôle les affirmations décisives contre les passages cités. Rends la version corrigée et une annexe des contrôles, changements et inconnues.",
       "askBeforeRun": true
     }
   ]

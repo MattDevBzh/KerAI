@@ -40,6 +40,8 @@ import { QuestService, type QuestFact } from '../host/QuestService';
 import { RewardService } from '../host/RewardService';
 import { applySessionBatch } from '../host/SessionBatch';
 import { handleSessionReview } from '../host/SessionReviewController';
+import { DeliveryMandate } from '../host/DeliveryMandate';
+import { Supervisor } from '../host/Supervisor';
 import { StudioHub } from '../host/StudioHub';
 import { StudioService } from '../host/StudioService';
 import { CatalogueDeletionService } from '../host/CatalogueDeletionService';
@@ -359,20 +361,39 @@ export function createStudioRuntime(
           );
       next.on('errorNotice', (message) => report(new Error(message)));
       const deliveryOwner = (id: string) => {
-        const owner = [next, ...[...hub.entries.values()].map((entry) => entry.service)].find(
-          (candidate) => allFeatures(candidate.state.features).some((feature) => feature.id === id),
+        const owners = [
+          ...new Set([next, ...[...hub.entries.values()].map((entry) => entry.service)]),
+        ].filter((candidate) =>
+          allFeatures(candidate.state.features).some((feature) => feature.id === id),
         );
+        if (owners.length > 1) throw Error('Plusieurs projets possèdent cette session.');
+        const owner = owners[0];
         if (!owner) throw new Error('Session introuvable. Rouvre-la depuis le catalogue.');
         const feature = allFeatures(owner.state.features).find((item) => item.id === id)!;
         return { owner, feature };
       };
+      let linkStamp = '';
+      next.supervisorGuard = (id) => supervisor.assertManualPilot(id);
       const controller = new DevOpsController({
+        // No provider is qualified by default. Only host-side pilot reports can enable delegation.
+        delegation: new DeliveryMandate(),
         assertReadable: () => next.assertTrusted(),
         root,
         storageDirectory: path.join(store.rootPath, 'devops'),
         secrets: host.secrets,
         publish: (state) => {
           if (service === next) send({ type: 'devopsState', state });
+          const stamp = JSON.stringify([
+            state.links,
+            state.authenticated,
+            state.config,
+            state.deliveryResults,
+            state.prAdministration?.result,
+          ]);
+          if (linkStamp !== stamp) {
+            linkStamp = stamp;
+            hub.publish();
+          }
         },
         guard: () => {
           next.globalGuard?.();
@@ -540,7 +561,18 @@ export function createStudioRuntime(
                 feature.ticketSource?.ticketId === source.ticketId &&
                 feature.ticketSource.projectKey === source.projectKey,
             );
-          if (existing) return existing.id;
+          if (existing) {
+            if (
+              existing.ticketSource?.targetProjectId !== plan.targetProjectId ||
+              existing.ticketSource.repositoryKey !== source.repositoryKey ||
+              existing.branch !==
+                (plan.gitChoice?.branchName ?? plan.branchName ?? targetInfo.branch)
+            )
+              throw Error(
+                'Le ticket a déjà une session sur une autre cible. Choisis explicitement le dépôt et la branche dans Supervision.',
+              );
+            return existing.id;
+          }
           const projects = catalog.resolve([plan.targetProjectId]);
           const target = await hub.entry(plan.targetProjectId);
           if (plan.gitChoice && !plan.isolated)
@@ -644,8 +676,13 @@ export function createStudioRuntime(
       })().catch(report);
     },
   });
+  const supervisor = new Supervisor(hubDirectory, hub, (p) => host.isTrusted(p), report);
   hub.on('state', (state) => {
-    send({ type: 'state', state: { ...state, favoriteAgentIds: favorites() } });
+    send({
+      type: 'state',
+      state: { ...state, supervisor: supervisor.snapshot(), favoriteAgentIds: favorites() },
+    });
+    supervisor.wake();
     center.observe(state);
   });
   const dashboard = new DashboardController(
@@ -732,6 +769,7 @@ export function createStudioRuntime(
   const disposeHub = async () => {
     await initializing?.catch(() => {});
     await secondaryInitialization;
+    supervisor.dispose();
     await center.stop();
     await dashboard.dispose();
     credits.setVisible(false);
@@ -775,6 +813,7 @@ export function createStudioRuntime(
         await nextLease.acquire();
         lease = nextLease;
       }
+      await supervisor.initialize();
       await registerWorkspaceProjects();
       await center.initialize();
       send({ type: 'startup', stage: 'Chargement des sessions du projet…' });
@@ -944,6 +983,12 @@ export function createStudioRuntime(
         return;
       }
       throw error;
+    }
+    if (message.type === 'supervisor') {
+      if (surface !== 'cockpit') throw Error('Ouvre le cockpit pour piloter les missions.');
+      await bootstrap();
+      await supervisor.handle(message.command);
+      return;
     }
     if (message.type === 'notificationCenter') {
       const sender = messageSource.getStore() ?? activePanel();

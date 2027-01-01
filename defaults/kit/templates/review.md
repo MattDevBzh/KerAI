@@ -1,13 +1,12 @@
-# Périmètre et révision
+# Relecture
 
-## Conformité au besoin
+## Besoin, base et cible examinés, exclusions
 
-## Conventions et conception
+## Comportement et conventions du projet
 
-## Constats actionnables
+| Priorité | Emplacement | Scénario atteignable | Preuve et impact | Correction et test | Confiance |
+| --- | --- | --- | --- | --- | --- |
 
-Pour chaque constat : scénario, emplacement, preuve, impact, correction et confiance.
+## Objections écartées et vérifications manquantes
 
-## Verdict et limites
-
-Une revue statique ne prouve pas l’exécution des tests.
+## Verdict de revue et limites de sa portée

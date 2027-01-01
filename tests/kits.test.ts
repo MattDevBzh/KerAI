@@ -244,6 +244,22 @@ describe('portable kit dependency and file contracts', () => {
     expect(catalog).toHaveLength(6);
     expect(catalog.find((k) => k.metadata.id === 'devops')?.installed).toBe(true);
   });
+  it('carries only explicitly linked shared templates even for a renamed profile', async () => {
+    const f = await fixture();
+    const folder = join(f.registry.userPath, 'feature-studio/kit/templates');
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, 'plan.md'), 'Shared plan.');
+    await writeFile(join(folder, 'unrelated.md'), 'Private draft.');
+    await f.registry.saveSkill(
+      'renamed',
+      '---\nname: Renamed\ndescription: test\n---\nUse the [plan](../../feature-studio/kit/templates/plan.md).',
+    );
+    const bundle = await f.kits.compose(metadata, ['skill:renamed']);
+    expect(bundle.files.map((file) => file.path).sort()).toEqual([
+      'feature-studio/kit/templates/plan.md',
+      'skills/renamed/SKILL.md',
+    ]);
+  });
   it('exports the installed shared template revision instead of reverting to the bundled version', async () => {
     const f = await fixture();
     const preview = await f.kits.preview(await f.kits.preset('copilot'));

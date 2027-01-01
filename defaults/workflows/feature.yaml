@@ -1,13 +1,13 @@
 {
   "id": "feature",
   "name": "Nouvelle feature",
-  "description": "Un cadrage unifié, une réalisation, une vérification indépendante et une relecture.",
+  "description": "Un besoin à préciser, puis une tranche de bout en bout avec tests indépendants et revue du diff.",
   "icon": "layers",
   "steps": [
     {
       "id": "plan",
       "name": "Cadrage et plan",
-      "description": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues.",
+      "description": "Rends un plan unique reliant les situations ACxx au comportement actuel, aux choix à confirmer, à la tranche proposée et à ses preuves.",
       "agentId": "fs-plan",
       "inheritAgent": true,
       "policy": "read-only",
@@ -16,12 +16,12 @@
       "maxAttempts": 0,
       "artifact": "plan.md",
       "dependsOn": [],
-      "initialContext": "Clarifie le besoin et construis le plan technique dans un seul livrable : critères ACxx, périmètre, décisions, fichiers, contrats, tranches et preuves attendues. Réutilise les réponses reçues. Arrête-toi au plan pour son acceptation."
+      "initialContext": "Rends un plan unique reliant les situations ACxx au comportement actuel, aux choix à confirmer, à la tranche proposée et à ses preuves. Identifie un cas qui invaliderait la première solution. Réutilise les décisions acquises et arrête-toi au plan."
     },
     {
       "id": "dev",
       "name": "Réalisation",
-      "description": "Implémente le plan validé et les tests utiles.",
+      "description": "Implémente la tranche acceptée en préservant les contrats voisins.",
       "agentId": "fs-dev",
       "inheritAgent": true,
       "policy": "workspace-write",
@@ -32,12 +32,12 @@
       "dependsOn": [
         "plan"
       ],
-      "initialContext": "Implémente le plan validé et les tests utiles. Exécute les vérifications autorisées et rends le diff, les critères traités et les résultats effectivement observés."
+      "initialContext": "Implémente la tranche acceptée en préservant les contrats voisins. Écris les tests utiles et vérifie le diff final. Relie chaque ACxx au résultat, aux preuves actuelles ou à une limite. Signale à la qualité un cas à éprouver."
     },
     {
       "id": "tests",
       "name": "Vérification indépendante",
-      "description": "Confronte indépendamment les critères au résultat réel.",
+      "description": "Déduis les attendus des critères ACxx avant de lire les conclusions de l’auteur.",
       "agentId": "fs-tests",
       "inheritAgent": true,
       "policy": "tests",
@@ -49,12 +49,12 @@
         "plan",
         "dev"
       ],
-      "initialContext": "Confronte indépendamment les critères au résultat réel. Complète les tests utiles, exécute les commandes autorisées et distingue succès, échecs et couverture manquante."
+      "initialContext": "Déduis les attendus des critères ACxx avant de lire les conclusions de l’auteur. Teste le résultat et une erreur ou une reprise utile. Indique les cas réellement joués, les échecs, les cas absents et la correction à transmettre."
     },
     {
       "id": "review",
       "name": "Relecture finale",
-      "description": "Relis le diff réel contre le besoin, les conventions et les preuves courantes.",
+      "description": "Relis le diff et un appelant réel pour chaque changement de contrat.",
       "agentId": "fs-review",
       "inheritAgent": true,
       "policy": "read-only",
@@ -67,7 +67,7 @@
         "dev",
         "tests"
       ],
-      "initialContext": "Relis le diff réel contre le besoin, les conventions et les preuves courantes. Rends les constats et le verdict structuré demandé par KerAI. La validation humaine reste distincte."
+      "initialContext": "Relis le diff et un appelant réel pour chaque changement de contrat. Confronte les critères aux preuves actuelles. Classe les constats démontrés par impact et termine par le verdict structuré."
     }
   ]
 }

@@ -3496,3 +3496,35 @@ html[data-studio-theme-effective='auto'] body.vscode-high-contrast-light .badge 
   margin: 8px 0;
   grid-column: 1 / -1;
 }
+.sv-launch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.sv-launch button {
+  font: 600 12px system-ui;
+  min-width: 28px;
+  display: inline-flex;
+  gap: 5px;
+  padding: 6px;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sv-launch button:last-child {
+  background: #173439;
+  color: #7ce6d5;
+}
+@media (max-width: 1450px) {
+  .sv-launch button:not([aria-label='Supervision']) span {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .sv-launch button span {
+    display: none;
+  }
+}

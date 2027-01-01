@@ -1,3 +1,4 @@
+import { supervisorCommand } from '../core/supervisorSchemas';
 import { presentationMessageSchema } from '../core/presentationSchemas';
 import { centerCommand } from '../core/notificationCenter';
 import { workstationMessageSchema } from '../core/workstationSchemas';
@@ -46,6 +47,7 @@ const id = z.string().min(1).max(150),
   text = z.string().max(500_000);
 const step = { featureId: id, stepId: id };
 export const messageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('supervisor'), command: supervisorCommand }).strict(),
   z.object({ type: z.literal('notificationCenter'), command: centerCommand }).strict(),
   presentationMessageSchema,
   diagnosticMessageSchema,

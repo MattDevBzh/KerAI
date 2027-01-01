@@ -340,6 +340,42 @@ export function PrDesk({
                 Les résultats sont rattachés au commit indiqué. Les politiques de fusion restent
                 celles du fournisseur.
               </p>
+              {detail.assessment ? (
+                <details open>
+                  <summary>
+                    Compatibilité de fusion ·{' '}
+                    {detail.assessment.compatibility.state === 'verified'
+                      ? 'vérifiée'
+                      : detail.assessment.compatibility.state === 'failure'
+                        ? 'en échec'
+                        : 'inconnue'}
+                  </summary>
+                  <p>
+                    Source {detail.head.slice(0, 10)} · cible{' '}
+                    {detail.assessment.candidate.targetSha.slice(0, 10)} · fusion{' '}
+                    {detail.assessment.candidate.mergeSha?.slice(0, 10) ?? 'inconnue'}
+                  </p>
+                  {detail.assessment.compatibility.reasons.map((r, i) => (
+                    <p key={i}>{r.message}</p>
+                  ))}
+                  <h4>Avis des relecteurs</h4>
+                  {detail.assessment.votes.reasons.map((r, i) => (
+                    <p key={i}>{r.message}</p>
+                  ))}
+                  <details>
+                    <summary>Éléments lus</summary>
+                    <ul>
+                      {detail.assessment.links.map((l, i) => (
+                        <li key={i}>
+                          {l.label} · {l.reason ?? l.state}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </details>
+              ) : (
+                <p>Compatibilité de fusion non établie.</p>
+              )}
               {detail.warnings.map((w, i) => (
                 <p role="status" key={i}>
                   {w}

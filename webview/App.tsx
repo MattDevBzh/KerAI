@@ -22,6 +22,7 @@ import {
   GitBranch,
   LoaderCircle,
   Menu,
+  Columns3,
   MessageSquare,
   Package,
   PanelLeftClose,
@@ -109,6 +110,7 @@ const DevOpsInboxUI = deferred(() =>
   import('./DevOpsInboxUI').then((module) => module.DevOpsInboxUI),
 );
 
+const Supervision = deferred(() => import('./Supervision').then((m) => m.Supervision));
 const HqCinema = deferred(() => import('./HqCinema').then((module) => module.HqCinema));
 
 const KitsUI = deferred(() => import('./KitsUI').then((module) => module.KitsUI));
@@ -317,6 +319,7 @@ export default function App() {
     edit: boolean;
   }>();
   const [featureId, setFeatureId] = useState(initialView.featureId ?? '');
+  const [supervision, setSupervision] = useState('');
   const [hqFeatureId, setHqFeatureId] = useState(initialView.hqFeatureId);
   const [stepId, setStepId] = useState(initialView.stepId ?? '');
   useEffect(() => {
@@ -1121,6 +1124,44 @@ export default function App() {
           </div>
           <div className="topbar-actions">
             {fil && selected && <div id="fil-session-actions" />}
+            {state.supervisor && (
+              <div className="sv-launch">
+                {selected && state.supervisor.missions.some((m) => m.featureId === selected.id) && (
+                  <button
+                    aria-label="Dossier de la mission"
+                    title="Dossier de la mission"
+                    onClick={() => setSupervision(selected.id)}
+                  >
+                    <FolderGit2 size={16} />
+                  </button>
+                )}
+                {selected && (
+                  <button
+                    title="Mon atelier"
+                    aria-label="Mon atelier"
+                    onClick={() =>
+                      setHqFeatureId(featurePath(state.features, selected.id)[0]?.id ?? selected.id)
+                    }
+                  >
+                    <BookOpen size={16} /> <span>Mon atelier</span>
+                  </button>
+                )}
+                <button
+                  title="Supervision"
+                  aria-label="Supervision"
+                  onClick={() => setSupervision('board')}
+                >
+                  <Columns3 size={16} /> <span>Supervision</span>
+                </button>
+                <button
+                  title="Superviseur"
+                  aria-label="Superviseur"
+                  onClick={() => setSupervision('chat')}
+                >
+                  <Sparkles size={16} /> <span>Superviseur</span>
+                </button>
+              </div>
+            )}
             <RewardTitle />
             <AccountCreditsBadge credits={accountCredits} />
             <button
@@ -1459,6 +1500,7 @@ export default function App() {
             .map((dashboardView) => (
               <div hidden={view !== dashboardView} key={dashboardView}>
                 <DevOpsDashboard
+                  prepareLot={state.supervisor ? () => setSupervision('plan') : undefined}
                   onBacklog={(id) => {
                     chooseView('devops-backlog');
                     setOperationsTarget({ ticketId: id, scope: deliveryScope(devops) });
@@ -1867,6 +1909,19 @@ export default function App() {
           </div>
         </Modal>
       )}
+      {supervision && (
+        <Supervision
+          state={state}
+          devops={devops}
+          dispatch={dispatch}
+          start={supervision}
+          office={setHqFeatureId}
+          close={() => setSupervision('')}
+          open={openSession}
+          obscured={!!hqRoot}
+          notice={notice?.error ? notice.text : undefined}
+        />
+      )}
       {hqRoot && (
         <HqCinema
           root={hqRoot}
@@ -1874,6 +1929,7 @@ export default function App() {
           dispatch={dispatch}
           reduce={(id, step) => {
             setHqFeatureId(undefined);
+            if (supervision) return;
             setFeatureId(id);
             setStepId(step ?? '');
             setView('sessions');

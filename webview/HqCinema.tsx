@@ -62,6 +62,7 @@ export function HqCinema({
   const [pending, setPending] = useState<string>();
   const pendingRef = useRef<string | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const mission = state.supervisor?.missions.find((m) => m.id === root.missionBinding?.id);
   const previousScene = useRef({ id: feature.id, root });
   const [arrival, setArrival] = useState<{ text: string; delivery: boolean }>();
   const close = () => {
@@ -167,6 +168,12 @@ export function HqCinema({
   const otherStations = feature.steps
     .filter((s) => s.id !== step?.id)
     .map((s) => ({ step: s, ...sessionHqStation(s, state.agents) }));
+  const [pin, setPin] = useState<{ feature: string; step: string }>();
+  const pinned =
+    pin &&
+    allFeatures([root])
+      .find((f) => f.id === pin.feature)
+      ?.steps.find((s) => s.id === pin.step);
   const [stationPage, setStationPage] = useState(0);
   const stationPages = Math.max(1, Math.ceil(otherStations.length / 6));
   useEffect(() => {
@@ -206,7 +213,15 @@ export function HqCinema({
         <div className="cinema-session">
           <span className="cinema-indicator" data-attention={speech.kind === 'attention'} />
           <strong>{root.title}</strong>
-          <span>{root.archived ? 'Dernier état enregistré' : 'Suivi automatique'}</span>
+          <span>
+            {root.archived
+              ? 'Dernier état enregistré'
+              : mission?.phase === 'paused'
+                ? step?.status === 'running'
+                  ? 'Pause demandée'
+                  : 'Pilote en pause'
+                : 'Suivi automatique'}
+          </span>
         </div>
         <div className="cinema-controls">
           {step && !root.archived && (
@@ -219,6 +234,24 @@ export function HqCinema({
               onClick={() => setDrawer({ featureId: feature.id, stepId: step.id, result: true })}
             >
               Relire le résultat
+            </button>
+          )}
+          {mission && ['queued', 'running'].includes(mission.phase) && (
+            <button
+              title="Terminer la tentative en cours puis suspendre le pilote"
+              onClick={() =>
+                dispatch({
+                  type: 'supervisor',
+                  command: {
+                    action: 'control',
+                    id: mission.id,
+                    version: mission.version,
+                    op: 'pause',
+                  },
+                })
+              }
+            >
+              Suspendre le pilote
             </button>
           )}
           {step?.status === 'running' && (
@@ -349,10 +382,32 @@ export function HqCinema({
             )}
           </div>
           <div className="cinema-board-zone">
+            <select
+              className="notebook-pin"
+              aria-label="Épingler le carnet d’une étape"
+              value={pin?.feature === feature.id ? pin.step : ''}
+              onChange={(e) =>
+                setPin(e.target.value ? { feature: feature.id, step: e.target.value } : undefined)
+              }
+            >
+              <option value="">Carnet · Suivi automatique</option>
+              {feature.steps.map((s) => (
+                <option key={s.id} value={s.id}>
+                  Épingler · {s.name}
+                </option>
+              ))}
+            </select>
+            {pinned && (
+              <button className="notebook-follow" onClick={() => setPin(undefined)}>
+                Revenir au suivi automatique
+              </button>
+            )}
             <HqTaskBoard
-              key={`${feature.id}:${step?.id}`}
-              step={step}
-              name={station?.name ?? 'l’équipe'}
+              key={pinned?.id ?? step?.id}
+              step={pinned ?? step}
+              name={
+                pinned ? sessionHqStation(pinned, state.agents).name : (station?.name ?? 'l’équipe')
+              }
             />
           </div>
         </div>

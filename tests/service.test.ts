@@ -1,3 +1,4 @@
+import { nativeSkillCatalog } from '../src/host/NativeContext';
 import { agentPolicy } from '../src/shared/agentInheritance';
 import { featureStateKey } from '../src/shared/collaboration';
 import { reviewApprovalRequest, unacceptedBlockingComments } from '../src/shared/reviewApproval';
@@ -85,6 +86,78 @@ async function fixture() {
     },
   };
 }
+
+it.each([
+  {
+    workflowId: 'presentation',
+    phases: [
+      ['story', ['canvas-authoring', 'presentation-story']],
+      ['slides', ['presentation-slides']],
+      ['speaker', ['presentation-speaker']],
+      ['review', ['doc-review']],
+    ],
+  },
+  {
+    workflowId: 'documentation',
+    phases: [
+      ['research', ['canvas-authoring', 'doc-research']],
+      ['write', ['canvas-authoring', 'doc-write']],
+      ['review', ['doc-review']],
+    ],
+  },
+  {
+    workflowId: 'code-audit',
+    phases: [
+      ['plan', ['audit-method', 'canvas-authoring']],
+      ['inspect', ['audit-inspect']],
+      ['personal', ['doc-write']],
+      ['audience', ['doc-write']],
+    ],
+  },
+] as const)(
+  'keeps phase-specific methods out of other $workflowId prompts and native catalogues',
+  async ({ workflowId, phases }) => {
+    const f = await fixture();
+    await f.service.checkRuntime();
+    const feature = await f.service.createFeature({
+      title: 'Préparer un dossier',
+      description: 'Expliquer le mécanisme de reprise.',
+      workflowId,
+    });
+    const persisted = (await new Store(f.storage).load()).features.find(
+      (entry) => entry.id === feature.id,
+    )!;
+    for (const [id, expected] of phases) {
+      const step = persisted.steps.find((entry) => entry.id === id)!;
+      const profile = f.service.state.agents.find((entry) => entry.id === step.agentId)!;
+      const fullSelection = [...profile.skills];
+      if (step.skillScope) expect([...step.skillScope.ids].sort()).toEqual(expected);
+      const preview = await f.service.previewRun(feature.id, id);
+      const sections = preview.sections.filter((section) => section.source === 'skill');
+      expect(sections.map((section) => section.id).sort()).toEqual(
+        expected.map((skill) => 'skill:' + skill),
+      );
+      expect(sections.some((section) => section.unavailable)).toBe(false);
+      await f.service.runStep(feature.id, id);
+      const input = f.inputs.at(-1)!;
+      expect(input.step.id).toBe(id);
+      expect(input.preparedPrompt).toContain(step.description);
+      expect([...input.agent.skills].sort()).toEqual(expected);
+      expect(
+        [...nativeSkillCatalog(input).byName.values()].map(({ skill }) => skill.id).sort(),
+      ).toEqual(expected);
+      for (const excluded of fullSelection.filter((skill) => !input.agent.skills.includes(skill))) {
+        expect(preview.prompt, id).not.toContain(excluded);
+        expect(input.preparedPrompt, id).not.toContain(excluded);
+      }
+      expect(profile.skills).toEqual(fullSelection);
+      if (id !== phases.at(-1)![0]) {
+        const attempt = f.service.engine.getStep(feature.id, id).attempts.at(-1)!;
+        await f.service.approveStep(feature.id, id, attempt.id, attempt.revision ?? 0);
+      }
+    }
+  },
+);
 
 it('persists the small-change journey and starts with a read-only human plan without changing generic single sessions', async () => {
   const f = await fixture();

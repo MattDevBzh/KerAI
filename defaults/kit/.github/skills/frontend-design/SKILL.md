@@ -1,8 +1,7 @@
 ---
 name: "frontend-design"
-description: "Concevoir ou améliorer une interface en respectant le produit, ses références visuelles, ses états et ses interactions."
+description: "Concevoir ou réaliser un écran, une interaction ou une maquette à partir des usages et références du produit. Garder la recette indépendante dans web-quality."
 ---
-
 
 # Une interface intentionnelle et utilisable
 
@@ -15,3 +14,5 @@ Conçois ensemble état nominal, vide, chargement, erreur, succès et accès res
 Implémente seulement dans le périmètre autorisé. Utilise HTML sémantique, libellés accessibles, focus visible, ordre clavier, contrastes et réduction des animations. Vérifie une largeur étroite, une largeur de travail et le zoom utile ; ne prétends pas connaître un appareil non testé.
 
 Pour une maquette, découvre les capacités Canvas et travaille en HTML autonome sans réseau. Pour une réalisation, inspecte le rendu réel et le parcours principal. Une image générée n’est pas une capture de l’application. Livre ce qui change, les états traités, les observations réelles et les points encore à valider.
+
+Éprouve la composition avec un libellé long, zéro élément puis une liste dense. Pour un tableau qui se met à jour, montre la destination d’une carte par son titre de colonne et son statut. Conserve le focus et la position de lecture pendant le déplacement. Une animation courte explique la transition. Avec réduction des mouvements, applique le changement immédiatement et laisse une indication textuelle accessible. Évite les annonces répétitives à chaque rafraîchissement.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2.0 — Superviseur et Atelier 3
+
+- Prépare un lot à partir de tickets ou d’un besoin libre. Retrouve les blocages, les prochaines interventions et les décisions dans le Superviseur.
+- Suis les lots sur le tableau de Supervision et ouvre Mon atelier depuis une session. Limite la durée et les appels du pilote, suis ses preuves et reprends la main à tout moment.
+- Choisis parmi six kits de l’Atelier 3. Les 20 profils et les 28 compétences précisent les livrables et les passages de relais. Une sélection par étape cible les méthodes utiles.
+- Distingue la revue, les résultats techniques et les confirmations de livraison pour les PR Azure DevOps et GitHub. Les actions distantes déléguées restent désactivées. [Notes de version](docs/releases/v3.2.0.md).
+
 ## 2.14.0 — Notifications et tâches
 
 - Retrouve dans la cloche les décisions de tes sessions, les mentions Azure DevOps, les affectations et les demandes de relecture. Le compteur indique ce qui reste à traiter.

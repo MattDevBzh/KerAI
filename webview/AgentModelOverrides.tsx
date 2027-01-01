@@ -1,15 +1,18 @@
 import type { AgentProfile, StudioState, WorkflowStep } from '../src/shared/types';
-import { agentPolicy } from '../src/shared/agentInheritance';
+import { agentPolicy, phaseSkillIds } from '../src/shared/agentInheritance';
 
 export function AgentProfileSummary({
   agent,
+  step,
   state,
   native = false,
 }: {
   agent: AgentProfile;
+  step?: Pick<WorkflowStep, 'inheritAgent' | 'skillScope'>;
   state: StudioState;
   native?: boolean;
 }) {
+  const skills = phaseSkillIds(step ?? {}, agent);
   const permissions = {
     'read-only': 'Lecture seule',
     'workspace-write': 'Écriture dans le projet',
@@ -20,8 +23,8 @@ export function AgentProfileSummary({
       <strong>{agent.nickname || agent.name}</strong>
       <p>{agent.description}</p>
       <p>
-        Skills :{' '}
-        {agent.skills.map((id) => state.skills.find((s) => s.id === id)?.name || id).join(', ') ||
+        {skills.length < agent.skills.length ? 'Skills de cette étape' : 'Skills'} :{' '}
+        {skills.map((id) => state.skills.find((s) => s.id === id)?.name || id).join(', ') ||
           'Aucune'}
       </p>
       <p>
@@ -46,7 +49,7 @@ export function AgentModelOverrides({
   onChange,
   native = false,
 }: {
-  step: Pick<WorkflowStep, 'agentId' | 'model' | 'reasoning'>;
+  step: Pick<WorkflowStep, 'agentId' | 'model' | 'reasoning' | 'inheritAgent' | 'skillScope'>;
   state: StudioState;
   native?: boolean;
   onChange: (patch: Pick<WorkflowStep, 'model' | 'reasoning'>) => void;
@@ -56,7 +59,7 @@ export function AgentModelOverrides({
   const efforts = state.runtime.models.find((m) => m.id === model)?.reasoningEfforts ?? [];
   return (
     <>
-      {agent && <AgentProfileSummary agent={agent} state={state} native={native} />}
+      {agent && <AgentProfileSummary agent={agent} step={step} state={state} native={native} />}
       <div className="field-row">
         <label className="field">
           <span>Modèle de l’intervention</span>

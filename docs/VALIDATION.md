@@ -12,6 +12,7 @@ npm run test:ui
 npm run build:desktop
 node scripts/verify-desktop.mjs
 npm run test:desktop
+npm run test:supervision
 ```
 
 Le premier contrôle regroupe la vérification TypeScript, les tests et la compilation. Les tests Chromium et le lancement d’Electron contrôlent séparément l’interface et l’application autonome.
@@ -27,4 +28,4 @@ Le premier contrôle regroupe la vérification TypeScript, les tests et la compi
 
 Dans un dossier contenant les fichiers de la version et `SHA256SUMS`, lance `shasum -a 256 -c SHA256SUMS` sur Mac ou `sha256sum -c SHA256SUMS` sous Linux. Pour un seul installateur sous Windows, lance `Get-FileHash -Algorithm SHA256` suivi de son chemin et compare la valeur à la ligne correspondante.
 
-[Installation et migration](DESKTOP.md) · [Vérifications fonctionnelles](STABILISATION-2X.md) · [Notes de version](releases/v2.14.0.md)
+[Installation et migration](DESKTOP.md) · [Vérifications fonctionnelles](STABILISATION-2X.md) · [Notes de version](releases/v3.2.0.md)

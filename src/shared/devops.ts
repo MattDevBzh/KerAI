@@ -122,6 +122,8 @@ export interface DeliveryChatEntry {
   at: string;
 }
 export interface PrInspection {
+  sourceBranch?: string;
+  assessment?: import('./forgeCompatibility').ForgeCompatibilityEvaluation;
   id: number;
   head: string;
   fetchedAt: string;

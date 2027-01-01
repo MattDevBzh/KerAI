@@ -519,6 +519,7 @@ export class AzureDevOps {
       id,
       head,
       fetchedAt: new Date().toISOString(),
+      sourceBranch: str(current.sourceRefName).replace(/^refs\/heads\//, ''),
       description: str(current.description),
       checks: [],
       comments: [],
@@ -580,8 +581,24 @@ export class AzureDevOps {
           })),
         );
     }
+    if (current.lastMergeTargetCommit && current.lastMergeCommit) {
+      try {
+        detail.assessment = await (
+          await import('./ForgeObservation')
+        ).inspectAzureCandidate(this.operations(), id, current);
+      } catch {
+        detail.warnings.push(
+          'Compatibilité inconnue · itération, politiques ou build inaccessibles.',
+        );
+      }
+    }
     const refreshed = (await this.request(`${route}?api-version=7.1`)).data;
-    if (object.parse(refreshed.lastMergeSourceCommit).commitId !== head)
+    if (
+      object.parse(refreshed.lastMergeSourceCommit).commitId !== head ||
+      refreshed.status !== current.status ||
+      JSON.stringify([refreshed.lastMergeTargetCommit, refreshed.lastMergeCommit]) !==
+        JSON.stringify([current.lastMergeTargetCommit, current.lastMergeCommit])
+    )
       throw new Error('La PR a changé pendant la lecture. Actualise ses contrôles.');
     return detail;
   }

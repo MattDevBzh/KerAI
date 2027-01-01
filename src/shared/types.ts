@@ -47,6 +47,8 @@ export interface WorkflowStep {
   subplan?: import('./subplans').SubplanConfig;
   /** Resolve the agent profile at launch; only model/reasoning are member overrides. */
   inheritAgent?: boolean;
+  /** Narrow an inherited profile for one phase. Never applies to a replacement agent. */
+  skillScope?: { agentId: string; ids: string[] };
   optional?: boolean;
   requiredDevOpsEvidence?: boolean;
   requiredQuality?: import('./quality').QualityKind;
@@ -196,6 +198,16 @@ export interface FeatureStep extends WorkflowStep {
   attempts: Attempt[];
 }
 export interface Feature {
+  missionBinding?: {
+    schema: 1;
+    id: string;
+    lot: string;
+    owner: string;
+    target: string;
+    branch: string;
+    head: string;
+    version: number;
+  };
   canvases?: import('./canvas').SessionCanvas[];
   instructions?: import('./instructions').PinnedInstruction[];
   reviewTarget?: import('./reviews').ReviewTarget;
@@ -330,6 +342,7 @@ export interface RuntimeStatus {
   error?: string;
 }
 export interface StudioState {
+  supervisor?: import('./supervisor').SupervisorState;
   canvasFocus?: { featureId: string; canvasId: string; token: string };
   navigation?: import('./navigation').NavigationSnapshot;
   projectCatalog?: import('./projects').ProjectCatalogState;
@@ -369,6 +382,7 @@ export interface StudioState {
   };
 }
 export type ClientMessage =
+  | { type: 'supervisor'; command: import('./supervisor').SupervisorCommand }
   | { type: 'notificationCenter'; command: import('../core/notificationCenter').CenterCommand }
   | import('./canvas').CanvasClientMessage
   | { type: 'openSessionDelivery'; featureId: string; projectId?: string }
